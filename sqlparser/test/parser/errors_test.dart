@@ -81,6 +81,49 @@ void main() {
       ),
     ]);
   });
+
+  group('does not crash', () {
+    // Found by fuzzing, https://github.com/simolus3/drift/issues/3912
+
+    test('for CREATE UNIQUE without INDEX', () {
+      expectError('CREATE UNIQUE TABLE x (a)', [
+        isParsingError(message: 'Expected INDEX keyword here', span: 'TABLE'),
+      ]);
+
+      expectError(
+        'cReAtE uNiQuE table x using x((transaCtIoN-))',
+        contains(isParsingError(message: 'Expected INDEX keyword here')),
+      );
+    });
+
+    test('for an upsert clause without an action', () {
+      expectError('INSERT INTO x VALUES (1) ON CONFLICT DO;', [
+        isParsingError(
+          message: 'Expected NOTHING or UPDATE SET after DO',
+          span: ';',
+        ),
+      ]);
+
+      expectError(
+        'rePlAcE into x sElEcT*on conFlIcT(0e0_0-null)do%',
+        contains(
+          isParsingError(message: 'Expected NOTHING or UPDATE SET after DO'),
+        ),
+      );
+    });
+
+    test('for a variable index that does not fit into an int', () {
+      expectError(
+        'SELECT ?99999999999999999999',
+        contains(isParsingError(message: 'Variable index too big')),
+      );
+
+      expectError(
+        'CREATE VIRTUAL TABLE t USING m(?99999999999999999999)',
+        contains(isParsingError(message: 'Variable index too big')),
+      );
+    });
+  });
 }
 
 void expectError(String sql, errorsMatcher) {

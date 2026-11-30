@@ -7,6 +7,9 @@
 - Fix row values compared with `!=`, `IS`, `IS NOT` or `IS [NOT] DISTINCT FROM`
   being reported as misused. Comparing row values of different sizes now reports
   `AnalysisErrorType.rowValueSizeMismatch` instead.
+- Report parsing errors instead of crashing on `CREATE UNIQUE` without `INDEX`,
+  on upsert clauses without an action after `DO`, and on `?` variables whose
+  index doesn't fit into an `int` ([#3912](https://github.com/simolus3/drift/issues/3912)).
 
 ## 0.45.1
 
