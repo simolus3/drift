@@ -69,6 +69,17 @@ void main() {
     expect(expr.cast<Uint8List>(), generates('CAST(c AS BLOB)'));
   });
 
+  test('does not cast to any', () {
+    const a = CustomExpression<int>('a', precedence: Precedence.primary);
+    const b = CustomExpression<int>('b', precedence: Precedence.primary);
+
+    expect(a.cast<DriftAny>(), generates('a'));
+    expect(
+      (a + b).cast<DriftAny>().dartCast<int>() * b,
+      generates('(a + b) * b'),
+    );
+  });
+
   test('generates subqueries', () {
     final db = TodoDb();
 

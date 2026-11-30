@@ -531,8 +531,11 @@ class _CastInSqlExpression<D1 extends Object, D2 extends Object>
   final Expression<D1> inner;
   final BaseSqlType<D2> targetType;
 
+  // ignore: unrelated_type_equality_checks
+  bool get _isNoOp => targetType == DriftSqlType.any;
+
   @override
-  Precedence get precedence => Precedence.primary;
+  Precedence get precedence => _isNoOp ? inner.precedence : Precedence.primary;
 
   @override
   BaseSqlType<D2> get driftSqlType => targetType;
@@ -541,9 +544,9 @@ class _CastInSqlExpression<D1 extends Object, D2 extends Object>
 
   @override
   void writeInto(GenerationContext context) {
-    // ignore: unrelated_type_equality_checks
-    if (targetType == DriftSqlType.any) {
+    if (_isNoOp) {
       inner.writeInto(context); // No need to cast
+      return;
     }
 
     final String typeName;

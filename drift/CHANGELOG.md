@@ -2,6 +2,7 @@
 
 - Add `collate` method to column builders.
 - Fix `withReferences` mixing up prefetched rows when a table references the same table more than once.
+- Fix `cast<DriftAny>()` writing its operand twice, which generated invalid SQL.
 
 ## 2.35.4
 
