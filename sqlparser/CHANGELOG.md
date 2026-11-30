@@ -7,6 +7,8 @@
 - Fix row values compared with `!=`, `IS`, `IS NOT` or `IS [NOT] DISTINCT FROM`
   being reported as misused. Comparing row values of different sizes now reports
   `AnalysisErrorType.rowValueSizeMismatch` instead.
+- Fix `NodeSqlBuilder` writing an implicit window frame that didn't exist in
+  the source query.
 - Fix the same statement sometimes being inferred with different nullability
   from one analysis to the next.
 
