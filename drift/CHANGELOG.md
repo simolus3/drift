@@ -2,6 +2,7 @@
 
 - Add `collate` method to column builders.
 - Fix `withReferences` mixing up prefetched rows when a table references the same table more than once.
+- Remote: Use the dialect of the server inside transactions instead of always assuming sqlite.
 
 ## 2.35.4
 
