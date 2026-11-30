@@ -634,6 +634,41 @@ WITH RECURSIVE
     });
   });
 
+  test('infers the same types on every analysis', () {
+    final engine =
+        SqlEngine(EngineOptions(driftOptions: const DriftSqlOptions()))
+          ..registerTableFromSql(
+            'CREATE TABLE t (a INTEGER NOT NULL, b INTEGER, c INTEGER NOT NULL, '
+            'd INTEGER);',
+          )
+          ..registerTableFromSql(
+            'CREATE TABLE u (x INTEGER NOT NULL, y INTEGER);',
+          );
+
+    // Many nodes in this statement start out equally ready, so their order in
+    // the resolution queue decides the nullability of the variables. An
+    // unstable sort changes that order in about one analysis out of twenty.
+    const sql =
+        "SELECT ((((b || a) IN ((a AND d), ?)) << "
+        "(substr('abcdef', NULL) + 2)) OR (((a + 0) BETWEEN d AND ?) AND "
+        '(? IN ((b || NULL), c, (2 IN (SELECT x FROM u)))))) FROM t';
+
+    final results = <String>{};
+    for (var i = 0; i < 500; i++) {
+      final context = engine.analyze(sql);
+      final root = context.root as SelectStatement;
+      results.add(
+        [
+          context.typeOf(root.resolvedColumns!.single),
+          for (final variable in root.allDescendants.whereType<Variable>())
+            context.typeOf(variable),
+        ].join(', '),
+      );
+    }
+
+    expect(results, hasLength(1));
+  });
+
   test('columns from LEFT OUTER joins are nullable', () {
     final resolver = obtainResolver('''
     WITH

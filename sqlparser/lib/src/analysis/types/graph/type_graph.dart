@@ -66,7 +66,14 @@ class TypeGraph {
     var queue = List.of(_knownTypes.keys);
     // Apply type propagation to known types for which we know the nullability
     // too first.
-    queue.sortBy<num>((e) => _knownNullability.containsKey(e) ? 1 : 0);
+    // This sort must be stable: sortBy uses a random pivot for long lists, which
+    // would visit nodes with the same key in a different order on each run.
+    mergeSort<Typeable>(
+      queue,
+      compare: (a, b) => (_knownNullability.containsKey(a) ? 1 : 0).compareTo(
+        _knownNullability.containsKey(b) ? 1 : 0,
+      ),
+    );
     while (queue.isNotEmpty) {
       _propagateTypeInfo(queue, queue.removeLast());
     }
