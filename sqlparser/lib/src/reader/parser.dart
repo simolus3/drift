@@ -3131,7 +3131,7 @@ final class _ExpressionParser extends ParserState {
     if (_matchOne(TokenType.$case)) {
       final caseToken = _previous;
 
-      final base = _check(TokenType.when) ? null : _primary();
+      final base = _check(TokenType.when) ? null : _fullExpression();
       final whens = <WhenComponent>[];
       Expression? $else;
 

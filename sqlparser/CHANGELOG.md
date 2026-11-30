@@ -7,6 +7,8 @@
 - Fix row values compared with `!=`, `IS`, `IS NOT` or `IS [NOT] DISTINCT FROM`
   being reported as misused. Comparing row values of different sizes now reports
   `AnalysisErrorType.rowValueSizeMismatch` instead.
+- Fix `CASE` expressions with an operand that isn't a single term (like
+  `CASE a + 1 WHEN ...`) failing to parse.
 
 ## 0.45.1
 
