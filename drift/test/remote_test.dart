@@ -497,6 +497,7 @@ void main() {
   });
 
   test('reports correct dialect of remote in transactions', () async {
+    // Regression test for https://github.com/simolus3/drift/pull/3925
     final executor = MockExecutor();
     when(executor.dialect).thenReturn(SqlDialect.postgres);
 
