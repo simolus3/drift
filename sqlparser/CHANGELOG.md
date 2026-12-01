@@ -9,6 +9,10 @@
   `AnalysisErrorType.rowValueSizeMismatch` instead.
 - Fix `NodeSqlBuilder` writing an implicit window frame that didn't exist in
   the source query.
+- Fix `COLLATE` expressions being typed as non-nullable `TEXT`. They now have the
+  type and nullability of the expression they apply to. This can change the Dart
+  types drift_dev generates for such columns and for the variables compared
+  with them.
 
 ## 0.45.1
 
