@@ -56,6 +56,12 @@ void main() {
       expect(eval(db.users.rowId, onTable: db.users), completion(1));
     });
 
+    test('cast to any', () async {
+      final value = await eval(const Constant(3).cast<DriftAny>());
+
+      expect(value?.rawSqlValue, 3);
+    });
+
     test('negating a negative constant', () {
       expect(eval(-const Constant<int>(-1)), completion(1));
       expect(eval(-const Constant<double>(-1.5)), completion(1.5));
