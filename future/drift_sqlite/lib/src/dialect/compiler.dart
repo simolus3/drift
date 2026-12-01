@@ -35,6 +35,16 @@ final class SqliteCompiler extends StatementCompiler {
     }
   }
 
+  @override
+  void addCastExpression(CastExpression expr) {
+    final type = expr.sqlType.resolveIn(dialect);
+    if (type is AnyType) {
+      return expr.inner.compileWith(this);
+    } else {
+      return super.addCastExpression(expr);
+    }
+  }
+
   bool _needsToMakeDateTimeComparable(Expression inner) {
     if (!dialect.options.storeDateTimesAsText) {
       // We store timestamps which can be compared directly
