@@ -220,9 +220,6 @@ class _RemoteTransactionExecutor extends _BaseExecutor
   bool _done = false;
 
   @override
-  SqlDialect get dialect => SqlDialect.sqlite;
-
-  @override
   bool get supportsNestedTransactions => true;
 
   @override

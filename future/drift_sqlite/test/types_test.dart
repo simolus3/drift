@@ -45,4 +45,13 @@ void main() {
       expect(sqliteType.sqlParameter(1.123), 1.123);
     });
   });
+
+  test('skips cast to any', () {
+    const dialect = SqliteDialect.withOptions();
+    const expr = Literal(123, .int);
+    final cast = expr.cast(const AnyType());
+
+    final sql = dialect.compile(cast);
+    expect(sql.sql, '123');
+  });
 }
