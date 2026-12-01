@@ -13,6 +13,8 @@
   type and nullability of the expression they apply to. This can change the Dart
   types drift_dev generates for such columns and for the variables compared
   with them.
+- Fix `CASE` expressions with an operand that isn't a single term (like
+  `CASE a + 1 WHEN ...`) failing to parse.
 
 ## 0.45.1
 

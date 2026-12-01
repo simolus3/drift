@@ -79,6 +79,19 @@ final Map<String, Expression> _testCases = {
     ],
     elseExpr: Reference(columnName: 'e'),
   ),
+  'CASE x + 1 WHEN a THEN b END': CaseExpression(
+    base: BinaryExpression(
+      Reference(columnName: 'x'),
+      token(TokenType.plus),
+      NumericLiteral(1),
+    ),
+    whens: [
+      WhenComponent(
+        when: Reference(columnName: 'a'),
+        then: Reference(columnName: 'b'),
+      ),
+    ],
+  ),
   'CASE WHEN a THEN '
       'CASE WHEN b THEN c ELSE d END '
       'ELSE '
