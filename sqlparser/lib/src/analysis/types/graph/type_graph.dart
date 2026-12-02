@@ -93,13 +93,21 @@ class TypeGraph {
 
       final type = applyDefault.defaultType;
       if (type != null && !knowsType(target)) {
-        this[target] = applyDefault.defaultType!;
+        this[target] = type;
+        queue.add(target);
       }
 
       final nullability = applyDefault.isNullable;
       if (nullability != null && _knownNullability.containsKey(target)) {
         markNullability(target, nullability);
       }
+    }
+    while (queue.isNotEmpty) {
+      _propagateTypeInfo(
+        queue,
+        queue.removeLast(),
+        laxMultiSourcePropagation: true,
+      );
     }
   }
 

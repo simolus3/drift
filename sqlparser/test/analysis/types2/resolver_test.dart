@@ -347,6 +347,7 @@ void main() {
         resolveResultColumn('SELECT substr(123, 2)'),
         equals(const ResolvedType(type: BasicType.text)),
       );
+      expect(resolveResultColumn('SELECT substr(?, 2)')?.type, BasicType.text);
     });
 
     test('sqlite_source_id', () {
