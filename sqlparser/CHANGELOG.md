@@ -15,6 +15,7 @@
   with them.
 - Fix `CASE` expressions with an operand that isn't a single term (like
   `CASE a + 1 WHEN ...`) failing to parse.
+- Analyze variadic `iif` and `if` calls when targeting SQLite 3.49.0 or newer.
 
 ## 0.45.1
 

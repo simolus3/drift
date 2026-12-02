@@ -127,6 +127,9 @@ class SqliteVersion implements Comparable<SqliteVersion> {
   /// Version `3.50.0` added the `unistr` and `unistr_quote` functions.
   static const SqliteVersion v3_50 = SqliteVersion.v3(50);
 
+  /// Version `3.49.0` allows more than three arguments to `iif` and `if`.
+  static const SqliteVersion v3_49 = SqliteVersion.v3(49);
+
   /// Version `3.48.0` added `if` as an alternative spelling for `iif` and
   /// introduces a two-argument version of `iif`.
   static const SqliteVersion v3_48 = SqliteVersion.v3(48);
