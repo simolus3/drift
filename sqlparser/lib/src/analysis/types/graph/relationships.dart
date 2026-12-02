@@ -84,6 +84,7 @@ enum CastMode {
   /// match.
   numericPreferInt,
   boolean,
+  textOrBlob,
 }
 
 enum EncapsulatingNullability { nullIfAny, nullIfAll }
