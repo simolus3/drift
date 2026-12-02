@@ -495,6 +495,23 @@ void main() {
     await server.shutdown();
     expect(client.executor.dialect, SqlDialect.postgres);
   });
+
+  test('reports correct dialect of remote in transactions', () async {
+    // Regression test for https://github.com/simolus3/drift/pull/3925
+    final executor = MockExecutor();
+    when(executor.dialect).thenReturn(SqlDialect.postgres);
+
+    final controller = StreamChannelController<Object?>();
+    final server = DriftServer(DatabaseConnection(executor))
+      ..serve(controller.foreign);
+    addTearDown(server.shutdown);
+
+    final client = await connectToRemoteAndInitialize(controller.local);
+    final transaction = client.executor.beginTransaction();
+
+    expect(transaction.dialect, SqlDialect.postgres);
+    expect(transaction.beginTransaction().dialect, SqlDialect.postgres);
+  });
 }
 
 Stream<Object?> _checkStreamOfSimple(Stream<Object?> source) {

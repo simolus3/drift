@@ -7,6 +7,14 @@
 - Fix row values compared with `!=`, `IS`, `IS NOT` or `IS [NOT] DISTINCT FROM`
   being reported as misused. Comparing row values of different sizes now reports
   `AnalysisErrorType.rowValueSizeMismatch` instead.
+- Fix `NodeSqlBuilder` writing an implicit window frame that didn't exist in
+  the source query.
+- Fix `COLLATE` expressions being typed as non-nullable `TEXT`. They now have the
+  type and nullability of the expression they apply to. This can change the Dart
+  types drift_dev generates for such columns and for the variables compared
+  with them.
+- Fix `CASE` expressions with an operand that isn't a single term (like
+  `CASE a + 1 WHEN ...`) failing to parse.
 - Report parsing errors instead of crashing on `CREATE UNIQUE` without `INDEX`,
   on upsert clauses without an action after `DO`, and on `?` variables whose
   index doesn't fit into an `int` ([#3912](https://github.com/simolus3/drift/issues/3912)).

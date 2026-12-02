@@ -1631,7 +1631,7 @@ extension Parser on ParserState {
       baseWindowName: baseWindowName,
       partitionBy: partitionBy,
       orderBy: orderBy,
-      frameSpec: spec ?? (FrameSpec()..synthetic = true),
+      frameSpec: spec,
     )..setSpan(leftParen, _previous);
   }
 
@@ -3133,7 +3133,7 @@ final class _ExpressionParser extends ParserState {
     if (_matchOne(TokenType.$case)) {
       final caseToken = _previous;
 
-      final base = _check(TokenType.when) ? null : _primary();
+      final base = _check(TokenType.when) ? null : _fullExpression();
       final whens = <WhenComponent>[];
       Expression? $else;
 
