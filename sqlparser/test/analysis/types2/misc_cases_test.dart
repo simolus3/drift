@@ -127,6 +127,21 @@ void main() {
     });
   });
 
+  test('unistr follows the nullability of its argument', () {
+    final engine = SqlEngine()
+      ..registerTableFromSql(
+        'CREATE TABLE strings (input TEXT, required TEXT NOT NULL)',
+      );
+    final result = engine.analyze(
+      'SELECT unistr(input), unistr(required) FROM strings',
+    );
+    final columns = (result.root as SelectStatement).resolvedColumns!;
+    expect(columns.map((column) => result.typeOf(column).type?.nullable), [
+      true,
+      false,
+    ]);
+  });
+
   test('resolves all expressions in CTE', () {
     final engine = _spawnEngine();
     final content = engine.analyze('''
