@@ -253,6 +253,27 @@ void main() {
     );
   });
 
+  test('throws InvalidDataException for invalid data', () async {
+    // The length of a title must be between 4 and 16 chars
+    await expectLater(
+      () => db.batch((b) {
+        b.update(db.todosTable, const TodosTableCompanion(title: Value('lol')));
+      }),
+      throwsA(isA<InvalidDataException>()),
+    );
+    await expectLater(
+      () => db.batch((b) {
+        b.replace(
+          db.todosTable,
+          const TodosTableCompanion(id: Value(RowId(3)), title: Value('lol')),
+        );
+      }),
+      throwsA(isA<InvalidDataException>()),
+    );
+
+    verifyNever(executor.transactions.runBatched(any));
+  });
+
   test('does not try to run empty update statements', () async {
     await db.batch((b) {
       b.update(db.users, UsersCompanion());

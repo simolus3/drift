@@ -137,6 +137,10 @@ class Batch {
     Insertable<D> row, {
     Expression<bool> Function(T table)? where,
   }) {
+    // `write` reports invalid data through the future it returns, which isn't
+    // awaited here, so check it before.
+    table.validateIntegrity(row).throwIfInvalid(row);
+
     final stmt = UpdateStatement(_user, table);
     if (where != null) stmt.where(where);
 
@@ -155,6 +159,9 @@ class Batch {
   ///  - [UpdateStatement.replace], which is what would be used outside of a
   ///    [Batch].
   void replace<T extends Table, D>(TableInfo<T, D> table, Insertable<D> row) {
+    // Like in [update], `replace` reports invalid data through its future.
+    table.validateIntegrity(row, isInserting: true).throwIfInvalid(row);
+
     final stmt = UpdateStatement(_user, table)..replace(row, dontExecute: true);
     if (stmt.updatedFields.isEmpty) return;
 
