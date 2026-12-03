@@ -692,6 +692,8 @@ class TypeResolver extends RecursiveVisitor<TypeExpectation, void> {
       case 'substring':
       case 'trim':
       case 'upper':
+      case 'unistr':
+      case 'unistr_quote':
         nullableIfChildIs();
         return ResolveResult(_textType.withoutNullabilityInfo);
       case 'concat':
@@ -711,8 +713,6 @@ class TypeResolver extends RecursiveVisitor<TypeExpectation, void> {
       case 'soundex':
       case 'sqlite_version':
       case 'typeof':
-      case 'unistr':
-      case 'unistr_quote':
         return const ResolveResult(_textType);
       case 'date':
       case 'time':
