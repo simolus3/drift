@@ -742,9 +742,13 @@ class TypeResolver extends RecursiveVisitor<TypeExpectation, void> {
       case 'instr':
       case 'length':
       case 'octet_length':
-      case 'unicode':
         nullableIfChildIs();
         return ResolveResult(_intType);
+      case 'unicode':
+        // An empty string has no first character.
+        return const ResolveResult(
+          ResolvedType(type: BasicType.int, nullable: true),
+        );
       case 'randomblob':
       case 'zeroblob':
         return const ResolveResult(ResolvedType(type: BasicType.blob));
