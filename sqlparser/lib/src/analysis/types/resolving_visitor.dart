@@ -742,6 +742,8 @@ class TypeResolver extends RecursiveVisitor<TypeExpectation, void> {
       case 'instr':
       case 'length':
       case 'octet_length':
+        nullableIfChildIs();
+        return ResolveResult(_intType.withoutNullabilityInfo);
       case 'unicode':
         nullableIfChildIs();
         return ResolveResult(_intType);
