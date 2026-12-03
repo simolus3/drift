@@ -108,7 +108,21 @@ class _Json1Functions implements FunctionHandler {
         case 'jsonb_extract':
           return const ResolveResult.needsContext();
         case 'json_array_length':
-          return const ResolveResult(ResolvedType(type: BasicType.int));
+          if (expandedArgs.length > 1) {
+            // The selected path might not exist, in which case this returns a
+            // nullable int.
+            return const ResolveResult(
+              ResolvedType(type: BasicType.int, nullable: true),
+            );
+          }
+          if (call is ExpressionInvocation) {
+            session.graph.addRelation(
+              NullableIfSomeOtherIs(call, expandedArgs),
+            );
+          }
+          return const ResolveResult(
+            ResolvedType(type: BasicType.int, nullable: null),
+          );
       }
     }
 
