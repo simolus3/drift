@@ -72,7 +72,6 @@ class ReferenceResolver
       }
     } else {
       // find any column with the referenced name.
-      // todo special case for USING (...) in joins?
       final found = scope.resolveUnqualifiedReference(
         e.columnName,
         allowReferenceToResultColumn: arg.canReferToColumnAlias,
@@ -81,7 +80,7 @@ class ReferenceResolver
       if (found.isEmpty) {
         _reportUnknownColumnError(e);
       } else {
-        if (found.length > 1) {
+        if (found.length > 1 && !_isSingleJoinColumn(found, e.columnName)) {
           final description = found
               .map((c) => c.humanReadableDescription())
               .join(', ');
@@ -129,6 +128,26 @@ class ReferenceResolver
     }
 
     visitChildren(e, arg);
+  }
+
+  /// Whether [columns] are a single column of a join, because all but the
+  /// first of them come from tables joined with `NATURAL` or `USING` on
+  /// [name].
+  bool _isSingleJoinColumn(List<Column> columns, String name) {
+    return columns.skip(1).every((column) {
+      final join = column is AvailableColumn
+          ? column.source.origin.parent
+          : null;
+      if (join is! Join) return false;
+
+      return join.operator.natural ||
+          switch (join.constraint) {
+            UsingConstraint(:final columnNames) => columnNames.any(
+              (c) => c.toLowerCase() == name.toLowerCase(),
+            ),
+            _ => false,
+          };
+    });
   }
 
   void _reportUnknownColumnError(Reference e, {Iterable<Column>? columns}) {
