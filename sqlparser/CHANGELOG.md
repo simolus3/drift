@@ -15,6 +15,7 @@
   with them.
 - Fix `CASE` expressions with an operand that isn't a single term (like
   `CASE a + 1 WHEN ...`) failing to parse.
+- Infer BLOB results for `substr()` and `substring()` applied to BLOB values.
 
 ## 0.45.1
 

@@ -93,13 +93,21 @@ class TypeGraph {
 
       final type = applyDefault.defaultType;
       if (type != null && !knowsType(target)) {
-        this[target] = applyDefault.defaultType!;
+        this[target] = type;
+        queue.add(target);
       }
 
       final nullability = applyDefault.isNullable;
       if (nullability != null && _knownNullability.containsKey(target)) {
         markNullability(target, nullability);
       }
+    }
+    while (queue.isNotEmpty) {
+      _propagateTypeInfo(
+        queue,
+        queue.removeLast(),
+        laxMultiSourcePropagation: true,
+      );
     }
   }
 
@@ -167,7 +175,9 @@ class TypeGraph {
           .any((nullable) => nullable == true);
 
       _knownNullability[edge.target] = nullable;
-      resolved.add(edge.target);
+      if (knowsType(edge.target)) {
+        resolved.add(edge.target);
+      }
     }
   }
 
@@ -326,6 +336,11 @@ extension ResolvedTypeUtils on ResolvedType {
             : const ResolvedType(type: BasicType.int);
       case CastMode.boolean:
         return const ResolvedType.bool();
+      case CastMode.textOrBlob:
+        return ResolvedType(
+          type: type == BasicType.blob ? BasicType.blob : BasicType.text,
+          nullable: null,
+        );
     }
   }
 }
