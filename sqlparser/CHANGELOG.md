@@ -15,6 +15,9 @@
   with them.
 - Fix `CASE` expressions with an operand that isn't a single term (like
   `CASE a + 1 WHEN ...`) failing to parse.
+- Report parsing errors instead of crashing on `CREATE UNIQUE` without `INDEX`,
+  on upsert clauses without an action after `DO`, and on `?` variables whose
+  index doesn't fit into an `int` ([#3912](https://github.com/simolus3/drift/issues/3912)).
 
 ## 0.45.1
 
