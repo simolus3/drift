@@ -15,6 +15,8 @@
   with them.
 - Fix `CASE` expressions with an operand that isn't a single term (like
   `CASE a + 1 WHEN ...`) failing to parse.
+- Fix an unqualified reference to a column joined with `USING` or `NATURAL` being
+  reported as ambiguous.
 
 ## 0.45.1
 

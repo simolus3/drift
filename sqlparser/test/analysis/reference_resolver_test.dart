@@ -383,6 +383,35 @@ SELECT row_number() OVER wnd FROM demo
     );
   });
 
+  test('resolves a column joined with USING or NATURAL', () {
+    final engine = SqlEngine()
+      ..registerTableFromSql('CREATE TABLE a (id INTEGER, x TEXT);')
+      ..registerTableFromSql('CREATE TABLE b (id INTEGER, y TEXT);')
+      ..registerTableFromSql('CREATE TABLE c (id INTEGER, z TEXT);');
+
+    for (final sql in [
+      'SELECT id FROM a JOIN b USING (id)',
+      'SELECT id FROM a NATURAL JOIN b',
+      'SELECT id FROM a LEFT JOIN b USING (id) ORDER BY id',
+      'SELECT id FROM a JOIN b USING (id) JOIN c USING (id)',
+    ]) {
+      expect(engine.analyze(sql).errors, isEmpty, reason: sql);
+    }
+
+    for (final sql in [
+      'SELECT id FROM a JOIN b ON a.id = b.id',
+      'SELECT id FROM a JOIN b USING (id) JOIN c ON c.id = a.id',
+    ]) {
+      expect(engine.analyze(sql).errors, [
+        isA<AnalysisError>().having(
+          (e) => e.type,
+          'type',
+          AnalysisErrorType.ambiguousReference,
+        ),
+      ], reason: sql);
+    }
+  });
+
   test("does not allow columns from tables that haven't been added", () {
     final engine = SqlEngine()..registerTable(demoTable);
 
