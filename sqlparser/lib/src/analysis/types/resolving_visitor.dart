@@ -768,31 +768,40 @@ class TypeResolver extends RecursiveVisitor<TypeExpectation, void> {
         return const ResolveResult.needsContext();
       case 'iif':
       case 'if':
-        final allowedParamLengths = [
-          3,
-          if (session.context.engineOptions.version >= SqliteVersion.v3_48) 2,
-        ];
+        final version = session.context.engineOptions.version;
+        final supportsVariadic = version >= SqliteVersion.v3_49;
+        final count = params.length;
+        final validCount = supportsVariadic
+            ? count >= 2
+            : count == 3 || (count == 2 && version >= SqliteVersion.v3_48);
 
-        if (!allowedParamLengths.contains(params.length)) {
+        if (!validCount) {
+          final expected = supportsVariadic
+              ? 'at least 2 arguments'
+              : '3 arguments (2 are allowed since 3.48)';
           session.context.reportError(
             AnalysisError(
               type: AnalysisErrorType.invalidAmountOfParameters,
-              message:
-                  '${e.name} expects 3 arguments (2 are allowed since 3.48), got ${params.length}.',
+              message: '${e.name} expects $expected, got $count.',
               relevantNode: e.parameters,
             ),
           );
         }
 
-        if (params.length == 3) {
-          // IIF(a, b, c) is essentially CASE WHEN a THEN b ELSE c END
-          final cases = [params[1], params[2]];
+        if (count == 2) {
+          session._addRelation(CopyTypeFrom(e, params[1], makeNullable: true));
+        } else if (validCount) {
+          // Like CASE, iif without a final else argument can return NULL.
+          final cases = [
+            for (var i = 1; i < count; i += 2) params[i],
+            if (count.isOdd) params.last,
+          ];
+          if (count.isEven) {
+            session._hintNullability(e, true);
+          }
           session
             .._addRelation(CopyEncapsulating(e, cases))
             .._addRelation(HaveSameType(cases));
-        } else if (params.length == 2) {
-          // Newer variant: IIF(a, b) is CASE WHEN a THEN b ELSE NULL END
-          session._addRelation(CopyTypeFrom(e, params[1], makeNullable: true));
         }
 
         return const ResolveResult.needsContext();
@@ -855,8 +864,9 @@ class TypeResolver extends RecursiveVisitor<TypeExpectation, void> {
 
     switch (name) {
       case 'iif':
-        if (params.isNotEmpty) {
-          final condition = params[0];
+      case 'if':
+        for (var i = 0; i + 1 < params.length; i += 2) {
+          final condition = params[i];
           if (condition is Expression) {
             visited.add(condition);
             visit(condition, _expectCondition);

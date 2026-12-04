@@ -3245,7 +3245,9 @@ final class _ExpressionParser extends ParserState {
       _consume(TokenType.rightParen, 'Expected closing parenthesis here');
 
       return CastExpression(operand, typeName)..setSpan(first, _previous);
-    } else if (_checkIdentifier()) {
+    } else if (_checkIdentifier() ||
+        (_peek.type == TokenType.$if &&
+            tokens.keywordLookahead2().$2?.type == TokenType.leftParen)) {
       return _referenceOrFunctionCall();
     }
 
@@ -3276,6 +3278,8 @@ final class _ExpressionParser extends ParserState {
   Expression _referenceOrFunctionCall() {
     final first = _consumeIdentifier(
       'This error message should never be displayed. Please report.',
+      // IF is a keyword, but also a function name since SQLite 3.48.
+      lenient: _peek.type == TokenType.$if,
     );
 
     // An expression starting with an identifier could be three things:
