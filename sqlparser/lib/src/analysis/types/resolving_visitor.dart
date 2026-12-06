@@ -963,6 +963,20 @@ class TypeResolver extends RecursiveVisitor<TypeExpectation, void> {
       session._markTypeResolved(column, column.type!);
     } else if (column is ExpressionColumn) {
       _lazyCopy(column, column.expression);
+    } else if (column is UsingColumn) {
+      if (column.coalescesColumns) {
+        // Each row has a value from at least one side of a full join, so the
+        // nullability only depends on the joined columns themselves.
+        final columns = [
+          for (final inner in column.columns)
+            inner is AvailableColumn ? inner.innerColumn : inner,
+        ];
+        session._addRelation(CopyEncapsulating(column, columns));
+        columns.forEach(_handleColumn);
+      } else {
+        _handleColumn(column.innerColumn, context);
+        _lazyCopy(column, column.innerColumn);
+      }
     } else if (column is CompoundSelectColumn) {
       session._addRelation(CopyEncapsulating(column, column.columns));
       column.columns.forEach(_handleColumn);

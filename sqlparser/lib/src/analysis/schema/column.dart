@@ -262,6 +262,27 @@ class CompoundSelectColumn extends Column with DelegatedColumn {
   Column get innerColumn => columns.first;
 }
 
+/// A column that appears once in the result of a join, because the tables on
+/// both sides of [join] were joined with `USING` or `NATURAL` on it.
+///
+/// [columns] holds the column from the left side of the [join], followed by
+/// the column from its right side.
+class UsingColumn extends Column with DelegatedColumn {
+  final List<Column> columns;
+  final Join join;
+
+  UsingColumn(this.columns, this.join);
+
+  /// Whether the value of this column is the first non-null value of
+  /// [columns], which is the case for a `FULL` join.
+  bool get coalescesColumns => join.operator.operator == JoinOperatorKind.full;
+
+  @override
+  Column get innerColumn => join.operator.operator == JoinOperatorKind.right
+      ? columns.last
+      : columns.first;
+}
+
 class CommonTableExpressionColumn extends Column with DelegatedColumn {
   @override
   final String name;

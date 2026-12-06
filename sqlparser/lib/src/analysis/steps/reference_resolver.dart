@@ -72,7 +72,6 @@ class ReferenceResolver
       }
     } else {
       // find any column with the referenced name.
-      // todo special case for USING (...) in joins?
       final found = scope.resolveUnqualifiedReference(
         e.columnName,
         allowReferenceToResultColumn: arg.canReferToColumnAlias,

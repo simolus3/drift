@@ -15,6 +15,10 @@
   with them.
 - Fix `CASE` expressions with an operand that isn't a single term (like
   `CASE a + 1 WHEN ...`) failing to parse.
+- Resolve unqualified references to a column joined with `USING` or `NATURAL`
+  to a `UsingColumn` instead of reporting them as ambiguous. Its type is the one
+  of the left column, of the right column for a `RIGHT JOIN`, and of both
+  columns for a `FULL JOIN`.
 - Infer a nullable integer for `unicode()`, which can return `NULL` for empty
   strings.
 

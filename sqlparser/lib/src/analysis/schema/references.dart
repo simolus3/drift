@@ -301,8 +301,65 @@ class StatementScope extends ReferenceScope with _HasParentScope {
     if (availableColumns.isEmpty) {
       return parent.resolveUnqualifiedReference(columnName);
     } else {
-      return availableColumns;
+      return _mergeJoinedColumns(availableColumns, columnName);
     }
+  }
+
+  /// Merges each column in [available] coming from a table joined with
+  /// `USING` or `NATURAL` on [columnName] with the column of the same name on
+  /// the left side of that join, as that column appears once in the result of
+  /// the join.
+  static List<Column> _mergeJoinedColumns(
+    List<AvailableColumn> available,
+    String columnName,
+  ) {
+    final columns = <Column>[...available];
+
+    for (final column in available) {
+      final join = column.source.origin.parent;
+      if (join is! Join || !_joinsOn(join, columnName, column)) continue;
+
+      final clause = join.parent as JoinClause;
+      final leftSide = [
+        clause.primary,
+        for (final other in clause.joins.takeWhile((j) => j != join))
+          other.query,
+      ];
+      final left = columns.where((c) {
+        return c != column &&
+            _origins(c).every((origin) {
+              return leftSide.any((l) => origin == l || origin.isChildOf(l));
+            });
+      }).toList();
+      if (left.length != 1) continue;
+
+      columns[columns.indexOf(left.single)] = UsingColumn([
+        left.single,
+        column,
+      ], join);
+      columns.remove(column);
+    }
+
+    return columns;
+  }
+
+  static bool _joinsOn(Join join, String columnName, Column column) {
+    if (join.operator.natural) return column.includedInResults;
+
+    return switch (join.constraint) {
+      UsingConstraint(:final columnNames) => columnNames.any(
+        (c) => c.toLowerCase() == columnName.toLowerCase(),
+      ),
+      _ => false,
+    };
+  }
+
+  static Iterable<AstNode> _origins(Column column) {
+    return switch (column) {
+      AvailableColumn(:final source) => [source.origin],
+      UsingColumn(:final columns) => columns.expand(_origins),
+      _ => const [],
+    };
   }
 
   factory StatementScope.forStatement(RootScope root, Statement statement) {

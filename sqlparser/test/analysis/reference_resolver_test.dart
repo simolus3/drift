@@ -383,6 +383,70 @@ SELECT row_number() OVER wnd FROM demo
     );
   });
 
+  group('columns joined with USING or NATURAL', () {
+    final engine = SqlEngine(EngineOptions(version: SqliteVersion.v3_39))
+      ..registerTableFromSql('CREATE TABLE a (id INTEGER, x TEXT);')
+      ..registerTableFromSql('CREATE TABLE b (id INTEGER, y TEXT);')
+      ..registerTableFromSql('CREATE TABLE c (id INTEGER, z TEXT);');
+
+    Column resolveId(String sql) {
+      final context = engine.analyze(sql);
+      expect(context.errors, isEmpty, reason: sql);
+
+      return context.root.allDescendants
+          .whereType<Reference>()
+          .firstWhere((r) => r.columnName == 'id')
+          .resolvedColumn!;
+    }
+
+    String table(Column column) => (column.source as TableColumn).table!.name;
+
+    test('resolve to the merged column', () {
+      for (final sql in [
+        'SELECT id FROM a JOIN b USING (id)',
+        'SELECT id FROM a NATURAL JOIN b',
+        'SELECT x FROM a LEFT JOIN b USING (id) ORDER BY id',
+      ]) {
+        final column = resolveId(sql);
+        expect(column, isA<UsingColumn>(), reason: sql);
+        expect((column as UsingColumn).columns.map(table), [
+          'a',
+          'b',
+        ], reason: sql);
+      }
+    });
+
+    test('merge across several joins', () {
+      final column =
+          resolveId('SELECT id FROM a JOIN b USING (id) JOIN c USING (id)')
+              as UsingColumn;
+
+      expect(column.columns.first, isA<UsingColumn>());
+      expect(table(column.columns.last), 'c');
+    });
+
+    test('use the right column for a RIGHT JOIN', () {
+      expect(table(resolveId('SELECT id FROM a RIGHT JOIN b USING (id)')), 'b');
+    });
+
+    test('are ambiguous with a column that is not merged', () {
+      for (final sql in [
+        'SELECT id FROM a JOIN b ON a.id = b.id',
+        'SELECT id FROM a JOIN b USING (id) JOIN c ON c.id = a.id',
+        'SELECT id FROM a CROSS JOIN (b JOIN c USING (id))',
+        'SELECT id FROM a CROSS JOIN b JOIN c USING (id)',
+      ]) {
+        expect(engine.analyze(sql).errors, [
+          isA<AnalysisError>().having(
+            (e) => e.type,
+            'type',
+            AnalysisErrorType.ambiguousReference,
+          ),
+        ], reason: sql);
+      }
+    });
+  });
+
   test("does not allow columns from tables that haven't been added", () {
     final engine = SqlEngine()..registerTable(demoTable);
 

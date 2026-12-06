@@ -88,6 +88,40 @@ void main() {
     );
   });
 
+  group('columns joined with USING', () {
+    final engine = SqlEngine(EngineOptions(version: SqliteVersion.v3_39))
+      ..registerTableFromSql('CREATE TABLE a (id INTEGER NOT NULL);')
+      ..registerTableFromSql('CREATE TABLE b (id TEXT NOT NULL);')
+      ..registerTableFromSql('CREATE TABLE c (id INTEGER NOT NULL);');
+
+    ResolvedType? resolveId(String sql) {
+      final context = engine.analyze(sql);
+      final stmt = context.root as SelectStatement;
+      return context.typeOf(stmt.resolvedColumns!.single).type;
+    }
+
+    test('take the type of the left column', () {
+      expect(
+        resolveId('SELECT id FROM a LEFT JOIN b USING (id)'),
+        const ResolvedType(type: BasicType.int),
+      );
+    });
+
+    test('take the type of the right column in a RIGHT JOIN', () {
+      expect(
+        resolveId('SELECT id FROM a RIGHT JOIN b USING (id)'),
+        const ResolvedType(type: BasicType.text),
+      );
+    });
+
+    test('are not nullable in a FULL JOIN of non-nullable columns', () {
+      expect(
+        resolveId('SELECT id FROM a FULL JOIN c USING (id)'),
+        const ResolvedType(type: BasicType.int),
+      );
+    });
+  });
+
   test('infers type in a string concatenation', () {
     expect(
       resolveFirstVariable("SELECT '' || :foo"),
