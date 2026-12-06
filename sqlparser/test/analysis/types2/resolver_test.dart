@@ -247,6 +247,13 @@ void main() {
       );
     });
 
+    test('unicode can return null for an empty string', () {
+      expect(
+        resolveResultColumn("SELECT unicode('')"),
+        equals(const ResolvedType(type: BasicType.int, nullable: true)),
+      );
+    });
+
     test('round', () {
       // SQLite always returns a REAL here, but drift intentionally reports an
       // int for the single-argument form, see TypeResolver.

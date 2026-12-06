@@ -60,6 +60,10 @@ final class _MariaDbStatementCompiler extends StatementCompiler {
 
   @override
   void addVariable(Variable<Object> variable) {
+    if (!statement.supportsVariables) {
+      return addLiteral(Literal(variable.value, variable.sqlType));
+    }
+
     statement.variables.add(variable);
     addPositionalVariable(-1);
   }
