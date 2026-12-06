@@ -127,6 +127,25 @@ void main() {
     });
   });
 
+  test('instr, length and octet_length track nullable arguments', () {
+    final engine = SqlEngine();
+    final result = engine.analyze("""
+      SELECT instr(NULL, 'a'), instr('a', NULL), instr('a', 'a'),
+             length(NULL), length('a'),
+             octet_length(NULL), octet_length('a')
+    """);
+    final columns = (result.root as SelectStatement).resolvedColumns!;
+    expect(columns.map((column) => result.typeOf(column).type?.nullable), [
+      true,
+      true,
+      false,
+      true,
+      false,
+      true,
+      false,
+    ]);
+  });
+
   test('resolves all expressions in CTE', () {
     final engine = _spawnEngine();
     final content = engine.analyze('''

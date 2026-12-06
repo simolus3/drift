@@ -83,8 +83,16 @@ void main() {
 
     test('json_array_length', () {
       expect(
-        findResult('json_array_length()'),
+        findResult("json_array_length('[1, 2]')"),
         const ResolveResult(ResolvedType(type: BasicType.int)),
+      );
+      const nullableInt = ResolveResult(
+        ResolvedType(type: BasicType.int, nullable: true),
+      );
+      expect(findResult('json_array_length(NULL)'), nullableInt);
+      expect(
+        findResult(r"""json_array_length('{"items":[]}', '$.missing')"""),
+        nullableInt,
       );
     });
 

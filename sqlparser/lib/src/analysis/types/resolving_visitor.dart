@@ -3,6 +3,7 @@ part of 'types.dart';
 const _intType = ResolvedType(type: BasicType.int);
 const _realType = ResolvedType(type: BasicType.real);
 const _textType = ResolvedType(type: BasicType.text);
+const _nullableIntType = ResolvedType(type: BasicType.int, nullable: true);
 const _nullableTextType = ResolvedType(type: BasicType.text, nullable: true);
 
 const _expectCondition = ExactTypeExpectation.laxly(ResolvedType.bool());
@@ -692,6 +693,8 @@ class TypeResolver extends RecursiveVisitor<TypeExpectation, void> {
       case 'substring':
       case 'trim':
       case 'upper':
+      case 'unistr':
+      case 'unistr_quote':
         nullableIfChildIs();
         return ResolveResult(_textType.withoutNullabilityInfo);
       case 'concat':
@@ -711,8 +714,6 @@ class TypeResolver extends RecursiveVisitor<TypeExpectation, void> {
       case 'soundex':
       case 'sqlite_version':
       case 'typeof':
-      case 'unistr':
-      case 'unistr_quote':
         return const ResolveResult(_textType);
       case 'date':
       case 'time':
@@ -742,9 +743,11 @@ class TypeResolver extends RecursiveVisitor<TypeExpectation, void> {
       case 'instr':
       case 'length':
       case 'octet_length':
-      case 'unicode':
         nullableIfChildIs();
-        return ResolveResult(_intType);
+        return ResolveResult(_intType.withoutNullabilityInfo);
+      case 'unicode':
+        // unicode returns NULL for an empty string
+        return const ResolveResult(_nullableIntType);
       case 'randomblob':
       case 'zeroblob':
         return const ResolveResult(ResolvedType(type: BasicType.blob));
