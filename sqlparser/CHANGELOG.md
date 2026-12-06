@@ -13,9 +13,11 @@
   type and nullability of the expression they apply to. This can change the Dart
   types drift_dev generates for such columns and for the variables compared
   with them.
+- Infer BLOB results for `substr()` and `substring()` applied to BLOB values.
 - Fix `CASE` expressions with an operand that isn't a single term (like
   `CASE a + 1 WHEN ...`) failing to parse.
-- Infer BLOB results for `substr()` and `substring()` applied to BLOB values.
+- Infer a nullable integer for `unicode()`, which can return `NULL` for empty
+  strings.
 
 ## 0.45.1
 
