@@ -512,7 +512,11 @@ class DelegatedDatabase extends _BaseExecutor {
         return true;
       }
 
-      await delegate.open(user);
+      // A statement-based transaction (or exclusive executor) holds [_lock]
+      // while it runs, and its remaining statements must never be sent to a
+      // connection opened after it began. Acquire [_lock] before replacing the
+      // connection so a reopen waits until any active transaction completes.
+      await _lock.synchronized(() => delegate.open(user));
       _ensureOpenCalled = true;
 
       try {
