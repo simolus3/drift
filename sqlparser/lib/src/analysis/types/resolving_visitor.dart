@@ -3,6 +3,7 @@ part of 'types.dart';
 const _intType = ResolvedType(type: BasicType.int);
 const _realType = ResolvedType(type: BasicType.real);
 const _textType = ResolvedType(type: BasicType.text);
+const _nullableIntType = ResolvedType(type: BasicType.int, nullable: true);
 const _nullableTextType = ResolvedType(type: BasicType.text, nullable: true);
 
 const _expectCondition = ExactTypeExpectation.laxly(ResolvedType.bool());
@@ -745,8 +746,8 @@ class TypeResolver extends RecursiveVisitor<TypeExpectation, void> {
         nullableIfChildIs();
         return ResolveResult(_intType.withoutNullabilityInfo);
       case 'unicode':
-        nullableIfChildIs();
-        return ResolveResult(_intType);
+        // unicode returns NULL for an empty string
+        return const ResolveResult(_nullableIntType);
       case 'randomblob':
       case 'zeroblob':
         return const ResolveResult(ResolvedType(type: BasicType.blob));
