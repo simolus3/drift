@@ -179,7 +179,7 @@ class StreamQueryStore {
   Future<void> close() async {
     _isShuttingDown = true;
 
-    for (final stream in _activeKeyStreams.values) {
+    for (final stream in _activeKeyStreams.values.toList()) {
       await stream.close();
     }
     // awaiting this is fine - the stream is never exposed to users and we don't
