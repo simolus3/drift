@@ -32,9 +32,8 @@ abstract base class StreamQueryStore {
   bool closeStreamsSynchronously;
   bool _isShuttingDown = false;
 
-  // we track pending timers since Flutter throws an exception when timers
-  // remain after a test run.
-  final Set<Completer<void>> _pendingTimers = {};
+  /// Timers tracking expiring streams.
+  final Set<Timer> _pendingRemoveTimers = {};
 
   /// @nodoc
   StreamQueryStore({this.closeStreamsSynchronously = false});
@@ -81,12 +80,13 @@ abstract base class StreamQueryStore {
   Future<void> close() async {
     _isShuttingDown = true;
 
+    for (final pending in _pendingRemoveTimers) {
+      pending.cancel();
+    }
+    _pendingRemoveTimers.clear();
+
     for (final stream in _activeKeyStreams.values) {
       await stream.close();
-    }
-
-    while (_pendingTimers.isNotEmpty) {
-      await _pendingTimers.first.future;
     }
 
     _activeKeyStreams.clear();
@@ -104,19 +104,16 @@ abstract base class StreamQueryStore {
 
     _keysPendingRemoval.add(key);
 
-    // sync because it's only triggered after the timer
-    final completer = Completer<void>.sync();
-    _pendingTimers.add(completer);
-
     // Hey there! If you're sent here because your Flutter tests fail, please
     // call and await Database.close() in your Flutter widget tests!
     // Drift uses timers internally so that after you stopped listening to a
     // stream, it can keep its cache just a bit longer. When you listen to
     // streams a lot, this helps reduce duplicate statements, especially with
     // Flutter's StreamBuilder.
-    Timer.run(() {
-      completer.complete();
-      _pendingTimers.remove(completer);
+    late final Timer timer;
+    timer = Timer(.zero, () {
+      assert(!isShuttingDown);
+      _pendingRemoveTimers.remove(timer);
 
       // if no other subscriber was found during this event iteration, remove
       // the stream from the cache.
@@ -126,6 +123,7 @@ abstract base class StreamQueryStore {
         whenRemoved();
       }
     });
+    _pendingRemoveTimers.add(timer);
   }
 
   void _markAsOpened(_StreamImpl stream) {
