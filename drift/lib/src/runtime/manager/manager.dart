@@ -398,39 +398,37 @@ class TableManagerState<
       }
     } else {
       updateStatement = db.update(_tableAsTableInfo);
-      for (var col in _rowIdentity()) {
-        final subquery = buildSelectStatement(targetColumns: [col]);
-        updateStatement.where((tbl) => col.isInQuery(subquery));
-      }
+      final identity = _rowIdentity();
+      final subquery = buildSelectStatement(targetColumns: [identity]);
+      updateStatement.where((tbl) => identity.isInQuery(subquery));
     }
     return updateStatement;
   }
 
-  /// The columns used to find the rows matched by a [filter] that needs joins
+  /// The column used to find the rows matched by a [filter] that needs joins
   /// when updating or deleting them.
   ///
-  /// A single-column primary key identifies a row on its own. For other
-  /// tables, matching each primary key column separately would also match
-  /// combinations of values from different rows, and there would be nothing
-  /// to match without a primary key. On sqlite, those tables use the rowid.
-  /// Other databases keep matching the primary key columns one by one.
-  List<Expression> _rowIdentity() {
+  /// A single-column primary key identifies a row on its own, and other tables
+  /// on sqlite use the rowid. Matching the columns of a composite primary key
+  /// one by one would also match combinations of values from different rows,
+  /// so those tables, and tables without a primary key or rowid, are not
+  /// supported.
+  Expression _rowIdentity() {
     final table = _tableAsTableInfo;
     final primaryKey = table.primaryKey;
 
     if (primaryKey.length == 1) {
-      return primaryKey.toList();
+      return primaryKey.single;
     } else if (!table.withoutRowId &&
         db.executor.dialect == SqlDialect.sqlite) {
-      return [table.rowId];
-    } else if (primaryKey.isEmpty) {
-      throw UnsupportedError(
-        'Cannot update or delete rows of `${table.actualTableName}` with a '
-        'filter on a referenced table, because the table has no primary key.',
-      );
+      return table.rowId;
     }
 
-    return primaryKey.toList();
+    throw UnsupportedError(
+      'Cannot update or delete rows of `${table.actualTableName}` with a '
+      'filter on a referenced table, because the table has no single-column '
+      'primary key or rowid to identify the matching rows.',
+    );
   }
 
   /// Count the number of rows that would be returned by the built statement
@@ -472,10 +470,9 @@ class TableManagerState<
       }
     } else {
       deleteStatement = db.delete(_tableAsTableInfo);
-      for (var col in _rowIdentity()) {
-        final subquery = buildSelectStatement(targetColumns: [col]);
-        deleteStatement.where((tbl) => col.isInQuery(subquery));
-      }
+      final identity = _rowIdentity();
+      final subquery = buildSelectStatement(targetColumns: [identity]);
+      deleteStatement.where((tbl) => identity.isInQuery(subquery));
     }
     return deleteStatement;
   }
