@@ -5,6 +5,7 @@
 - Remote: Use the dialect of the server inside transactions instead of always assuming sqlite.
 - Fix `cast<DriftAny>()` writing its operand twice, which generated invalid SQL.
 - Fix unhandled exceptions in `Batch.update` and `Batch.replace`.
+- Fix closing a database throwing a `ConcurrentModificationError` when a stream query cancelled just before.
 
 ## 2.35.4
 
