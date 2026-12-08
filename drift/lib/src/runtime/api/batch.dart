@@ -140,8 +140,7 @@ class Batch {
     final stmt = UpdateStatement(_user, table);
     if (where != null) stmt.where(where);
 
-    stmt.write(row, dontExecute: true);
-    if (stmt.updatedFields.isEmpty) return;
+    if (!stmt.prepareWrite(row)) return;
 
     final context = stmt.constructQuery();
     _addUpdate(table, UpdateKind.update);
@@ -155,8 +154,7 @@ class Batch {
   ///  - [UpdateStatement.replace], which is what would be used outside of a
   ///    [Batch].
   void replace<T extends Table, D>(TableInfo<T, D> table, Insertable<D> row) {
-    final stmt = UpdateStatement(_user, table)..replace(row, dontExecute: true);
-    if (stmt.updatedFields.isEmpty) return;
+    final stmt = UpdateStatement(_user, table)..prepareReplace(row);
 
     _addUpdate(table, UpdateKind.update);
     _addContext(stmt.constructQuery());

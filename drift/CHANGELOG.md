@@ -4,6 +4,7 @@
 - Fix `withReferences` mixing up prefetched rows when a table references the same table more than once.
 - Remote: Use the dialect of the server inside transactions instead of always assuming sqlite.
 - Fix `cast<DriftAny>()` writing its operand twice, which generated invalid SQL.
+- Fix unhandled exceptions in `Batch.update` and `Batch.replace`.
 
 ## 2.35.4
 
