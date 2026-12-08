@@ -360,6 +360,19 @@ void main() {
         resolveResultColumn("SELECT substring('abc', 1, 1)"),
         equals(const ResolvedType(type: BasicType.text)),
       );
+
+      expect(
+        resolveResultColumn("SELECT substr(x'414243', 2)"),
+        equals(const ResolvedType(type: BasicType.blob)),
+      );
+      expect(
+        resolveResultColumn("SELECT substring(x'414243', 2, NULL)"),
+        equals(const ResolvedType(type: BasicType.blob, nullable: true)),
+      );
+      expect(
+        resolveResultColumn('SELECT substr(123, 2)'),
+        equals(const ResolvedType(type: BasicType.text)),
+      );
     });
 
     test('sqlite_source_id', () {

@@ -18,6 +18,7 @@
 - Infer a nullable integer for `unicode()`, which can return `NULL` for empty
   strings.
 - Analyze variadic `iif` and `if` calls when targeting SQLite 3.49.0 or newer.
+- Fix analysis for `substring` to handle blobs.
 
 ## 0.45.1
 

@@ -689,14 +689,21 @@ class TypeResolver extends RecursiveVisitor<TypeExpectation, void> {
       case 'format':
       case 'replace':
       case 'rtrim':
-      case 'substr':
-      case 'substring':
       case 'trim':
       case 'upper':
       case 'unistr':
       case 'unistr_quote':
         nullableIfChildIs();
         return ResolveResult(_textType.withoutNullabilityInfo);
+      case 'substr':
+      case 'substring':
+        nullableIfChildIs();
+        if (params.isNotEmpty) {
+          session._addRelation(
+            CopyAndCast(e, params.first, CastMode.blobOrTextPreferText),
+          );
+        }
+        return const ResolveResult.needsContext();
       case 'concat':
         return ResolveResult(_textType);
       case 'concat_ws':

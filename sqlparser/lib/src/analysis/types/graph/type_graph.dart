@@ -167,7 +167,9 @@ class TypeGraph {
           .any((nullable) => nullable == true);
 
       _knownNullability[edge.target] = nullable;
-      resolved.add(edge.target);
+      if (knowsType(edge.target)) {
+        resolved.add(edge.target);
+      }
     }
   }
 
@@ -326,6 +328,11 @@ extension ResolvedTypeUtils on ResolvedType {
             : const ResolvedType(type: BasicType.int);
       case CastMode.boolean:
         return const ResolvedType.bool();
+      case CastMode.blobOrTextPreferText:
+        return ResolvedType(
+          type: type == BasicType.blob ? BasicType.blob : BasicType.text,
+          nullable: null,
+        );
     }
   }
 }
