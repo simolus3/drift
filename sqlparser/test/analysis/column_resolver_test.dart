@@ -401,4 +401,148 @@ SELECT * FROM cars
       type: AnalysisErrorType.referencedUnknownTable,
     );
   });
+
+  group('using and natural joins', () {
+    final engine = SqlEngine(EngineOptions(version: SqliteVersion.v3_39))
+      ..registerTableFromSql('CREATE TABLE a (id INTEGER NOT NULL, x TEXT);')
+      ..registerTableFromSql('CREATE TABLE b (id INTEGER NOT NULL, y TEXT);')
+      ..registerTableFromSql('CREATE TABLE c (id INTEGER NOT NULL, z TEXT);');
+
+    List<Column> analyzeColumns(String sql) {
+      final context = engine.analyze(sql);
+      expect(context.errors, isEmpty);
+      return (context.root as SelectStatement).resolvedColumns!;
+    }
+
+    Matcher usingColumn({
+      required String primary,
+      required List<String> others,
+      bool isFullJoin = false,
+    }) {
+      String describe(Column c) => (c.source as TableColumn).toString();
+
+      return isA<UsingColumn>()
+          .having((e) => describe(e.innerColumn), 'innerColumn', primary)
+          .having((e) => e.otherColumns.map(describe), 'otherColumns', others)
+          .having((e) => e.isFullJoin, 'isFullJoin', isFullJoin);
+    }
+
+    test('de-duplicates', () {
+      final columns = analyzeColumns('SELECT * FROM a NATURAL JOIN b;');
+      expect(columns.map((e) => e.name), ['id', 'x', 'y']);
+      expect(columns[0], usingColumn(primary: 'a.id', others: ['b.id']));
+    });
+
+    test('de-duplicates with USING', () {
+      final columns = analyzeColumns('SELECT * FROM a JOIN b USING (id);');
+      expect(columns.map((e) => e.name), ['id', 'x', 'y']);
+      expect(columns[0], usingColumn(primary: 'a.id', others: ['b.id']));
+    });
+
+    test('resolves unqualified references', () {
+      final context = engine.analyze(
+        'SELECT id FROM a JOIN b USING (id) WHERE id > 3;',
+      );
+      expect(context.errors, isEmpty);
+
+      final stmt = context.root as SelectStatement;
+      final ref = (stmt.columns.single as ExpressionResultColumn).expression;
+      expect(
+        (ref as Reference).resolvedColumn,
+        usingColumn(primary: 'a.id', others: ['b.id']),
+      );
+    });
+
+    test('qualified star columns are unaffected', () {
+      final columns = analyzeColumns('SELECT b.* FROM a JOIN b USING (id);');
+      expect(columns.map((e) => e.name), ['id', 'y']);
+    });
+
+    test('merges across joins', () {
+      final columns = analyzeColumns(
+        'SELECT * FROM a NATURAL JOIN b RIGHT OUTER JOIN c USING (id);',
+      );
+      expect(columns.map((e) => e.name), ['id', 'x', 'y', 'z']);
+      expect(
+        columns[0],
+        usingColumn(primary: 'c.id', others: ['a.id', 'b.id']),
+      );
+    });
+
+    test('full joins', () {
+      final columns = analyzeColumns('SELECT * FROM a FULL JOIN b USING (id);');
+      expect(
+        columns[0],
+        usingColumn(primary: 'a.id', others: ['b.id'], isFullJoin: true),
+      );
+    });
+
+    test('still reports ambiguous references to other tables', () {
+      engine
+          .analyze('SELECT ID FROM a JOIN b USING (id), c;')
+          .expectError('ID', type: AnalysisErrorType.ambiguousReference);
+    });
+
+    test('reports unknown USING columns', () {
+      engine
+          .analyze('SELECT * FROM a JOIN b USING (x);')
+          .expectError(
+            'b USING (x)',
+            type: .referencedUnknownColumn,
+            message: contains(
+              'Cannot join using column x, it is not present on the right-hand side',
+            ),
+          );
+    });
+
+    test('uses leftmost column for ambiguous inner joins', () {
+      // this matches SQLite behavior...
+      final columns = analyzeColumns(
+        'SELECT * FROM a CROSS JOIN b JOIN c USING (id);',
+      );
+      expect(columns.map((e) => e.name), ['id', 'x', 'id', 'y', 'z']);
+      expect(columns[0], usingColumn(primary: 'a.id', others: ['c.id']));
+
+      // b.id is not merged, so unqualified references are ambiguous.
+      engine
+          .analyze('SELECT id FROM a CROSS JOIN b NATURAL JOIN c;')
+          .expectError('id', type: AnalysisErrorType.ambiguousReference);
+    });
+
+    test('reports ambiguous USING columns for right and full joins', () {
+      for (final join in ['RIGHT JOIN c USING (id)', 'NATURAL FULL JOIN c']) {
+        final context = engine.analyze('SELECT * FROM a CROSS JOIN b $join;');
+        expect(context.errors, [
+          analysisErrorWith(type: AnalysisErrorType.ambiguousReference),
+        ], reason: join);
+      }
+    });
+
+    test('nullability', () {
+      ResolvedType? typeOf(String sql) {
+        final context = engine.analyze(sql);
+        expect(context.errors, isEmpty);
+        final stmt = context.root as SelectStatement;
+        return context.typeOf(stmt.resolvedColumns!.single).type;
+      }
+
+      expect(
+        typeOf('SELECT id FROM a LEFT JOIN b USING (id);')?.nullable,
+        isFalse,
+      );
+      expect(
+        typeOf('SELECT id FROM a RIGHT JOIN b USING (id);')?.nullable,
+        isFalse,
+      );
+
+      expect(
+        typeOf('SELECT id FROM a FULL JOIN b USING (id);')?.nullable,
+        isTrue,
+      );
+      expect(
+        typeOf('SELECT x FROM a FULL JOIN b USING (id);')?.nullable,
+        isTrue,
+      );
+    });
+  });
 }

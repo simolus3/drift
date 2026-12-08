@@ -87,6 +87,18 @@ abstract class ReferenceScope {
     );
   }
 
+  /// Registers a column merged from multiple tables through a `USING`
+  /// constraint or a `NATURAL` join.
+  ///
+  /// Unqualified references to the column's name will resolve to [column]
+  /// instead of being ambiguous between the joined tables.
+  ///
+  /// Like [addResolvedResultSet], this operation is not supported on all
+  /// scopes.
+  void addUsingColumn(UsingColumn column) {
+    throw StateError('Using column cannot be added in this scope: $this');
+  }
+
   /// Attempts to find a result set that _can_ be added to a scope.
   ///
   /// This is used to resolve table references. Usually, after a result set to
@@ -212,6 +224,10 @@ class StatementScope extends ReferenceScope with _HasParentScope {
   final Map<String, NamedWindowDeclaration> windowDeclarations =
       CaseInsensitiveMap();
 
+  /// Columns merged from multiple joined tables through a `USING` constraint
+  /// or a `NATURAL` join.
+  final List<UsingColumn> usingColumns = [];
+
   /// All columns that a (unqualified) `*` in a select statement or function
   /// call argument would expand to.
   @override
@@ -255,6 +271,11 @@ class StatementScope extends ReferenceScope with _HasParentScope {
   }
 
   @override
+  void addUsingColumn(UsingColumn column) {
+    usingColumns.add(column);
+  }
+
+  @override
   ResultSetAvailableInStatement? resolveResultSetForReference(String name) {
     return resultSets[name] ?? parent.resolveResultSetForReference(name);
   }
@@ -280,13 +301,26 @@ class StatementScope extends ReferenceScope with _HasParentScope {
 
     final available = resultSets.values;
     final sourceColumns = <Column>{};
-    final availableColumns = <AvailableColumn>[];
+    final availableColumns = <Column>[];
+
+    // Columns merged by a USING constraint or a NATURAL join take precedence
+    // over the individual columns from the joined tables.
+    final coveredSources = <ResultSetAvailableInStatement>{};
+    for (final using in usingColumns) {
+      if (using.name.toLowerCase() == columnName.toLowerCase()) {
+        availableColumns.add(using);
+        for (final member in using.allColumns) {
+          if (member is AvailableColumn) coveredSources.add(member.source);
+        }
+      }
+    }
 
     for (final availableSource in available) {
       final resolvedColumns =
           availableSource.resultSet.resultSet?.resolvedColumns;
       if (resolvedColumns == null ||
-          !availableSource.canUseUnqualifiedColumns) {
+          !availableSource.canUseUnqualifiedColumns ||
+          coveredSources.contains(availableSource)) {
         continue;
       }
 

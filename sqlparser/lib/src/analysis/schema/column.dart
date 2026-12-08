@@ -275,6 +275,29 @@ class CommonTableExpressionColumn extends Column with DelegatedColumn {
   CommonTableExpressionColumn(this.name, [this.innerColumn]);
 }
 
+/// A column contributed by a `USING` clause or a `NATURAL` join.
+///
+/// This column is sourced from more than one table, how exactly depends on the
+/// type of join: For `FROM a NATURAL JOIN b`, [innerColumn] points to `a` and
+/// [otherColumns] contains the column from `b`.
+/// For `FROM a RIGHT OUTER JOIN b USING (id)`, it would be the other way
+/// around.
+///
+/// For full joins, the column resolves to the first non-null value from a
+/// joined table.
+final class UsingColumn extends Column with DelegatedColumn {
+  @override
+  final Column innerColumn;
+  final List<Column> otherColumns;
+
+  final bool isFullJoin;
+
+  UsingColumn(this.innerColumn, this.otherColumns, {this.isFullJoin = false});
+
+  /// All columns from joined tables that have been merged into this column.
+  Iterable<Column> get allColumns => [innerColumn, ...otherColumns];
+}
+
 /// Result column coming from a `VALUES` select statement.
 class ValuesSelectColumn extends Column {
   @override

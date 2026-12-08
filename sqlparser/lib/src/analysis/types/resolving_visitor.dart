@@ -998,6 +998,28 @@ class TypeResolver extends RecursiveVisitor<TypeExpectation, void> {
       column.columns.forEach(_handleColumn);
     } else if (column is ValuesSelectColumn) {
       session._addRelation(CopyEncapsulating(column, column.expressions));
+    } else if (column is UsingColumn) {
+      // Columns merged by a USING constraint or a NATURAL join are sourced
+      // from the same statement, so the context is relevant to determine
+      // whether they come from an outer join.
+      for (final member in column.allColumns) {
+        _handleColumn(member, context);
+      }
+
+      if (column.isFullJoin) {
+        // In a full join, the column evaluates to the first non-null value
+        // from the joined tables.
+        session._addRelation(
+          CopyEncapsulating(
+            column,
+            column.allColumns.toList(),
+            null,
+            EncapsulatingNullability.nullIfAll,
+          ),
+        );
+      } else {
+        _lazyCopy(column, column.innerColumn);
+      }
     } else if (column is DelegatedColumn && column.innerColumn != null) {
       _handleColumn(column.innerColumn);
 

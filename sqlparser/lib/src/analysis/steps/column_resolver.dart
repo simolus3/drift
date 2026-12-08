@@ -362,7 +362,7 @@ class ColumnResolver extends RecursiveVisitor<ColumnResolverContext, void> {
         );
 
         if (resolved != null) {
-          addColumns(table.resultSet!.resolvedColumns!);
+          addColumns(resolved.resolvedColumns!);
         }
       case final SelectStatementAsSource select:
         markAvailableResultSet(select, select.statement, select.as?.name);
@@ -378,15 +378,22 @@ class ColumnResolver extends RecursiveVisitor<ColumnResolverContext, void> {
         visit(stmt, childState);
         addColumns(stmt.resolvedColumns!);
       case final JoinClause joinClause:
-        _handle(joinClause.primary, availableColumns, state);
+        final primaryColumns = <Column>[];
+        _handle(joinClause.primary, primaryColumns, state);
+        final resolver = _JoinResolver(context, primaryColumns);
+
         for (final join in joinClause.joins) {
-          _handle(join.query, availableColumns, state);
+          final rightColumns = <Column>[];
+          _handle(join.query, rightColumns, state);
+          resolver.addJoin(join, rightColumns);
 
           final constraint = join.constraint;
           if (constraint is OnConstraint) {
             visit(constraint.expression, state);
           }
         }
+
+        availableColumns.addAll(resolver.build(scope));
       case final TableValuedFunction function:
         final handler = context
             .engineOptions
@@ -728,4 +735,177 @@ class ColumnResolverContext {
     this.referencesUseNameOfReferencedColumn = true,
     this.inDefinitionOfCte = const [],
   });
+}
+
+/// Merges the columns of a [JoinClause], taking `USING` constraints and
+/// `NATURAL` joins into account.
+///
+/// For each column name merged by such a join, a single [UsingColumn] is
+/// created. We track this on a [JoinClause] level to be able to recognize
+/// `USING` across join clauses, e.g. `FROM a NATURAL JOIN b RIGHT JOIN c
+/// USING (id)` results in one merged `id` column.
+final class _JoinResolver {
+  final AnalysisContext context;
+
+  final List<Object /* Column | _UsingColumnGroup */> _slots = [];
+  final CaseInsensitiveMap<String, _UsingColumnGroup> _groups =
+      CaseInsensitiveMap();
+
+  _JoinResolver(this.context, List<Column> primaryColumns) {
+    _slots.addAll(primaryColumns);
+  }
+
+  void addJoin(Join join, List<Column> rightColumns) {
+    final operator = join.operator;
+    final constraint = join.constraint;
+
+    Iterable<String> mergedNames;
+    if (operator.natural) {
+      // Natural joins merge all (non-hidden) columns that appear on both sides.
+      final leftNames = {
+        for (final slot in _slots)
+          if (slot is _UsingColumnGroup)
+            slot.name.toLowerCase()
+          else if ((slot as Column).includedInResults)
+            slot.name.toLowerCase(),
+      };
+
+      mergedNames = [
+        for (final column in rightColumns)
+          if (column.includedInResults &&
+              leftNames.contains(column.name.toLowerCase()))
+            column.name,
+      ];
+    } else if (constraint is UsingConstraint) {
+      mergedNames = constraint.columnNames;
+    } else {
+      _slots.addAll(rightColumns);
+      return;
+    }
+
+    final mergedRightColumns = <Column>{};
+    for (final name in mergedNames) {
+      final rightColumn = _findSingle(
+        name,
+        rightColumns,
+        join,
+        'right-hand side',
+      );
+      final group = _groups[name] ?? _startGroup(name, join);
+
+      if (rightColumn == null || group == null) continue;
+      mergedRightColumns.add(rightColumn);
+
+      switch (operator.operator) {
+        case JoinOperatorKind.right:
+          // The value of the column in a right join is taken from the
+          // right-hand side.
+          group.other.insert(0, group.result);
+          group.result = rightColumn;
+          group.isFullJoin = false;
+        case JoinOperatorKind.full:
+          group.other.add(rightColumn);
+          group.isFullJoin = true;
+        default:
+          group.other.add(rightColumn);
+      }
+    }
+
+    _slots.addAll(rightColumns.where((c) => !mergedRightColumns.contains(c)));
+  }
+
+  _UsingColumnGroup? _startGroup(String name, Join join) {
+    final leftColumns = _slots.whereType<Column>().toList();
+    // For inner and left joins, sqlite uses the leftmost column if multiple
+    // tables on the left-hand side have a matching column. Right and full
+    // joins need to pick a value from the left-hand side, which is ambiguous
+    // in that case.
+    final column = _findSingle(
+      name,
+      leftColumns,
+      join,
+      'left-hand side',
+      reportAmbiguity: switch (join.operator.operator) {
+        JoinOperatorKind.right || JoinOperatorKind.full => true,
+        _ => false,
+      },
+    );
+    if (column == null) return null;
+
+    final group = _UsingColumnGroup(column);
+    _slots[_slots.indexOf(column)] = group;
+    return _groups[name] = group;
+  }
+
+  Column? _findSingle(
+    String name,
+    List<Column> columns,
+    Join join,
+    String side, {
+    bool reportAmbiguity = true,
+  }) {
+    final candidates = columns
+        .where((c) => c.name.toLowerCase() == name.toLowerCase())
+        .toList();
+
+    if (candidates.isEmpty) {
+      context.reportError(
+        AnalysisError(
+          type: AnalysisErrorType.referencedUnknownColumn,
+          message:
+              'Cannot join using column $name, it is not present on the '
+              '$side of this join.',
+          relevantNode: join,
+        ),
+      );
+      return null;
+    } else if (candidates.length > 1 && reportAmbiguity) {
+      context.reportError(
+        AnalysisError(
+          type: AnalysisErrorType.ambiguousReference,
+          message:
+              'Ambiguous reference to $name in USING: Could refer to any '
+              'of ${candidates.map((c) => c.humanReadableDescription()).join(', ')}',
+          relevantNode: join,
+        ),
+      );
+    }
+
+    return candidates.first;
+  }
+
+  /// Returns the columns of the joined dataset and registers merged columns
+  /// in the [scope].
+  List<Column> build(ReferenceScope scope) {
+    return [
+      for (final slot in _slots)
+        if (slot is _UsingColumnGroup)
+          _buildGroup(slot, scope)
+        else
+          slot as Column,
+    ];
+  }
+
+  static UsingColumn _buildGroup(
+    _UsingColumnGroup group,
+    ReferenceScope scope,
+  ) {
+    final column = group.build();
+    scope.addUsingColumn(column);
+    return column;
+  }
+}
+
+final class _UsingColumnGroup {
+  Column result;
+  final List<Column> other = [];
+  bool isFullJoin = false;
+
+  _UsingColumnGroup(this.result);
+
+  String get name => result.name;
+
+  UsingColumn build() {
+    return UsingColumn(result, other, isFullJoin: isFullJoin);
+  }
 }
