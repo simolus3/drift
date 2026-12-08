@@ -3,6 +3,7 @@ part of 'types.dart';
 const _intType = ResolvedType(type: BasicType.int);
 const _realType = ResolvedType(type: BasicType.real);
 const _textType = ResolvedType(type: BasicType.text);
+const _nullableIntType = ResolvedType(type: BasicType.int, nullable: true);
 const _nullableTextType = ResolvedType(type: BasicType.text, nullable: true);
 
 const _expectCondition = ExactTypeExpectation.laxly(ResolvedType.bool());
@@ -266,7 +267,7 @@ class TypeResolver extends RecursiveVisitor<TypeExpectation, void> {
 
   @override
   void visitCollateExpression(CollateExpression e, TypeExpectation arg) {
-    session._checkAndResolve(e, _textType, arg);
+    session._addRelation(CopyTypeFrom(e, e.inner));
     visit(e.inner, _expectString);
   }
 
@@ -688,12 +689,21 @@ class TypeResolver extends RecursiveVisitor<TypeExpectation, void> {
       case 'format':
       case 'replace':
       case 'rtrim':
-      case 'substr':
-      case 'substring':
       case 'trim':
       case 'upper':
+      case 'unistr':
+      case 'unistr_quote':
         nullableIfChildIs();
         return ResolveResult(_textType.withoutNullabilityInfo);
+      case 'substr':
+      case 'substring':
+        nullableIfChildIs();
+        if (params.isNotEmpty) {
+          session._addRelation(
+            CopyAndCast(e, params.first, CastMode.blobOrTextPreferText),
+          );
+        }
+        return const ResolveResult.needsContext();
       case 'concat':
         return ResolveResult(_textType);
       case 'concat_ws':
@@ -711,8 +721,6 @@ class TypeResolver extends RecursiveVisitor<TypeExpectation, void> {
       case 'soundex':
       case 'sqlite_version':
       case 'typeof':
-      case 'unistr':
-      case 'unistr_quote':
         return const ResolveResult(_textType);
       case 'date':
       case 'time':
@@ -742,9 +750,11 @@ class TypeResolver extends RecursiveVisitor<TypeExpectation, void> {
       case 'instr':
       case 'length':
       case 'octet_length':
-      case 'unicode':
         nullableIfChildIs();
-        return ResolveResult(_intType);
+        return ResolveResult(_intType.withoutNullabilityInfo);
+      case 'unicode':
+        // unicode returns NULL for an empty string
+        return const ResolveResult(_nullableIntType);
       case 'randomblob':
       case 'zeroblob':
         return const ResolveResult(ResolvedType(type: BasicType.blob));
@@ -766,31 +776,53 @@ class TypeResolver extends RecursiveVisitor<TypeExpectation, void> {
         return const ResolveResult.needsContext();
       case 'iif':
       case 'if':
-        final allowedParamLengths = [
-          3,
-          if (session.context.engineOptions.version >= SqliteVersion.v3_48) 2,
-        ];
+        // Before 3.48, this was if(condition, then, else). In 3.48, the else
+        // is optional and defaults to NULL. Since 3.49, multiple condition/then
+        // pairs are allowed.
+        final version = session.context.engineOptions.version;
+        final supportsVariadic = version >= SqliteVersion.v3_49;
+        final count = params.length;
+        final validCount = supportsVariadic
+            ? count >= 2
+            : count == 3 || (count == 2 && version >= SqliteVersion.v3_48);
 
-        if (!allowedParamLengths.contains(params.length)) {
+        if (!validCount) {
+          final expected = supportsVariadic
+              ? 'at least 2 arguments'
+              : '3 arguments (2 are allowed since 3.48)';
           session.context.reportError(
             AnalysisError(
               type: AnalysisErrorType.invalidAmountOfParameters,
-              message:
-                  '${e.name} expects 3 arguments (2 are allowed since 3.48), got ${params.length}.',
+              message: '${e.name} expects $expected, got $count.',
               relevantNode: e.parameters,
             ),
           );
         }
 
-        if (params.length == 3) {
-          // IIF(a, b, c) is essentially CASE WHEN a THEN b ELSE c END
-          final cases = [params[1], params[2]];
+        if (count == 2) {
+          session._addRelation(CopyTypeFrom(e, params[1], makeNullable: true));
+        } else if (validCount) {
+          // Like CASE, iif without a final else argument can return NULL.
+          final cases = <Typeable>[];
+          var hasElse = false;
+
+          for (final window in params.slices(2)) {
+            if (window.length == 1) {
+              // final else argument
+              hasElse = true;
+              cases.add(window[0]);
+            } else {
+              // condition/then pair
+              cases.add(window[1]);
+            }
+          }
+
+          if (!hasElse) {
+            session._hintNullability(e, true);
+          }
           session
             .._addRelation(CopyEncapsulating(e, cases))
             .._addRelation(HaveSameType(cases));
-        } else if (params.length == 2) {
-          // Newer variant: IIF(a, b) is CASE WHEN a THEN b ELSE NULL END
-          session._addRelation(CopyTypeFrom(e, params[1], makeNullable: true));
         }
 
         return const ResolveResult.needsContext();
@@ -853,8 +885,9 @@ class TypeResolver extends RecursiveVisitor<TypeExpectation, void> {
 
     switch (name) {
       case 'iif':
-        if (params.isNotEmpty) {
-          final condition = params[0];
+      case 'if':
+        for (var i = 0; i + 1 < params.length; i += 2) {
+          final condition = params[i];
           if (condition is Expression) {
             visited.add(condition);
             visit(condition, _expectCondition);
@@ -965,6 +998,28 @@ class TypeResolver extends RecursiveVisitor<TypeExpectation, void> {
       column.columns.forEach(_handleColumn);
     } else if (column is ValuesSelectColumn) {
       session._addRelation(CopyEncapsulating(column, column.expressions));
+    } else if (column is UsingColumn) {
+      // Columns merged by a USING constraint or a NATURAL join are sourced
+      // from the same statement, so the context is relevant to determine
+      // whether they come from an outer join.
+      for (final member in column.allColumns) {
+        _handleColumn(member, context);
+      }
+
+      if (column.isFullJoin) {
+        // In a full join, the column evaluates to the first non-null value
+        // from the joined tables.
+        session._addRelation(
+          CopyEncapsulating(
+            column,
+            column.allColumns.toList(),
+            null,
+            EncapsulatingNullability.nullIfAll,
+          ),
+        );
+      } else {
+        _lazyCopy(column, column.innerColumn);
+      }
     } else if (column is DelegatedColumn && column.innerColumn != null) {
       _handleColumn(column.innerColumn);
 

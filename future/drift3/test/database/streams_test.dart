@@ -249,6 +249,23 @@ void main() {
     expect(closed, isTrue);
   });
 
+  test(
+    'closing database while a cancelled stream is pending removal',
+    () async {
+      final cancelled = db.select(db.categories).watch().listen((_) {});
+      final paused = db.select(db.users).watch().listen((_) {});
+      await pumpEventQueue();
+
+      paused.pause();
+      await cancelled.cancel();
+      final closed = db.close();
+      await pumpEventQueue();
+
+      await paused.cancel();
+      await closed;
+    },
+  );
+
   group('stream keys', () {
     final keyA = StreamKey('SELECT * FROM users;', []);
     final keyB = StreamKey('SELECT * FROM users;', []);

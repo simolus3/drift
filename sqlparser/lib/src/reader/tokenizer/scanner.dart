@@ -148,7 +148,10 @@ class Scanner {
 
         int? explicitIndex;
         if (buffer.isNotEmpty) {
-          explicitIndex = int.parse(buffer.toString());
+          explicitIndex = int.tryParse(buffer.toString());
+          if (explicitIndex == null) {
+            return TokenizerError('Variable index too big', _currentLocation);
+          }
         }
 
         return QuestionMarkVariableToken(_currentSpan, explicitIndex);

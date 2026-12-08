@@ -65,8 +65,13 @@ class TypeGraph {
 
     var queue = List.of(_knownTypes.keys);
     // Apply type propagation to known types for which we know the nullability
-    // too first.
-    queue.sortBy<num>((e) => _knownNullability.containsKey(e) ? 1 : 0);
+    // too first. We use mergeSort because it's stable.
+    mergeSort<Typeable>(
+      queue,
+      compare: (a, b) => (_knownNullability.containsKey(a) ? 1 : 0).compareTo(
+        _knownNullability.containsKey(b) ? 1 : 0,
+      ),
+    );
     while (queue.isNotEmpty) {
       _propagateTypeInfo(queue, queue.removeLast());
     }
@@ -162,7 +167,9 @@ class TypeGraph {
           .any((nullable) => nullable == true);
 
       _knownNullability[edge.target] = nullable;
-      resolved.add(edge.target);
+      if (knowsType(edge.target)) {
+        resolved.add(edge.target);
+      }
     }
   }
 
@@ -321,6 +328,11 @@ extension ResolvedTypeUtils on ResolvedType {
             : const ResolvedType(type: BasicType.int);
       case CastMode.boolean:
         return const ResolvedType.bool();
+      case CastMode.blobOrTextPreferText:
+        return ResolvedType(
+          type: type == BasicType.blob ? BasicType.blob : BasicType.text,
+          nullable: null,
+        );
     }
   }
 }

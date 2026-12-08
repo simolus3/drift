@@ -154,6 +154,24 @@ void main() {
         const ResolvedType(type: BasicType.int, hints: [IsBoolean()]),
       );
     });
+
+    test('infers variadic conditions and branch values', () {
+      final engine = SqlEngine(EngineOptions(version: SqliteVersion.v3_49));
+      final result = engine.analyze('''
+        SELECT if(NULL, 1, ?, 2, 3), iif(0, 'first', 0, ?)
+      ''');
+      final stmt = result.root as SelectStatement;
+
+      expect(result.errors, isEmpty);
+      expect(stmt.resolvedColumns!.map(result.types2.typeOf), [
+        const ResolvedType(type: BasicType.int),
+        const ResolvedType(type: BasicType.text, nullable: true),
+      ]);
+      expect(
+        stmt.allDescendants.whereType<Variable>().map(result.types2.typeOf),
+        [ResolvedType.bool(), const ResolvedType(type: BasicType.text)],
+      );
+    });
   });
 
   group('types in insert statements', () {
@@ -247,6 +265,13 @@ void main() {
       );
     });
 
+    test('unicode can return null for an empty string', () {
+      expect(
+        resolveResultColumn("SELECT unicode('')"),
+        equals(const ResolvedType(type: BasicType.int, nullable: true)),
+      );
+    });
+
     test('round', () {
       // SQLite always returns a REAL here, but drift intentionally reports an
       // int for the single-argument form, see TypeResolver.
@@ -333,6 +358,19 @@ void main() {
     test('substring', () {
       expect(
         resolveResultColumn("SELECT substring('abc', 1, 1)"),
+        equals(const ResolvedType(type: BasicType.text)),
+      );
+
+      expect(
+        resolveResultColumn("SELECT substr(x'414243', 2)"),
+        equals(const ResolvedType(type: BasicType.blob)),
+      );
+      expect(
+        resolveResultColumn("SELECT substring(x'414243', 2, NULL)"),
+        equals(const ResolvedType(type: BasicType.blob, nullable: true)),
+      );
+      expect(
+        resolveResultColumn('SELECT substr(123, 2)'),
         equals(const ResolvedType(type: BasicType.text)),
       );
     });
@@ -659,6 +697,40 @@ WITH RECURSIVE
     expect(
       session.typeOf(columns[2]),
       const ResolvedType(type: BasicType.int, nullable: true),
+    );
+  });
+
+  test('COLLATE keeps the type and nullability of its operand', () {
+    engine.registerTableFromSql(
+      'CREATE TABLE collated (a INTEGER NOT NULL, b TEXT, c REAL);',
+    );
+
+    // SQLite's COLLATE operator only assigns a collating sequence, the value
+    // keeps its type: typeof(1 COLLATE NOCASE) is integer, and a NULL operand
+    // gives NULL.
+    expect(
+      resolveResultColumn('SELECT b COLLATE NOCASE FROM collated'),
+      const ResolvedType(type: BasicType.text, nullable: true),
+    );
+    expect(
+      resolveResultColumn('SELECT c COLLATE RTRIM FROM collated'),
+      const ResolvedType(type: BasicType.real, nullable: true),
+    );
+    expect(
+      resolveResultColumn('SELECT a COLLATE BINARY FROM collated'),
+      const ResolvedType(type: BasicType.int, nullable: false),
+    );
+    expect(
+      resolveResultColumn('SELECT 1 COLLATE NOCASE'),
+      const ResolvedType(type: BasicType.int),
+    );
+    expect(
+      resolveResultColumn("SELECT 'a' COLLATE NOCASE"),
+      const ResolvedType(type: BasicType.text),
+    );
+    expect(
+      resolveFirstVariable('SELECT ? COLLATE BINARY'),
+      const ResolvedType(type: BasicType.text),
     );
   });
 

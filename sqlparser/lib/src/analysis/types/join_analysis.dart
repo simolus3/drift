@@ -61,7 +61,13 @@ class JoinModel {
   /// referring to, just whether the reference points to a table that may not
   /// be present because it comes from an outer join.
   bool? referenceIsNullable(Reference reference) {
-    final resolved = reference.resolvedColumn;
+    var resolved = reference.resolvedColumn;
+    if (resolved is UsingColumn) {
+      // Columns merged by a USING constraint or a NATURAL join take their
+      // value from the primary column of the join.
+      resolved = resolved.innerColumn;
+    }
+
     if (resolved is AvailableColumn) {
       return availableColumnIsNullable(resolved);
     }

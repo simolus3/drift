@@ -48,18 +48,24 @@ class UpdateStatement<T extends Table, D> extends Query<T, D>
   ///
   /// See also: [replace], which does not require [where] statements and
   /// supports setting fields back to null.
-  Future<int> write(Insertable<D> entity, {bool dontExecute = false}) async {
-    _sourceTable.validateIntegrity(entity).throwIfInvalid(entity);
-
-    _updatedFields = entity.toColumns(true);
-
-    if (_updatedFields.isEmpty) {
+  Future<int> write(
+    Insertable<D> entity, {
+    @Deprecated('Only used internally') bool dontExecute = false,
+  }) async {
+    if (!_prepareWrite(entity)) {
       // nothing to update, we're done
-      return Future.value(0);
+      return 0;
     }
 
     if (dontExecute) return -1;
     return await _performQuery();
+  }
+
+  bool _prepareWrite(Insertable<D> entity) {
+    _sourceTable.validateIntegrity(entity).throwIfInvalid(entity);
+    _updatedFields = entity.toColumns(true);
+
+    return _updatedFields.isNotEmpty;
   }
 
   /// Applies the updates from [entity] to all rows matching the applied `where`
@@ -69,8 +75,7 @@ class UpdateStatement<T extends Table, D> extends Query<T, D>
   /// Note that this requires sqlite 3.35 or later.
   Future<List<D>> writeReturning(Insertable<D> entity) async {
     writeReturningClause = true;
-    await write(entity, dontExecute: true);
-    if (_updatedFields.isEmpty) {
+    if (!_prepareWrite(entity)) {
       return const [];
     }
 
@@ -110,7 +115,18 @@ class UpdateStatement<T extends Table, D> extends Query<T, D>
   ///    null values in the entity.
   ///  - [InsertStatement.insert] with the `orReplace` parameter, which behaves
   ///  similar to this method but creates a new row if none exists.
-  Future<bool> replace(Insertable<D> entity, {bool dontExecute = false}) async {
+  Future<bool> replace(
+    Insertable<D> entity, {
+    @Deprecated('Only used internally') bool dontExecute = false,
+  }) async {
+    _prepareReplace(entity);
+
+    if (dontExecute) return false;
+    final updatedRows = await _performQuery();
+    return updatedRows != 0;
+  }
+
+  void _prepareReplace(Insertable<D> entity) {
     // We don't turn nulls to absent values here (as opposed to a regular
     // update, where only non-null fields will be written).
     final columns = entity.toColumns(false);
@@ -146,10 +162,6 @@ class UpdateStatement<T extends Table, D> extends Query<T, D>
 
     // Don't update the primary key
     _updatedFields.removeWhere((key, _) => primaryKeys.contains(key));
-
-    if (dontExecute) return false;
-    final updatedRows = await _performQuery();
-    return updatedRows != 0;
   }
 
   /// Write column names and values from the map
@@ -177,5 +189,7 @@ class UpdateStatement<T extends Table, D> extends Query<T, D>
 
 @internal
 extension InternalUpdateStatement<T extends Table, D> on UpdateStatement<T, D> {
-  Map<String, Expression> get updatedFields => _updatedFields;
+  bool prepareWrite(Insertable<D> entity) => _prepareWrite(entity);
+
+  void prepareReplace(Insertable<D> entity) => _prepareReplace(entity);
 }

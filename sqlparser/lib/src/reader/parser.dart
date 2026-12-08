@@ -1570,11 +1570,13 @@ extension Parser on ParserState {
       'Expected DO, followed by the action (NOTHING or UPDATE SET)',
     );
 
-    late UpsertAction action;
+    final UpsertAction action;
     if (_matchOne(TokenType.nothing)) {
       action = DoNothing()..setSpan(_previous, _previous);
     } else if (_check(TokenType.update)) {
       action = _doUpdate();
+    } else {
+      _error('Expected NOTHING or UPDATE SET after DO');
     }
 
     return UpsertClauseEntry(
@@ -2050,11 +2052,11 @@ extension Parser on ParserState {
 
   /// Parses a "CREATE TRIGGER" statement, assuming that the create token has
   /// already been consumed.
-  CreateTriggerStatement? _createTrigger() {
+  CreateTriggerStatement _createTrigger() {
     final create = _previous;
     assert(create.type == TokenType.create);
 
-    if (!_matchOne(TokenType.trigger)) return null;
+    _consume(TokenType.trigger);
 
     final ifNotExists = _ifNotExists();
     final trigger = _consumeIdentifier('Expected a name for the identifier');
@@ -2131,11 +2133,11 @@ extension Parser on ParserState {
 
   /// Parses a [CreateViewStatement]. The `CREATE` token must have already been
   /// accepted.
-  CreateViewStatement? _createView() {
+  CreateViewStatement _createView() {
     final create = _previous;
     assert(create.type == TokenType.create);
 
-    if (!_matchOne(TokenType.view)) return null;
+    _consume(TokenType.view);
 
     final ifNotExists = _ifNotExists();
     final name = _consumeIdentifier('Expected a name for this view');
@@ -2186,12 +2188,12 @@ extension Parser on ParserState {
 
   /// Parses a [CreateIndexStatement]. The `CREATE` token must have already been
   /// accepted.
-  CreateIndexStatement? _createIndex() {
+  CreateIndexStatement _createIndex() {
     final create = _previous;
     assert(create.type == TokenType.create);
 
     final unique = _matchOne(TokenType.unique);
-    if (!_matchOne(TokenType.$index)) return null;
+    _consume(TokenType.$index, 'Expected INDEX keyword here');
 
     final ifNotExists = _ifNotExists();
     final name = _consumeIdentifier('Expected a name for this index');
@@ -3131,7 +3133,7 @@ final class _ExpressionParser extends ParserState {
     if (_matchOne(TokenType.$case)) {
       final caseToken = _previous;
 
-      final base = _check(TokenType.when) ? null : _primary();
+      final base = _check(TokenType.when) ? null : _fullExpression();
       final whens = <WhenComponent>[];
       Expression? $else;
 
@@ -3245,7 +3247,9 @@ final class _ExpressionParser extends ParserState {
       _consume(TokenType.rightParen, 'Expected closing parenthesis here');
 
       return CastExpression(operand, typeName)..setSpan(first, _previous);
-    } else if (_checkIdentifier()) {
+    } else if (_checkIdentifier() ||
+        (_peek.type == TokenType.$if &&
+            tokens.keywordLookahead2().$2?.type == TokenType.leftParen)) {
       return _referenceOrFunctionCall();
     }
 
@@ -3276,6 +3280,8 @@ final class _ExpressionParser extends ParserState {
   Expression _referenceOrFunctionCall() {
     final first = _consumeIdentifier(
       'This error message should never be displayed. Please report.',
+      // IF is a keyword, but also a function name since SQLite 3.48.
+      lenient: _peek.type == TokenType.$if,
     );
 
     // An expression starting with an identifier could be three things:
