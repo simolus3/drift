@@ -31,6 +31,50 @@ void main() {
       _enforceFrom(stmt, TableReference('t'));
     });
 
+    test('parenthesized table with an alias', () {
+      final stmt = parseStatement('SELECT * FROM (t) AS x') as SelectStatement;
+      _enforceFrom(stmt, TableReference('t', as: AliasClause('x')));
+    });
+
+    test('parenthesized table with an alias without AS', () {
+      final stmt = parseStatement('SELECT * FROM (t) x') as SelectStatement;
+      _enforceFrom(stmt, TableReference('t', as: AliasClause('x')));
+    });
+
+    test('alias outside the parentheses wins over an inner alias', () {
+      final stmt =
+          parseStatement('SELECT * FROM (t AS y) x') as SelectStatement;
+      _enforceFrom(stmt, TableReference('t', as: AliasClause('x')));
+    });
+
+    test('nested parentheses with an alias', () {
+      final stmt =
+          parseStatement('SELECT * FROM ((t)) AS x') as SelectStatement;
+      _enforceFrom(stmt, TableReference('t', as: AliasClause('x')));
+    });
+
+    test('unsupported join with alias', () {
+      expectParseError(
+        'SELECT t1.id FROM (t1, t2) x',
+        span: 'x',
+        message: contains('AS is not currently supported here'),
+      );
+    });
+
+    test('parenthesized table-valued function with an alias', () {
+      testStatement(
+        "SELECT * FROM (json_each('[]')) AS j",
+        SelectStatement(
+          columns: [StarResultColumn()],
+          from: TableValuedFunction(
+            'json_each',
+            ExprFunctionParameters(parameters: [StringLiteral('[]')]),
+            as: AliasClause('j'),
+          ),
+        ),
+      );
+    });
+
     test('parenthesized join', () {
       final stmt =
           parseStatement('SELECT * FROM (t1 JOIN t2) JOIN ((t3))')

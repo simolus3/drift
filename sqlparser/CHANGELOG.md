@@ -23,6 +23,9 @@
   index doesn't fit into an `int` ([#3912](https://github.com/simolus3/drift/issues/3912)).
 - Infer a nullable integer for `unicode()`, which can return `NULL` for empty
   strings.
+- Allow an alias after a parenthesized table or table-valued function in a
+  `FROM` clause, like `SELECT * FROM (t) AS x`
+  ([#3912](https://github.com/simolus3/drift/issues/3912)).
 
 ## 0.45.1
 

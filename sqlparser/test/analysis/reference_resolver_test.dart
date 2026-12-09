@@ -561,4 +561,19 @@ SELECT *, 'foo' as bar FROM users;
 
     result.expectError('bar', type: AnalysisErrorType.referencedUnknownColumn);
   });
+
+  test('resolves columns through an alias on a parenthesized table', () {
+    final engine = SqlEngine()..registerTable(demoTable);
+
+    final context = engine.analyze('SELECT x.id FROM (demo) AS x')
+      ..expectNoError();
+
+    final select = context.root as SelectStatement;
+    final from = select.from as TableReference;
+    expect(from.resultSet?.unalias(), demoTable);
+
+    final column =
+        (select.columns[0] as ExpressionResultColumn).expression as Reference;
+    expect(column.resolvedColumn?.source, id);
+  });
 }
