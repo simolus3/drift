@@ -1091,6 +1091,21 @@ extension Parser on ParserState {
       } else {
         source = _queryable();
         _consume(TokenType.rightParen);
+
+        // SQLite also allows a parenthesized table (or table-valued function)
+        // to have an alias, e.g. `SELECT * FROM (t) AS x`. If there is an
+        // alias inside the parentheses as well, the outer one wins.
+        final alias = allowAlias ? _as() : null;
+        if (alias != null) {
+          switch (source) {
+            case TableReference ref:
+              ref.as = alias;
+            case TableValuedFunction function:
+              function.as = alias;
+            default:
+              _error('Expected the statement to finish here');
+          }
+        }
       }
 
       return source..setSpan(first, _previous);
