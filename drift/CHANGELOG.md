@@ -6,6 +6,9 @@
 - Fix `cast<DriftAny>()` writing its operand twice, which generated invalid SQL.
 - Fix unhandled exceptions in `Batch.update` and `Batch.replace`.
 - Fix closing a database throwing a `ConcurrentModificationError` when a stream query cancelled just before.
+- Managers: Fix `update()` and `delete()` with a filter on a referenced table changing every row of a table
+  without a primary key, and rows that only match part of a composite primary key. Tables without a single-column
+  primary key or a rowid now throw an `UnsupportedError` instead.
 
 ## 2.35.4
 
