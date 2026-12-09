@@ -53,6 +53,14 @@ void main() {
       _enforceFrom(stmt, TableReference('t', as: AliasClause('x')));
     });
 
+    test('unsupported join with alias', () {
+      expectParseError(
+        'SELECT t1.id FROM (t1, t2) x',
+        span: 'x',
+        message: contains('AS is not currently supported here'),
+      );
+    });
+
     test('parenthesized table-valued function with an alias', () {
       testStatement(
         "SELECT * FROM (json_each('[]')) AS j",

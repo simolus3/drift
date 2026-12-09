@@ -565,9 +565,8 @@ SELECT *, 'foo' as bar FROM users;
   test('resolves columns through an alias on a parenthesized table', () {
     final engine = SqlEngine()..registerTable(demoTable);
 
-    final context = engine.analyze('SELECT x.id FROM (demo) AS x');
-
-    expect(context.errors, isEmpty);
+    final context = engine.analyze('SELECT x.id FROM (demo) AS x')
+      ..expectNoError();
 
     final select = context.root as SelectStatement;
     final from = select.from as TableReference;

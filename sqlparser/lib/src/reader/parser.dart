@@ -1103,7 +1103,14 @@ extension Parser on ParserState {
             case TableValuedFunction function:
               function.as = alias;
             default:
-              _error('Expected the statement to finish here');
+              // SQLite also accepts aliases for joins (e.g.
+              // `FROM (t1 JOIN t2) AS x`), but these behave weirdly.
+              errors.add(
+                ParsingError(
+                  alias.as ?? _previous,
+                  'AS is not currently supported here',
+                ),
+              );
           }
         }
       }
