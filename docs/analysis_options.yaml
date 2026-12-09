@@ -18,6 +18,7 @@ analyzer:
     strict-casts: true
   exclude:
     - "**/*.g.dart"
+    - build/**
 
 #   exclude:
 #     - path/to/excluded/files/**

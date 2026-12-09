@@ -1,4 +1,4 @@
-## 2.36.0 (unreleased)
+## 2.36.0
 
 - Add `collate` method to column builders.
 - Fix `withReferences` mixing up prefetched rows when a table references the same table more than once.

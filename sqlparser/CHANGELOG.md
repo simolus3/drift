@@ -1,4 +1,4 @@
-## 0.46.0-wip
+## 0.46.0
 
 - Support analyzing `NATURAL` and `USING` joins.
 - Fix `NodeSqlBuilder` writing an implicit window frame that didn't exist in
