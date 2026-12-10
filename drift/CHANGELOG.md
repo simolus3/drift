@@ -1,3 +1,7 @@
+## 2.36.1 (unreleased)
+
+- Don't reopen a database while a statement-based transaction is still running on the old connection.
+
 ## 2.36.0
 
 - Add `collate` method to column builders.
