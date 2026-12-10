@@ -433,6 +433,112 @@ void main() {
     verify(secondDelegate.runCustom("SELECT 'inner'", []));
     verifyNever(delegate.runCustom("SELECT 'inner'", []));
   });
+
+  test(
+    'does not reopen a dropped connection while a transaction is active',
+    () async {
+      final droppable = _DroppableDelegate();
+      final db = _EmptyDb(DelegatedDatabase(droppable));
+
+      final inTx = Completer<void>();
+      final resume = Completer<void>();
+
+      final txFuture = db.transaction(() async {
+        await db.customStatement('INSERT INTO t VALUES (1)');
+        inTx.complete();
+        await resume.future;
+        await db.customStatement('INSERT INTO t VALUES (2)');
+      });
+
+      await inTx.future;
+      expect(droppable.openCount, 1);
+
+      // Simulate the connection dropping mid-transaction.
+      droppable.dropConnection();
+
+      // An unrelated query arrives and calls ensureOpen(). It must wait for the
+      // active transaction to finish instead of replacing the connection under
+      // the transaction.
+      final otherQuery = db.customSelect('SELECT 1').get();
+      await pumpEventQueue();
+      expect(droppable.openCount, 1);
+
+      resume.complete();
+      await expectLater(txFuture, throwsA(isA<CouldNotRollBackException>()));
+
+      // Once the transaction has ended, the unrelated query reopens and runs.
+      await otherQuery;
+      expect(droppable.openCount, 2);
+      expect(droppable.statementsOnSession[2], isNot(contains('COMMIT')));
+      expect(
+        droppable.statementsOnSession[2],
+        isNot(contains('INSERT INTO t VALUES (2)')),
+      );
+
+      await db.close();
+    },
+  );
+}
+
+final class _DroppableDelegate extends DatabaseDelegate {
+  int openCount = 0;
+  bool _open = false;
+  final Map<int, List<String>> statementsOnSession = {};
+
+  @override
+  bool get isOpen => _open;
+
+  @override
+  Future<void> open(QueryExecutorUser user) async {
+    openCount++;
+    _open = true;
+    statementsOnSession[openCount] = [];
+  }
+
+  void dropConnection() {
+    _open = false;
+  }
+
+  void _record(String sql) {
+    if (!_open) {
+      throw StateError('Connection dropped');
+    }
+    statementsOnSession[openCount]!.add(sql);
+  }
+
+  @override
+  TransactionDelegate get transactionDelegate => const NoTransactionDelegate();
+
+  @override
+  DbVersionDelegate get versionDelegate => NoVersionDelegate();
+
+  @override
+  Future<void> runBatched(BatchedStatements statements) async {
+    _record('BATCH');
+  }
+
+  @override
+  Future<void> runCustom(String statement, List<Object?> args) async {
+    _record(statement);
+  }
+
+  @override
+  Future<int> runInsert(String statement, List<Object?> args) async {
+    _record(statement);
+    return 0;
+  }
+
+  @override
+  Future<QueryResult> runSelect(String statement, List<Object?> args) async {
+    _record(statement);
+    return QueryResult(const [], const []);
+  }
+
+  @override
+  Future<int> runUpdate(String statement, List<Object?> args) async {
+    _record(statement);
+    return 0;
+  }
 }
 
 final class _CustomExecutor extends DatabaseConnectionUser {
