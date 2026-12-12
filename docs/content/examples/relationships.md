@@ -74,10 +74,15 @@ We could also define a helpful method to create a new, empty shopping cart:
 <Snippet href="/lib/src/snippets/modular/many_to_many/relational.dart" name="createEmptyCart" />
 
 ### Selecting a cart
-As our `CartWithItems` class consists of multiple components that are separated in the
-database (information about the cart, and information about the added items), we'll have
-to merge two streams together. The `rxdart` library helps here by providing the
-`combineLatest2` method, allowing us to write
+If we watch the cart and its items separately, the two queries can finish at
+different times after a transaction. Combining their latest results could
+briefly show a newly created cart without its items.
+
+Instead, we watch a single [joined query](../dart_api/select.md#joins) so
+that the cart and its items come from the same snapshot. The left outer joins
+keep a row for an empty cart. In that case, `readTableOrNull` returns `null`
+for the item, leaving the list empty. If the cart itself doesn't exist,
+`rows.first` throws a `StateError`.
 
 <Snippet href="/lib/src/snippets/modular/many_to_many/relational.dart" name="watchCart" />
 
