@@ -81,6 +81,17 @@ Note that this only has an effect when the `named_parameters`
 [build option](../generation_options/index.md) is
 enabled. Further, non-nullable variables are required by default.
 
+By default, drift orders positional parameters by SQLite variable number.
+For queries using only named variables, SQLite numbers them in the order they
+first appear in the SQL statement. The order of type declarations has no effect.
+
+<Snippet href="/lib/src/snippets/drift_files/small_snippets.drift" name="parameter_order" />
+
+Here, `:pageSize` appears first in the `SELECT`, so drift generates
+`todosPage(int pageSize, int offset)`. To skip 20 rows and fetch the next 10,
+call `todosPage(10, 20)`. With `named_parameters: true`, the same call is
+`todosPage(pageSize: 10, offset: 20)`.
+
 ### Arrays
 If you want to check whether a value is in an array of values, you can
 use `IN ?`. That's not valid sql, but drift will desugar that at runtime. So, for this query:
