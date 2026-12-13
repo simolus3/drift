@@ -58,6 +58,20 @@ void main() {
     ]);
   });
 
+  test('scans unquoted identifiers with non-ASCII characters', () {
+    final tokens = SqlEngine().tokenizeString('SELECT اسم FROM جدول');
+    expect(tokens.whereType<IdentifierToken>().map((e) => e.identifier), [
+      'اسم',
+      'جدول',
+    ]);
+
+    final parsed = SqlEngine().parse(
+      ParserEntrypoint.statement,
+      'SELECT اسم FROM جدول WHERE اسم = :الاسم',
+    );
+    expect(parsed.errors, isEmpty);
+  });
+
   group('reports error message', () {
     test(r'for missing identifier after `$`', () {
       expect(
