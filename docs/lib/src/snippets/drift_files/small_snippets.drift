@@ -11,6 +11,10 @@ myNullableQuery(:variable AS TEXT OR NULL): SELECT :variable;
 /* #docregion q3 */
 myRequiredQuery(REQUIRED :variable AS TEXT OR NULL): SELECT :variable;
 /* #enddocregion q3 */
+/* #docregion parameter_order */
+todosPage(:offset AS INTEGER, :pageSize AS INTEGER):
+  SELECT * FROM todos ORDER BY id LIMIT :pageSize OFFSET :offset;
+/* #enddocregion parameter_order */
 /* #docregion entries */
 entriesWithId: SELECT * FROM todos WHERE id IN ?;
 /* #enddocregion entries */
