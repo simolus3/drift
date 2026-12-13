@@ -20,7 +20,10 @@ int interpretHexDigit(int charCode) {
 }
 
 bool canStartIdentifier(int charCode) {
-  return charCode == $_ ||
+  // SQLite also treats every non-ASCII code unit as an identifier character,
+  // so unquoted names in e.g. Arabic or CJK scripts are valid.
+  return charCode >= 0x80 ||
+      charCode == $_ ||
       ($a <= charCode && charCode <= $z) ||
       ($A <= charCode && charCode <= $Z);
 }
