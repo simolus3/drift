@@ -285,6 +285,20 @@ void main() {
     );
   });
 
+  test('allows semicolons inside CREATE VIRTUAL TABLE arguments', () {
+    // sqlite terminates the module argument list with the closing parenthesis
+    // only, so a semicolon inside balanced parentheses is a regular part of an
+    // argument rather than the end of the statement.
+    testStatement(
+      'CREATE VIRTUAL TABLE foo USING bar(a;b, c)',
+      CreateVirtualTableStatement(
+        tableName: 'foo',
+        moduleName: 'bar',
+        arguments: [fakeSpan('a;b'), fakeSpan('c')],
+      ),
+    );
+  });
+
   test('parses CREATE VIRTUAL TABLE statement without args', () {
     testStatement(
       'CREATE VIRTUAL TABLE foo USING bar;',

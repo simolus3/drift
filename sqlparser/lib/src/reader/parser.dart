@@ -1986,7 +1986,11 @@ extension Parser on ParserState {
         }
       }
 
-      bool atArgumentsEnd() => _isAtEnd || _peek.type == TokenType.semicolon;
+      // Module arguments are terminated by the closing parenthesis only, so
+      // any other token (including a semicolon) is a valid part of an argument.
+      // We stop at the end of the input to report an unterminated argument list
+      // instead of looping forever.
+      bool atArgumentsEnd() => _isAtEnd;
 
       for (;;) {
         // begin reading a single argument, which is stopped by a comma at the
