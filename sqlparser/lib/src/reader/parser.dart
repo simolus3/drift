@@ -1972,8 +1972,8 @@ extension Parser on ParserState {
     final args = <SourceSpanWithContext>[];
 
     if (_matchOne(TokenType.leftParen)) {
-      // args can be just about anything, so we accept any token until the right
-      // parenthesis closing it.
+      // Module arguments may contain any token, including semicolons. Only
+      // a top-level comma or the matching closing parenthesis ends one.
       Token? currentStart;
       var levelOfParens = 0;
 
@@ -1986,14 +1986,12 @@ extension Parser on ParserState {
         }
       }
 
-      bool atArgumentsEnd() => _isAtEnd || _peek.type == TokenType.semicolon;
-
       for (;;) {
         // begin reading a single argument, which is stopped by a comma at the
         // top level or maybe with a ), if the current depth is one
         while (_peek.type != TokenType.rightParen &&
             (_peek.type != TokenType.comma || levelOfParens > 0) &&
-            !atArgumentsEnd()) {
+            !_isAtEnd) {
           _advance();
           if (_previous.type == TokenType.leftParen) {
             levelOfParens++;
@@ -2001,7 +1999,7 @@ extension Parser on ParserState {
           currentStart ??= _previous;
         }
 
-        if (atArgumentsEnd()) {
+        if (_isAtEnd) {
           // The statement ended before the argument list was closed.
           _error('Expected closing parenthesis');
         }

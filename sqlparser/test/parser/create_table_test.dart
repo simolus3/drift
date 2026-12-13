@@ -285,6 +285,23 @@ void main() {
     );
   });
 
+  test('keeps semicolons inside CREATE VIRTUAL TABLE arguments', () {
+    final result = SqlEngine().parse(
+      .multiple,
+      'CREATE VIRTUAL TABLE foo USING bar(;, a(b; c)); SELECT 1;',
+    );
+
+    expect(result.errors, isEmpty);
+    expect(result.rootNode.childNodes, [
+      isA<CreateVirtualTableStatement>().having(
+        (s) => s.argumentContent,
+        'arguments',
+        [';', 'a(b; c)'],
+      ),
+      isA<SelectStatement>(),
+    ]);
+  });
+
   test('parses CREATE VIRTUAL TABLE statement without args', () {
     testStatement(
       'CREATE VIRTUAL TABLE foo USING bar;',
