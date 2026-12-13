@@ -69,24 +69,31 @@ class RelationalDatabase extends $RelationalDatabase {
 
   // #docregion watchCart
   Stream<ShoppingCartWithItems> watchCart(int id) {
-    final query = select(shoppingCarts).join([
-      leftOuterJoin(
-        shoppingCartEntries,
-        shoppingCartEntries.shoppingCart.equalsExp(shoppingCarts.id),
-        useColumns: false,
-      ),
-      leftOuterJoin(
+    // load information about the cart
+    final cartQuery = select(shoppingCarts)
+      ..where((cart) => cart.id.equals(id));
+
+    // and also load information about the entries in this cart
+    final contentQuery = select(shoppingCartEntries).join([
+      innerJoin(
         buyableItems,
         buyableItems.id.equalsExp(shoppingCartEntries.item),
       ),
-    ])..where(shoppingCarts.id.equals(id));
+    ])..where(shoppingCartEntries.shoppingCart.equals(id));
 
-    return query.watch().map((rows) {
-      final cart = rows.first.readTable(shoppingCarts);
-      final items = rows
-          .map((row) => row.readTableOrNull(buyableItems))
-          .nonNulls
-          .toList();
+    final cartStream = cartQuery.watchSingle();
+
+    final contentStream = contentQuery.watch().map((rows) {
+      // we join the shoppingCartEntries with the buyableItems, but we
+      // only care about the item here.
+      return rows.map((row) => row.readTable(buyableItems)).toList();
+    });
+
+    // now, we can merge the two queries together in one stream
+    return Rx.combineLatest2(cartStream, contentStream, (
+      ShoppingCart cart,
+      List<BuyableItem> items,
+    ) {
       return (cart: cart, items: items);
     });
   }
