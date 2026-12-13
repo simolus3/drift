@@ -1,3 +1,9 @@
+## 2.26.1 (unreleased)
+
+- Managers: Fix `update()` and `delete()` with a filter on a referenced table changing every row of a table
+  without a primary key, and rows that only match part of a composite primary key. Tables without a single-column
+  primary key or a rowid now throw an `UnsupportedError` instead.
+
 ## 2.36.0
 
 - Add `collate` method to column builders.

@@ -673,6 +673,41 @@ void main() {
       2,
     );
   });
+
+  test('manager - update with a filter on a referenced table', () async {
+    // The product table has no primary key, so the matching rows are found
+    // by their rowid.
+    final updated = await db.managers.product
+        .filter((f) => f.department.name("Grocery"))
+        .update((o) => o(name: Value("Food")));
+
+    expect(updated, 2);
+    expect(
+      await db.managers.product
+          .filter((f) => f.name("Food"))
+          .get()
+          .then((products) => products.map((p) => p.sku)),
+      unorderedEquals(["4", "5"]),
+    );
+  });
+
+  test('manager - delete with a filter on a referenced table', () async {
+    expect(
+      await db.managers.product
+          .filter((f) => f.department.name("Grocery"))
+          .delete(),
+      2,
+    );
+    expect(await db.managers.product.count(), 7);
+
+    expect(
+      await db.managers.product
+          .filter((f) => f.department.name("Unknown"))
+          .delete(),
+      0,
+    );
+    expect(await db.managers.product.count(), 7);
+  });
 }
 
 const _todoCategoryData = [
