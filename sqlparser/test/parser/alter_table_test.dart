@@ -53,6 +53,19 @@ void main() {
         AddColumn(ColumnDefinition(columnName: 'bar', typeName: 'TEXT')),
       ),
     );
+
+    testStatement(
+      'ALTER TABLE foo ADD bar X(0x10000000000000000)',
+      AlterTableStatement(
+        TableReference('foo'),
+        AddColumn(
+          ColumnDefinition(
+            columnName: 'bar',
+            typeName: 'X(0x10000000000000000)',
+          ),
+        ),
+      ),
+    );
   });
 
   test('drop column', () {

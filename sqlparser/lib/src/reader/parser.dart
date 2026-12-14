@@ -2556,8 +2556,13 @@ extension Parser on ParserState {
         TokenType.comma,
         TokenType.numberLiteral,
       ];
-      while (_match(inBrackets)) {
-        typeNames.add(_previous);
+      tokens.scanner.isInTypeName = true;
+      try {
+        while (_match(inBrackets)) {
+          typeNames.add(_previous);
+        }
+      } finally {
+        tokens.scanner.isInTypeName = false;
       }
 
       _consume(

@@ -16,6 +16,7 @@ class Scanner {
   final SourceFile _file;
 
   bool isInTopLevelDriftFile = false;
+  bool isInTypeName = false;
 
   /// Pending opening tokens used to associate them with closing tokens.
   ///
@@ -359,6 +360,9 @@ class Scanner {
         }
         final significantDigits = hexDigits.length - firstSignificant;
         if (significantDigits > 16) {
+          // SQLite keeps type arguments as text without evaluating them.
+          if (isInTypeName) return _addToken(TokenType.numberLiteral);
+
           return TokenizerError('Hex literal too big', _currentLocation);
         }
 
