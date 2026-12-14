@@ -18,28 +18,38 @@ final class MariaDbSession implements DriftSession {
         : null;
   }
 
-  @override
-  Future<QueryResult> execute(
-    StatementInfo statement, {
-    AbortToken? abort,
-  }) async {
-    final IResultSet result;
+  // mysql_client busy-waits for a free connection. On a single connection
+  // this can starve the pending query of the I/O it needs to complete.
+  Future<void> _pending = Future.value();
 
-    if (statement.variables.isEmpty) {
-      result = await _pool.execute(statement.sql);
-    } else {
-      final stmt = await _pool.prepare(statement.sql);
-      result = await stmt.execute(statement.variables);
-    }
+  Future<T> _run<T>(Future<T> Function() action) {
+    if (_pool.maxConnections != 1) return action();
 
-    return result.toDriftResult();
+    final result = _pending.then((_) => action());
+    _pending = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
   }
+
+  @override
+  Future<QueryResult> execute(StatementInfo statement, {AbortToken? abort}) =>
+      _run(() async {
+        final IResultSet result;
+
+        if (statement.variables.isEmpty) {
+          result = await _pool.execute(statement.sql);
+        } else {
+          final stmt = await _pool.prepare(statement.sql);
+          result = await stmt.execute(statement.variables);
+        }
+
+        return result.toDriftResult();
+      });
 
   @override
   Future<List<QueryResult>> executeBatch(
     StatementBatch batch, {
     AbortToken? abort,
-  }) async {
+  }) => _run(() async {
     final prepared = List<PreparedStmt?>.filled(batch.sql.length, null);
     final results = <QueryResult>[];
 
@@ -62,7 +72,7 @@ final class MariaDbSession implements DriftSession {
     }
 
     return results;
-  }
+  });
 
   @override
   bool get isClosed => _close.isCompleted;

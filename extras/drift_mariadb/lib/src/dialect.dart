@@ -29,10 +29,12 @@ final class MariaDbDialect extends DriftDialect {
   PhysicalSqlType<DateTime> get dateTimeType => const _DateTimeType();
 
   @override
-  PhysicalSqlType<double> get doubleType => const CommonDoubleType();
+  PhysicalSqlType<double> get doubleType =>
+      const _MySqlType('REAL', double.parse, needsStringLiteral: false);
 
   @override
-  PhysicalSqlType<BigInt> get int64Type => const _BigIntType();
+  PhysicalSqlType<BigInt> get int64Type =>
+      const _MySqlType('INT8', BigInt.parse);
 
   @override
   PhysicalSqlType<int> get intType => const _MySqlType('INT8', int.parse);
@@ -64,8 +66,34 @@ final class _MariaDbStatementCompiler extends StatementCompiler {
       return addLiteral(Literal(variable.value, variable.sqlType));
     }
 
+    // mysql_client stringifies prepared parameters, including byte lists.
+    if (variable.value case Uint8List bytes
+        when variable.sqlType.resolveIn(dialect) == dialect.byteArrayType) {
+      statement.variables.add(Variable(base64.encode(bytes)));
+      statement.buffer.write('FROM_BASE64(?)');
+      return;
+    }
+
     statement.variables.add(variable);
     addPositionalVariable(-1);
+  }
+
+  @override
+  void addTypeName(PhysicalSqlType type) {
+    // CAST accepts a different set of type names than column definitions.
+    if (type == dialect.textType) {
+      statement.buffer.write('CHAR');
+    } else if (type == dialect.boolType ||
+        type == dialect.intType ||
+        type == dialect.int64Type) {
+      statement.buffer.write('SIGNED');
+    } else if (type == dialect.doubleType) {
+      statement.buffer.write('DOUBLE');
+    } else if (type == dialect.byteArrayType) {
+      statement.buffer.write('BINARY');
+    } else {
+      super.addTypeName(type);
+    }
   }
 
   @override
@@ -163,19 +191,13 @@ final class _MySqlType<T extends Object> extends PhysicalSqlType<T> {
   }
 
   @override
-  String? sqlParameter(T? value) => value?.toString();
+  String? sqlParameter(T? value) {
+    if (value is bool) return value ? '1' : '0';
+    return value?.toString();
+  }
 
   static bool _parseBool(String source) {
     return source == '0' ? false : true;
-  }
-}
-
-final class _BigIntType extends _MySqlType<BigInt> {
-  const _BigIntType() : super('INT8', BigInt.parse);
-
-  @override
-  BigInt dartValue(Object databaseValue) {
-    return BigInt.from(databaseValue as int);
   }
 }
 
