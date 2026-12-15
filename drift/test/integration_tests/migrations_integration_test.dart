@@ -542,7 +542,13 @@ void main() {
       },
     );
 
-    await db.customSelect('SELECT 1').get();
+    final indexSql = await db
+        .customSelect(
+          "SELECT sql FROM sqlite_master WHERE name = 'categories_desc'",
+        )
+        .map((row) => row.read<String>('sql'))
+        .getSingle();
+    expect(indexSql, isNot(contains('IF NOT EXISTS')));
   });
 
   test('custom schema upgrades', () async {
