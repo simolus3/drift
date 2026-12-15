@@ -521,6 +521,30 @@ void main() {
     });
   });
 
+  test('createIndex with ifNotExists skips existing indices', () async {
+    final executor = NativeDatabase.memory();
+    final db = TodoDb(executor);
+    addTearDown(db.close);
+
+    db.migration = MigrationStrategy(
+      onCreate: (m) async {
+        await m.createAll();
+
+        // The index already exists after createAll().
+        await expectLater(
+          m.createIndex(db.categoriesDesc),
+          throwsA(isA<SqliteException>()),
+        );
+        await m.createIndex(db.categoriesDesc, ifNotExists: true);
+      },
+      beforeOpen: (details) async {
+        await db.validateDatabaseSchema();
+      },
+    );
+
+    await db.customSelect('SELECT 1').get();
+  });
+
   test('custom schema upgrades', () async {
     // I promised this would work in https://github.com/simolus3/drift/discussions/2436,
     // so we better make sure this keeps working.

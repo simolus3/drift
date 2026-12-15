@@ -34,6 +34,13 @@ With the `Migrator` API, this is just a matter of calling `await drop(element)`
 followed by `await create(element)`, where `element` is the trigger, view or index
 to update.
 
+Unlike `createTable`, `createIndex` runs the `CREATE INDEX` statement exactly as
+it has been defined, which fails if an index with the same name already exists
+(unless the definition itself uses `IF NOT EXISTS`).
+To skip indices that already exist, use `createIndex(index, ifNotExists: true)`,
+which adds an `IF NOT EXISTS` clause to the statement. In that case, the
+database does not check that the existing index matches the definition.
+
 Note that the definition of a Dart-defined view might change without modifications
 to the view class itself. This is because columns from a table are referenced with
 a getter. When renaming a column through `.named('name')` in a table definition
