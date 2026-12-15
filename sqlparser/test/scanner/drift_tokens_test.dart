@@ -1,12 +1,12 @@
 import 'package:sqlparser/sqlparser.dart';
 import 'package:test/test.dart';
 
+import 'utils.dart';
+
 void main() {
   test('parses drift specific tokens', () {
     const part = 'c INTEGER MAPPED BY `const Mapper()` NOT NULL **';
-    final tokens = SqlEngine(
-      EngineOptions(driftOptions: DriftSqlOptions()),
-    ).tokenizeString(part);
+    final tokens = scan(part, scanDriftTokens: true);
 
     expect(tokens.map((t) => t.type), [
       TokenType.identifier, // c
@@ -27,11 +27,10 @@ void main() {
   });
 
   test('unterminated dart', () {
-    expect(
-      () => SqlEngine(
-        EngineOptions(driftOptions: DriftSqlOptions()),
-      ).tokenizeString('`unterminated dart'),
-      throwsA(isA<CumulatedTokenizerException>()),
+    final (_, errors) = scanWithErrors(
+      '`unterminated dart',
+      scanDriftTokens: true,
     );
+    expect(errors, isNotEmpty);
   });
 }

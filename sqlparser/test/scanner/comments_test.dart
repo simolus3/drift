@@ -1,7 +1,7 @@
-import 'package:sqlparser/src/engine/sql_engine.dart';
 import 'package:test/test.dart';
 
 import '../parser/utils.dart';
+import 'utils.dart';
 
 void main() {
   test('scans comments', () {
@@ -14,7 +14,7 @@ void main() {
 /* not terminated''';
 
     // using whereType instead of cast because of the invisible eof token
-    final tokens = SqlEngine().tokenizeString(sql).whereType<CommentToken>();
+    final tokens = scan(sql).whereType<CommentToken>();
 
     expect(tokens.map((t) => t.mode), [
       CommentMode.line,
@@ -36,7 +36,7 @@ void main() {
   test('supports -- comments on last line', () {
     const sql = '-- not much to see';
 
-    final tokens = SqlEngine().tokenizeString(sql);
+    final tokens = scan(sql);
     expect(tokens, hasLength(2));
     expect((tokens[0] as CommentToken).content, ' not much to see');
     expect(tokens[1].type, TokenType.eof);

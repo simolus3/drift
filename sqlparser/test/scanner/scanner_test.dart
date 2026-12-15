@@ -1,11 +1,11 @@
 import 'package:sqlparser/sqlparser.dart';
 import 'package:test/test.dart';
 
-import '../parser/utils.dart';
+import 'utils.dart';
 
 void main() {
   test('parses ** as two tokens when not using drift mode', () {
-    final tokens = SqlEngine().tokenizeString('**');
+    final tokens = scan('**');
     expect(
       tokens.map((e) => e.type),
       containsAllInOrder([TokenType.star, TokenType.star]),
@@ -13,15 +13,13 @@ void main() {
   });
 
   test('throws when seeing an invalid token', () {
-    expect(
-      () => SqlEngine().tokenize(fakeSpan('!')),
-      throwsA(isA<CumulatedTokenizerException>()),
-    );
+    final (token, errors) = scanWithErrors('!');
+    expect(errors, isNotEmpty);
   });
 
   test('scans identifiers with backticks', () {
     expect(
-      SqlEngine().tokenizeString('`SELECT`'),
+      scan('`SELECT`'),
       contains(
         isA<IdentifierToken>().having(
           (e) => e.identifier,
@@ -34,7 +32,7 @@ void main() {
 
   test('scans identifiers with double quotes', () {
     expect(
-      SqlEngine().tokenizeString('"SELECT"'),
+      scan('"SELECT"'),
       contains(
         isA<IdentifierToken>().having(
           (e) => e.identifier,
@@ -46,7 +44,7 @@ void main() {
   });
 
   test('scans new tokens for JSON extraction', () {
-    expect(SqlEngine().tokenizeString('- -> ->>'), [
+    expect(scan('- -> ->>'), [
       isA<Token>().having((e) => e.type, 'tokenType', TokenType.minus),
       isA<Token>().having((e) => e.type, 'tokenType', TokenType.dashRangle),
       isA<Token>().having(
@@ -60,43 +58,35 @@ void main() {
 
   group('reports error message', () {
     test(r'for missing identifier after `$`', () {
+      final (_, errors) = scanWithErrors(r'$ order');
+
       expect(
-        () => SqlEngine().tokenize(fakeSpan(r'$ order')),
-        throwsA(
-          isA<CumulatedTokenizerException>().having(
-            (e) => e.errors,
-            'errors',
-            contains(
-              isA<TokenizerError>()
-                  .having(
-                    (e) => e.message,
-                    'message',
-                    r'Expected identifier after `$`',
-                  )
-                  .having((e) => e.location.offset, 'location.offset', 1),
-            ),
-          ),
+        errors,
+        contains(
+          isA<TokenizerError>()
+              .having(
+                (e) => e.message,
+                'message',
+                r'Expected identifier after `$`',
+              )
+              .having((e) => e.location.offset, 'location.offset', 1),
         ),
       );
     });
 
     test('for missing identifier after `@`', () {
+      final (_, errors) = scanWithErrors('@ order');
+
       expect(
-        () => SqlEngine().tokenize(fakeSpan('@ order')),
-        throwsA(
-          isA<CumulatedTokenizerException>().having(
-            (e) => e.errors,
-            'errors',
-            contains(
-              isA<TokenizerError>()
-                  .having(
-                    (e) => e.message,
-                    'message',
-                    r'Expected identifier after `@`',
-                  )
-                  .having((e) => e.location.offset, 'location.offset', 1),
-            ),
-          ),
+        errors,
+        contains(
+          isA<TokenizerError>()
+              .having(
+                (e) => e.message,
+                'message',
+                r'Expected identifier after `@`',
+              )
+              .having((e) => e.location.offset, 'location.offset', 1),
         ),
       );
     });
@@ -113,10 +103,8 @@ class Screen extends ConsumerStatefulWidget {
 }
 ''';
 
-    expect(
-      () => SqlEngine().tokenizeString(badInput),
-      throwsA(isA<CumulatedTokenizerException>()),
-    );
+    final (_, errors) = scanWithErrors(badInput);
+    expect(errors, isNotEmpty);
 
     final parsed = SqlEngine().parse(ParserEntrypoint.statement, badInput);
     expect(parsed.errors, isNotEmpty);

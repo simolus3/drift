@@ -91,7 +91,7 @@ class CreateVirtualTableStatement extends TableInducingStatement {
   /// Arguments passed to the module. Since the specific module is responsible
   /// for parsing them, the general parser only exposes them as strings with a
   /// source location.
-  final List<SourceSpanWithContext> arguments;
+  final List<FileSpan> arguments;
   List<String>? _argumentText;
 
   List<String> get argumentContent {

@@ -1891,7 +1891,7 @@ extension Parser on ParserState {
             if (encounteredTableConstraint) {
               _error('Expected another table constraint');
             } else {
-              columns.add(_columnDefinition());
+              columns.add(columnDefinition());
             }
           }
 
@@ -1969,7 +1969,7 @@ extension Parser on ParserState {
   ) {
     _consume(TokenType.using, 'Expected USING for virtual table declaration');
     final moduleName = _consumeIdentifier('Expected a module name');
-    final args = <SourceSpanWithContext>[];
+    final args = <FileSpan>[];
 
     if (_matchOne(TokenType.leftParen)) {
       // Module arguments may contain any token, including semicolons. Only
@@ -2451,7 +2451,7 @@ extension Parser on ParserState {
       }
 
       _matchOne(TokenType.column);
-      return AddColumn(_columnDefinition())..setSpan(first, _previous);
+      return AddColumn(columnDefinition())..setSpan(first, _previous);
     }
 
     if (_matchOne(TokenType.drop)) {
@@ -2510,7 +2510,7 @@ extension Parser on ParserState {
     return false;
   }
 
-  ColumnDefinition _columnDefinition() {
+  ColumnDefinition columnDefinition() {
     final name = _consumeIdentifier('Expected a column name');
 
     final typeTokens = _typeName();

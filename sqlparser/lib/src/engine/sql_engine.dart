@@ -123,32 +123,6 @@ final class SqlEngine {
     return TokenSource(scanner);
   }
 
-  /// Tokenizes the [source] into a list list [Token]s. Each [Token] contains
-  /// information about where it appears in the [source] and a [TokenType].
-  ///
-  /// If an error occurs while tokenizing, e.g. because an invalid token is
-  /// found, throws a [CumulatedTokenizerException].
-  ///
-  /// Note that the list might be tokens that should be
-  /// [Token.invisibleToParser], if you're passing them to a [Parser] directly,
-  /// you need to filter them. When using the methods in this class, this will
-  /// be taken care of automatically.
-  List<Token> tokenize(FileSpan source) {
-    final scanner = _prepareScanning(source)..readTokensUntilEnd();
-
-    final errors = scanner.scanner.errors;
-    if (errors.isNotEmpty) {
-      throw CumulatedTokenizerException(errors);
-    }
-
-    return scanner.tokens;
-  }
-
-  /// Like [tokenize], but with a [FileSpan] created from the [sql] string.
-  List<Token> tokenizeString(String sql) {
-    return tokenize(stringSpan(sql));
-  }
-
   /// Parses an SQL structure starting from the given [ParserEntrypoint].
   ///
   /// This method generally doesn't throw, but instead collects parsing errors
@@ -326,11 +300,14 @@ enum ParserEntrypoint<Root extends AstNode> {
   /// Parse a list of column constraints.
   ///
   /// The [ParseResult.rootNode] will be a [ColumnDefinition] with the parsed
-  /// constraints.
+  /// constraints. To parse a full column definition with name and type name,
+  /// use [columnDefinition].
   columnConstraints<ColumnDefinition>(_parseColumnConstraints),
 
   /// Parse a single expression.
-  expression<Expression>(_parseExpression);
+  expression<Expression>(_parseExpression),
+
+  columnDefinition<ColumnDefinition>(_parseColumnDefinition);
 
   final Root Function(ParserState) _parse;
 
@@ -371,6 +348,10 @@ enum ParserEntrypoint<Root extends AstNode> {
 
   static Expression _parseExpression(ParserState state) {
     return state.expression();
+  }
+
+  static ColumnDefinition _parseColumnDefinition(ParserState state) {
+    return state.columnDefinition();
   }
 }
 

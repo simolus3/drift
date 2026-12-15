@@ -1,12 +1,12 @@
 import 'package:source_span/source_span.dart';
-import 'package:sqlparser/sqlparser.dart';
 import 'package:sqlparser/src/reader/tokenizer/scanner.dart';
 import 'package:test/test.dart';
 
 import '../parser/utils.dart';
+import 'utils.dart';
 
 void expectFullToken(String token, TokenType type) {
-  final tokens = SqlEngine().tokenizeString(token);
+  final tokens = scan(token);
 
   if (tokens.length != 2 || tokens.last.type != TokenType.eof) {
     fail(
@@ -58,7 +58,7 @@ void main() {
   });
 
   test('can escape strings', () {
-    final tokens = SqlEngine().tokenizeString("'what''s up'");
+    final tokens = scan("'what''s up'");
 
     expect(tokens, hasLength(2)); // eof token at the end
     expect(
@@ -125,7 +125,7 @@ void main() {
   });
 
   test('binary string literal', () {
-    final tokens = SqlEngine().tokenizeString("X'1234' x'5678'");
+    final tokens = scan("X'1234' x'5678'");
 
     expect(tokens, hasLength(3));
     expect(
@@ -145,7 +145,7 @@ void main() {
 
   group('parses numeric literals', () {
     void checkLiteral(String lexeme, NumericToken other, num value) {
-      final tokens = SqlEngine().tokenizeString(lexeme);
+      final tokens = scan(lexeme);
       final token = tokens.first as NumericToken;
 
       expect(
@@ -202,14 +202,14 @@ void main() {
         1,
       );
 
-      expect(
-        () => SqlEngine().tokenizeString('0x'),
-        throwsA(isA<CumulatedTokenizerException>()),
-      );
-      expect(
-        () => SqlEngine().tokenizeString('0x10000000000000000'),
-        throwsA(isA<CumulatedTokenizerException>()),
-      );
+      {
+        final (_, errors) = scanWithErrors('0x');
+        expect(errors, isNotEmpty);
+      }
+      {
+        final (_, errors) = scanWithErrors('0x10000000000000000');
+        expect(errors, isNotEmpty);
+      }
     });
 
     test('integer without exponent', () {
@@ -266,7 +266,7 @@ void main() {
     // https://sqlite.org/lang_expr.html#literal_values_constants_
     test('literals with an exponent or decimal point are doubles', () {
       void expectDouble(String lexeme, double value) {
-        final token = SqlEngine().tokenizeString(lexeme).first as NumericToken;
+        final token = scan(lexeme).first as NumericToken;
         expect(token.parsedNumber, isA<double>(), reason: lexeme);
         expect(token.parsedNumber, value, reason: lexeme);
       }
@@ -287,7 +287,7 @@ void main() {
 
     test('literals without exponent or decimal point stay integers', () {
       void expectInt(String lexeme, int value) {
-        final token = SqlEngine().tokenizeString(lexeme).first as NumericToken;
+        final token = scan(lexeme).first as NumericToken;
         expect(token.parsedNumber, isA<int>(), reason: lexeme);
         expect(token.parsedNumber, value, reason: lexeme);
       }
@@ -299,23 +299,23 @@ void main() {
     });
 
     test('decimal literals without exponent stay doubles', () {
-      final decimal = SqlEngine().tokenizeString('1.5').first as NumericToken;
+      final decimal = scan('1.5').first as NumericToken;
       expect(decimal.parsedNumber, isA<double>());
       expect(decimal.parsedNumber, 1.5);
-      final leadingDot = SqlEngine().tokenizeString('.5').first as NumericToken;
+      final leadingDot = scan('.5').first as NumericToken;
       expect(leadingDot.parsedNumber, isA<double>());
       expect(leadingDot.parsedNumber, 0.5);
     });
 
     test('missing number after exponent', () {
-      expect(
-        () => SqlEngine().tokenizeString('1e+'),
-        throwsA(isA<CumulatedTokenizerException>()),
-      );
-      expect(
-        () => SqlEngine().tokenizeString('1e-x'),
-        throwsA(isA<CumulatedTokenizerException>()),
-      );
+      {
+        final (_, errors) = scanWithErrors('1e+');
+        expect(errors, isNotEmpty);
+      }
+      {
+        final (_, errors) = scanWithErrors('1e-x');
+        expect(errors, isNotEmpty);
+      }
     });
 
     test('decimal', () {
@@ -370,7 +370,7 @@ void main() {
 
   test('named variables', () {
     for (final prefix in [':', '@', r'$']) {
-      final tokens = SqlEngine().tokenizeString('${prefix}name');
+      final tokens = scan('${prefix}name');
       final token = tokens[0] as NamedVariableToken;
 
       expect(token.name, 'name');

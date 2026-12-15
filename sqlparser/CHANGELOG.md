@@ -1,3 +1,7 @@
+## 0.47.0-wip
+
+- __Breaking__: Remove `tokenize`, `tokenizeString` and `CumulatedTokenizerException`.
+
 ## 0.46.0
 
 - Support analyzing `NATURAL` and `USING` joins.

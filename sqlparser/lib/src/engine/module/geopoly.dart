@@ -30,46 +30,14 @@ final class _GeopolyModule extends Module {
       TableColumn(_shapeKeyword, _typePolygon),
     ];
 
-    for (final column in stmt.argumentContent) {
-      final tokens = engine.tokenizeString(column);
+    for (final column in stmt.arguments) {
+      final parsed = engine.parseSpan(.columnDefinition, column);
+      final root = parsed.rootNode;
+      final type = root.typeName == null
+          ? const ResolvedType(type: .any)
+          : const SchemaFromCreateTable().resolveColumnType(root.typeName);
 
-      final String resolvedName;
-      final ResolvedType resolvedType;
-      switch (tokens) {
-        // geoID INTEGER not null
-        case [final name, final type, final not, final $null, final eof]
-            when name.type == TokenType.identifier &&
-                type.type == TokenType.identifier &&
-                not.type == TokenType.not &&
-                $null.type == TokenType.$null &&
-                eof.type == TokenType.eof:
-          resolvedName = name.lexeme;
-          resolvedType = engine.schemaReader
-              .resolveColumnType(type.lexeme)
-              .withNullable(false);
-        // a INTEGER
-        case [final name, final type, final eof]
-            when name.type == TokenType.identifier &&
-                type.type == TokenType.identifier &&
-                eof.type == TokenType.eof:
-          resolvedName = name.lexeme;
-          resolvedType = engine.schemaReader
-              .resolveColumnType(type.lexeme)
-              .withNullable(true);
-        // b
-        case [final name, final eof]
-            when name.type == TokenType.identifier && eof.type == TokenType.eof:
-          resolvedName = name.lexeme;
-          resolvedType = const ResolvedType(
-            type: BasicType.any,
-            nullable: true,
-          );
-        // ?
-        default:
-          throw ArgumentError('Can\'t be parsed', column);
-      }
-
-      resolvedColumns.add(TableColumn(resolvedName, resolvedType));
+      resolvedColumns.add(TableColumn(root.columnName, type, definition: root));
     }
 
     return Table(

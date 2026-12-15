@@ -81,11 +81,4 @@ final class TokenSource {
       return read;
     }
   }
-
-  void readTokensUntilEnd() {
-    Token token;
-    do {
-      token = _readToken();
-    } while (token.type != TokenType.eof);
-  }
 }
