@@ -21,10 +21,26 @@ void main() {
       expect(table.name, 'geo');
       final columns = table.resultColumns;
       expect(columns, hasLength(4));
-      expect(columns[0].type.type, equals(BasicType.blob));
-      expect(columns[1].type.type, equals(BasicType.int));
-      expect(columns[2].type.type, equals(BasicType.int));
-      expect(columns[3].type.type, equals(BasicType.any));
+      expect(
+        columns[0].type,
+        const ResolvedType(
+          type: BasicType.blob,
+          nullable: true,
+          hints: [IsGeopolyPolygon()],
+        ),
+      );
+      expect(
+        columns[1].type,
+        const ResolvedType(type: BasicType.int, nullable: false),
+      );
+      expect(
+        columns[2].type,
+        const ResolvedType(type: BasicType.int, nullable: true),
+      );
+      expect(
+        columns[3].type,
+        const ResolvedType(type: BasicType.any, nullable: true),
+      );
     });
   });
 }

@@ -33,9 +33,10 @@ final class _GeopolyModule extends Module {
     for (final column in stmt.arguments) {
       final parsed = engine.parseSpan(.columnDefinition, column);
       final root = parsed.rootNode;
-      final type = root.typeName == null
+      var type = root.typeName == null
           ? const ResolvedType(type: .any)
           : const SchemaFromCreateTable().resolveColumnType(root.typeName);
+      type = type.withNullable(!root.constraints.any((e) => e is NotNull));
 
       resolvedColumns.add(TableColumn(root.columnName, type, definition: root));
     }
