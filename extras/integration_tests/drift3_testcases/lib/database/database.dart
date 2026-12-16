@@ -182,6 +182,8 @@ final class Database extends _$Database {
       await into(friendships).mode(InsertMode.insertOrIgnore).insert(
             companion,
           );
+    } else if (dialect.known == KnownSqlDialect.mariadb) {
+      await into(friendships).insert(companion);
     }
   }
 

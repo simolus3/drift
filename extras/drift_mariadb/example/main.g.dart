@@ -172,8 +172,8 @@ class UsersCompanion extends UpdateCompanion<User> {
   }
 }
 
-abstract base class _$DriftPostgresDatabase extends GeneratedDatabase {
-  _$DriftPostgresDatabase(super.implementation);
+abstract base class _$DriftMariadbDatabase extends GeneratedDatabase {
+  _$DriftMariadbDatabase(super.implementation);
   $UsersTable get users => $UsersTable();
   TableOrViewStatements<User, $UsersTable> get usersQueries =>
       this.users.statements(this);

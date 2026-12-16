@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:drift3_preview/drift.dart';
-import 'package:mysql_client/mysql_client.dart';
+import 'package:mysql_client_plus/mysql_client_plus.dart';
 
 /// A [DriftSession] backed by a [MySQLConnectionPool].
 final class MariaDbSession implements DriftSession {
@@ -28,8 +28,16 @@ final class MariaDbSession implements DriftSession {
     if (statement.variables.isEmpty) {
       result = await _pool.execute(statement.sql);
     } else {
-      final stmt = await _pool.prepare(statement.sql);
-      result = await stmt.execute(statement.variables);
+      result = await _pool.withConnection((conn) async {
+        final stmt = await conn.prepare(statement.sql);
+        try {
+          return await stmt.execute(statement.variables);
+        } finally {
+          if (conn.connected) {
+            await stmt.deallocate();
+          }
+        }
+      });
     }
 
     return result.toDriftResult();
@@ -128,10 +136,7 @@ final class _MariaVersionDelegate implements PersistentSchemaVersion {
   @override
   Future<void> writeSchemaVersion(int version) async {
     await _ensureInitialized();
-    var stmt = await session._pool.prepare(
-      r'UPDATE __schema SET version = (?)',
-    );
-    await stmt.execute([version]);
+    await session._pool.execute('UPDATE __schema SET version = ($version)');
   }
 }
 

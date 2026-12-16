@@ -1,6 +1,6 @@
 import 'package:drift_mariadb/drift_mariadb.dart';
 import 'package:drift3_testcases/tests.dart';
-import 'package:mysql_client/mysql_client.dart';
+import 'package:mysql_client_plus/mysql_client_plus.dart';
 
 class MariaDbExecutor extends TestExecutor {
   @override

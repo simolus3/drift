@@ -1,6 +1,6 @@
 import 'package:drift3_preview/drift.dart';
 import 'package:drift_mariadb/drift_mariadb.dart';
-import 'package:mysql_client/mysql_client.dart' hide ResultSet;
+import 'package:mysql_client_plus/mysql_client_plus.dart' hide ResultSet;
 
 part 'main.g.dart';
 
@@ -10,15 +10,15 @@ class Users extends Table {
 }
 
 @DriftDatabase(tables: [Users])
-final class DriftPostgresDatabase extends _$DriftPostgresDatabase {
-  DriftPostgresDatabase(super.e);
+final class DriftMariadbDatabase extends _$DriftMariadbDatabase {
+  DriftMariadbDatabase(super.e);
 
   @override
   int get schemaVersion => 1;
 }
 
 void main() async {
-  final database = DriftPostgresDatabase(
+  final database = DriftMariadbDatabase(
     mariaDbDriftConnection(
       () async => MySQLConnectionPool(
         host: 'localhost',

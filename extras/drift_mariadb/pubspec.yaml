@@ -20,7 +20,7 @@ environment:
 dependencies:
   drift3_preview: ^3.0.0-alpha.1
   meta: ^1.9.1
-  mysql_client: ^0.0.27
+  mysql_client_plus: ^0.2.0
 
 dev_dependencies:
   lints: ^6.0.0

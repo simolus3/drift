@@ -29,10 +29,12 @@ final class MariaDbDialect extends DriftDialect {
   PhysicalSqlType<DateTime> get dateTimeType => const _DateTimeType();
 
   @override
-  PhysicalSqlType<double> get doubleType => const CommonDoubleType();
+  PhysicalSqlType<double> get doubleType =>
+      const _MySqlType('REAL', double.parse, needsStringLiteral: false);
 
   @override
-  PhysicalSqlType<BigInt> get int64Type => const _BigIntType();
+  PhysicalSqlType<BigInt> get int64Type =>
+      const _MySqlType('INT8', BigInt.parse);
 
   @override
   PhysicalSqlType<int> get intType => const _MySqlType('INT8', int.parse);
@@ -122,6 +124,36 @@ final class _MariaDbStatementCompiler extends StatementCompiler {
   }
 
   @override
+  void addCastExpression(CastExpression<Object, Object> expr) {
+    writeExpression(expr, () {
+      statement.buffer.write('CAST(');
+      expressionPrecedence = null; // We're inside of parentheses
+      expr.inner.compileWith(this);
+      statement.buffer.write(' AS ');
+      _castTarget(expr.sqlType.resolveIn(dialect));
+      statement.buffer.write(')');
+    });
+  }
+
+  void _castTarget(PhysicalSqlType type) {
+    // MariaDB cast targets are not the same as its type names, see
+    // https://mariadb.com/docs/server/reference/sql-functions/string-functions/cast
+    if (type == dialect.textType) {
+      statement.buffer.write('CHAR');
+    } else if (type == dialect.boolType ||
+        type == dialect.intType ||
+        type == dialect.int64Type) {
+      statement.buffer.write('SIGNED');
+    } else if (type == dialect.doubleType) {
+      statement.buffer.write('DOUBLE');
+    } else if (type == dialect.byteArrayType) {
+      statement.buffer.write('BINARY');
+    } else {
+      super.addTypeName(type);
+    }
+  }
+
+  @override
   void addDateExtractionOperator(DateExtractionOperator<Object> e) {
     throw UnimplementedError(
       "The mariadb dialect doesn't support extracting fields from date times",
@@ -163,19 +195,10 @@ final class _MySqlType<T extends Object> extends PhysicalSqlType<T> {
   }
 
   @override
-  String? sqlParameter(T? value) => value?.toString();
+  Object? sqlParameter(T? value) => value;
 
   static bool _parseBool(String source) {
     return source == '0' ? false : true;
-  }
-}
-
-final class _BigIntType extends _MySqlType<BigInt> {
-  const _BigIntType() : super('INT8', BigInt.parse);
-
-  @override
-  BigInt dartValue(Object databaseValue) {
-    return BigInt.from(databaseValue as int);
   }
 }
 

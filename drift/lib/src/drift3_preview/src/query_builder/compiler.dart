@@ -217,7 +217,13 @@ final class CustomComponent implements SqlComponent {
 abstract base class StatementCompiler {
   /// The pending [StatementBuffer] used by this compiler instance.
   late final StatementBuffer statement = StatementBuffer(dialect);
-  Precedence? _expressionPrecedence;
+
+  /// If we're writing an expression, the precedence of the expression being
+  /// written.
+  ///
+  /// [writeExpression] adds parentheses for inner expressions when required.
+  @protected
+  Precedence? expressionPrecedence;
 
   bool _ignoreResultSet = false;
   @protected
@@ -734,7 +740,7 @@ abstract base class StatementCompiler {
   void addCastExpression(CastExpression expr) {
     writeExpression(expr, () {
       statement.buffer.write('CAST(');
-      _expressionPrecedence = null; // We're inside of parentheses
+      expressionPrecedence = null; // We're inside of parentheses
       expr.inner.compileWith(this);
       statement.buffer.write(' AS ');
       addTypeName(expr.sqlType.resolveIn(dialect));
@@ -747,12 +753,12 @@ abstract base class StatementCompiler {
   }
 
   void addTuple(ExpressionTuple tuple) {
-    final savedPrecedence = _expressionPrecedence;
+    final savedPrecedence = expressionPrecedence;
     statement.buffer.write('(');
-    _expressionPrecedence = null;
+    expressionPrecedence = null;
     addCommaSeparated(tuple.values);
     statement.buffer.write(')');
-    _expressionPrecedence = savedPrecedence;
+    expressionPrecedence = savedPrecedence;
   }
 
   void addSubqueryExpression(SubqueryExpression e) {
@@ -795,7 +801,7 @@ abstract base class StatementCompiler {
       statement.buffer.write('EXISTS ');
 
       statement.buffer.write('(');
-      _expressionPrecedence = null; // No longer an expression context
+      expressionPrecedence = null; // No longer an expression context
       _ignoreResultSet = true;
       e.select.compileWith(this);
       statement.buffer.write(')');
@@ -824,7 +830,7 @@ abstract base class StatementCompiler {
     writeExpression(expr, () {
       expr.function.compileWith(this);
       statement.buffer.write(' OVER (');
-      _expressionPrecedence = null;
+      expressionPrecedence = null;
       if (expr.partitionBy case final partitionBy?
           when partitionBy.isNotEmpty) {
         statement.buffer.write('PARTITION BY ');
@@ -863,7 +869,7 @@ abstract base class StatementCompiler {
     writeExpression(expr, () {
       addFunctionName(expr, expr.functionName);
       statement.buffer.write('(');
-      _expressionPrecedence = null; // We're inside of parentheses
+      expressionPrecedence = null; // We're inside of parentheses
       if (expr.distinct) {
         statement.buffer.write('DISTINCT ');
       }
@@ -920,15 +926,17 @@ abstract base class StatementCompiler {
     }
   }
 
+  /// Writes the expression through the function, automatically adding
+  /// parentheses if necessary.
   void writeExpression(Expression expression, void Function() write) {
-    final savedPrecedence = _expressionPrecedence;
+    final savedPrecedence = expressionPrecedence;
     final needsParentheses =
         savedPrecedence != null && expression.precedence <= savedPrecedence;
-    _expressionPrecedence = expression.precedence;
+    expressionPrecedence = expression.precedence;
     if (needsParentheses) statement.buffer.write('(');
     write();
     if (needsParentheses) statement.buffer.write(')');
-    _expressionPrecedence = savedPrecedence;
+    expressionPrecedence = savedPrecedence;
   }
 
   void addBinaryExpression(BinaryExpression expr) {
@@ -991,7 +999,7 @@ abstract base class StatementCompiler {
     writeExpression(expression, () {
       addFunctionName(expression, expression.functionName);
       statement.buffer.write('(');
-      _expressionPrecedence = null;
+      expressionPrecedence = null;
       addCommaSeparated(expression.arguments);
       statement.buffer.write(')');
     });
