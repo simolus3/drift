@@ -402,7 +402,7 @@ final class DriftTableResolver
       }
     }
 
-    dartTableName ??= ReCase(state.ownId.name).pascalCase;
+    dartTableName ??= ReCase(escapeNonAscii(state.ownId.name)).pascalCase;
     dataClassName ??= dataClassNameForClassName(dartTableName);
 
     driftTable = DriftTable(

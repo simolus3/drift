@@ -216,6 +216,56 @@ class MyDatabase {}
     );
   });
 
+  test('generates valid code for non-ASCII names', () async {
+    final result = await emulateDriftBuild(
+      inputs: {
+        'a|lib/a.drift': r'''
+CREATE TABLE جدول (
+  معرف INTEGER NOT NULL PRIMARY KEY,
+  اسم TEXT NOT NULL
+);
+
+CREATE VIEW عرض AS SELECT اسم FROM جدول;
+CREATE INDEX فهرس ON جدول (اسم);
+
+بحث: SELECT * FROM جدول WHERE اسم = :الاسم;
+تصفية: SELECT * FROM جدول WHERE $شرط;
+إضافة: INSERT INTO جدول (اسم) VALUES (:اسم);
+''',
+        'a|lib/main.dart': r'''
+import 'package:drift/drift.dart';
+
+part 'main.drift.dart';
+
+@DriftDatabase(include: {'a.drift'})
+class Database extends _$Database {}
+''',
+      },
+      logger: loggerThat(neverEmits(anything)),
+    );
+
+    checkOutputs(
+      {
+        'a|lib/main.drift.dart': allOf(
+          IsValidDartFile(anything),
+          decodedMatches(
+            allOf(
+              contains('class U062cu062fu0648u0644 extends Table'),
+              contains('final String u0627u0633u0645;'),
+              contains('class U0639u0631u0636 extends ViewInfo'),
+              contains('Selectable<U062cu062fu0648u0644Data> u0628u062du062b('),
+              contains('Future<int> u0625u0636u0627u0641u0629('),
+              // The SQL keeps the original names.
+              contains('SELECT * FROM "جدول" WHERE "اسم" = ?1'),
+            ),
+          ),
+        ),
+      },
+      result.dartOutputs,
+      result.writer,
+    );
+  });
+
   test('generates code for view with multiple group by', () async {
     final result = await emulateDriftBuild(
       inputs: {

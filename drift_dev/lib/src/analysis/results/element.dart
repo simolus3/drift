@@ -6,6 +6,7 @@ import 'package:recase/recase.dart';
 import 'package:sqlparser/sqlparser.dart';
 
 import '../options.dart';
+import '../resolver/shared/column_name.dart';
 import 'dart.dart';
 
 part '../../generated/analysis/results/element.g.dart';
@@ -132,7 +133,7 @@ abstract class DriftSchemaElement extends DriftElement {
   String get schemaName => id.name;
 
   static String dbFieldName(String baseName) {
-    return ReCase(baseName).camelCase;
+    return ReCase(escapeNonAscii(baseName)).camelCase;
   }
 }
 

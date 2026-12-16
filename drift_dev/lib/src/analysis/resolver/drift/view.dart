@@ -117,7 +117,7 @@ final class DriftViewResolver
         }
       }
 
-      var entityInfoName = ReCase(stmt.viewName).pascalCase;
+      var entityInfoName = ReCase(escapeNonAscii(stmt.viewName)).pascalCase;
       var rowClassName = dataClassNameForClassName(entityInfoName);
       ExistingRowClass? existingRowClass;
 

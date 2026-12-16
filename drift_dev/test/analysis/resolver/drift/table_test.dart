@@ -378,6 +378,30 @@ CREATE TABLE foo (
     expect(byName['regular']!.nameInDart, 'regular');
   });
 
+  test('escapes non-ASCII characters in names', () async {
+    final state = await TestBackend.inTest({
+      'a|lib/a.drift': '''
+CREATE TABLE جدول (
+  اسم TEXT,
+  رقم INTEGER,
+  "Ünit" TEXT
+);
+''',
+    });
+
+    final file = await state.analyze('package:a/a.drift');
+    state.expectNoErrors();
+
+    final table = file.analyzedElements.single as DriftTable;
+    expect(table.entityInfoName, 'U062cu062fu0648u0644');
+    expect(table.nameOfRowClass, 'U062cu062fu0648u0644Data');
+    expect(table.columns.map((c) => c.nameInDart), [
+      'u0627u0633u0645',
+      'u0631u0642u0645',
+      'u00dcnit',
+    ]);
+  });
+
   test('escapes column names clashing with table class members', () async {
     final state = await TestBackend.inTest({
       'a|lib/a.drift': '''

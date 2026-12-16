@@ -3,10 +3,24 @@ import 'package:recase/recase.dart';
 
 final _illegalChars = RegExp(r'[^0-9a-zA-Z_]');
 final _leadingDigits = RegExp(r'^\d*');
+final _nonAscii = RegExp(r'[^\x00-\x7F]');
+
+/// Replaces every non-ASCII code unit in [sqlName] with `u` followed by its
+/// four-digit hex value, e.g. `اسم` becomes `u0627u0633u0645`.
+///
+/// SQLite allows these code units in identifiers, but Dart doesn't. Unlike
+/// removing them, this keeps names that only differ in them apart.
+String escapeNonAscii(String sqlName) {
+  return sqlName.replaceAllMapped(_nonAscii, (match) {
+    final codeUnit = match[0]!.codeUnitAt(0);
+    return 'u${codeUnit.toRadixString(16).padLeft(4, '0')}';
+  });
+}
 
 /// Selects a valid Dart name for a column in SQL.
 ///
 /// This includes:
+///  - replacing non-ASCII characters with [escapeNonAscii].
 ///  - stripping leaading numbers and characters that can't appear in a Dart
 ///    identifier.
 ///  - defaulting to `empty` if a column only consists of invalid names.
@@ -26,7 +40,8 @@ String dartNameForSqlColumn(
 }) {
   // remove chars which cannot appear in dart identifiers, also strip away
   // leading digits
-  var escapedName = name
+  var escapedName = escapeNonAscii(name);
+  escapedName = escapedName
       .replaceAll(_illegalChars, '')
       .replaceFirst(_leadingDigits, '');
 
