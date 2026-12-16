@@ -234,7 +234,8 @@ abstract class SqlQuery {
       );
     }
 
-    return resultSet.resultClassName ?? '${ReCase(name).pascalCase}Result';
+    return resultSet.resultClassName ??
+        '${ReCase(escapeNonAscii(name)).pascalCase}Result';
   }
 
   /// Returns all found elements, from this query an all nested queries. The
@@ -1211,7 +1212,7 @@ class FoundDartPlaceholder extends FoundElement {
   FoundDartPlaceholder(this.type, this.name, this.availableResultSets);
 
   @override
-  String get dartParameterName => name;
+  String get dartParameterName => escapeNonAscii(name);
 
   @override
   int get hashCode => Object.hashAll([type, name, ...availableResultSets]);
