@@ -247,10 +247,12 @@ void main() {
     });
 
     test('works with stopped isolates', () async {
-      final isolate = await Isolate.spawn((_) {}, '');
+      final exited = ReceivePort();
+      addTearDown(exited.close);
+      final isolate = await Isolate.spawn((_) {}, '', onExit: exited.sendPort);
       isolate.kill();
 
-      await pumpEventQueue(times: 1);
+      await exited.first;
       expect(await isolate.pingWithTimeout(), false);
     });
 
