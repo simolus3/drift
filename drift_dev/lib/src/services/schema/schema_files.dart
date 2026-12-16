@@ -13,6 +13,7 @@ import 'package:sqlparser/sqlparser.dart'
 
 import '../../analysis/dialect.dart';
 import '../../analysis/options.dart';
+import '../../analysis/resolver/shared/column_name.dart';
 import '../../analysis/resolver/shared/data_class.dart';
 import '../../analysis/results/results.dart';
 import '../../writer/utils/column_constraints.dart';
@@ -443,7 +444,7 @@ class SchemaReader {
     final elements = await extractDriftElementsFromSql(sql);
     for (final (i, element) in elements.indexed) {
       if (element is DriftTable) {
-        final pascalCase = ReCase(element.id.name).pascalCase;
+        final pascalCase = ReCase(escapeNonAscii(element.id.name)).pascalCase;
         // Mirror the naming scheme from _readTable when reading from SQL.
         element
           ..baseDartName = pascalCase
@@ -623,7 +624,7 @@ class SchemaReader {
     final sqlName = content['name'] as String;
     final isVirtual = content['is_virtual'] as bool;
     final withoutRowId = content['without_rowid'] as bool? ?? false;
-    final pascalCase = ReCase(sqlName).pascalCase;
+    final pascalCase = ReCase(escapeNonAscii(sqlName)).pascalCase;
     final columns = [
       for (final rawColumn in content['columns'] as List)
         _readColumn(rawColumn as Map<String, dynamic>),
@@ -779,7 +780,7 @@ class SchemaReader {
       sqlType: ColumnType.drift(columnType),
       nullable: nullable,
       nameInSql: name,
-      nameInDart: getterName ?? ReCase(name).camelCase,
+      nameInDart: getterName ?? ReCase(escapeNonAscii(name)).camelCase,
       defaultArgument: defaultDart != null
           ? AnnotatedDartCode([DartLexeme(defaultDart)])
           : null,

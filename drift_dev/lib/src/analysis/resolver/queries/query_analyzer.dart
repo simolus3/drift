@@ -13,6 +13,7 @@ import '../dart/helper.dart';
 import '../drift/sqlparser/drift_lints.dart';
 import '../drift/sqlparser/mapping.dart';
 import '../../results/results.dart';
+import '../shared/column_name.dart';
 import '../shared/dart_types.dart';
 import 'existing_row_class.dart';
 import 'nested_queries.dart';
@@ -499,8 +500,8 @@ class QueryAnalyzer {
         analysis == null || analysis.isNullableTable(originalResult!);
 
     final queryIndex = nestedQueryCounter++;
-    final resultClassName =
-        '${ReCase(queryContext.queryName).pascalCase}NestedColumn$queryIndex';
+    final queryName = ReCase(escapeNonAscii(queryContext.queryName)).pascalCase;
+    final resultClassName = '${queryName}NestedColumn$queryIndex';
 
     return NestedResultTable(
       from: column,
@@ -535,9 +536,11 @@ class QueryAnalyzer {
     final name = 'nested_query_$queryIndex';
     column.queryName = name;
 
-    var resultClassName = ReCase(queryContext.queryName).pascalCase;
+    var resultClassName = ReCase(
+      escapeNonAscii(queryContext.queryName),
+    ).pascalCase;
     if (column.as case final alias?) {
-      resultClassName += ReCase(alias.name).pascalCase;
+      resultClassName += ReCase(escapeNonAscii(alias.name)).pascalCase;
     } else {
       resultClassName += 'NestedQuery$queryIndex';
     }

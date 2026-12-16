@@ -5,6 +5,7 @@ import 'package:sqlparser/sqlparser.dart';
 
 import '../analysis/driver/driver.dart';
 import '../analysis/options.dart';
+import '../analysis/resolver/shared/column_name.dart';
 import '../analysis/results/dart.dart';
 import '../utils/string_escaper.dart';
 
@@ -57,7 +58,7 @@ class FunctionStubsWriter {
     _emitter.writeln('}}');
   }
 
-  String _nameFor(String sqlName) => ReCase(sqlName).camelCase;
+  String _nameFor(String sqlName) => ReCase(escapeNonAscii(sqlName)).camelCase;
 
   void _writeTypeFor(ResolvedType type) {
     final dartType = _emitter.dartType(_typeMapping.resolveSqlType(type));
