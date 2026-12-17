@@ -158,6 +158,8 @@ extension Parser on ParserState {
       message =
           '$message (got keyword ${reverseKeywords[next.type]}, '
           'try wrapping it in double quotes to escape it).';
+    } else if (next is StringLiteralToken && !next.binary) {
+      message = '$message. Use double quotes for quoted identifiers.';
     }
 
     return _consume(TokenType.identifier, message) as IdentifierToken;
@@ -1124,6 +1126,7 @@ extension Parser on ParserState {
   TableReference? _tableReferenceOrNull({bool allowAlias = true}) {
     _suggestHint(const TableNameDescription());
     final token = _peek;
+    // Let _consumeIdentifier report a quoting error for string literals.
     if (_check(TokenType.identifier) ||
         (token is StringLiteralToken && !token.binary)) {
       return _tableReference(allowAlias: allowAlias);
@@ -2817,26 +2820,16 @@ extension Parser on ParserState {
     return null;
   }
 
-  // SQLite accepts string literals as identifiers where a table or schema
-  // name is expected. Keep string literals in expressions unchanged.
-  IdentifierToken _tableName(String message) {
-    if (_peek case StringLiteralToken token when !token.binary) {
-      _advance();
-      return _QuotedTableName(token);
-    }
-    return _consumeIdentifier(message);
-  }
-
   TableReference _tableReference({bool allowAlias = true}) {
     _suggestHint(const TableNameDescription());
 
-    var tableName = _tableName('Expected table or schema name here');
+    var tableName = _consumeIdentifier('Expected table or schema name here');
 
     IdentifierToken? schemaName;
     AliasClause? as;
     if (_matchOne(TokenType.dot)) {
       schemaName = tableName;
-      tableName = _tableName('Expected a table name here');
+      tableName = _consumeIdentifier('Expected a table name here');
     }
 
     if (allowAlias) {
@@ -3559,13 +3552,4 @@ final class _NoExpressionFound implements Exception {
 
 extension on List<Token> {
   String get lexeme => first.span.expand(last.span).text;
-}
-
-final class _QuotedTableName extends IdentifierToken {
-  @override
-  final String identifier;
-
-  _QuotedTableName(StringLiteralToken token)
-    : identifier = token.value,
-      super(true, token.span, synthetic: true);
 }

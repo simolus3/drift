@@ -26,8 +26,6 @@
 - Allow an alias after a parenthesized table or table-valued function in a
   `FROM` clause, like `SELECT * FROM (t) AS x`
   ([#3912](https://github.com/simolus3/drift/issues/3912)).
-- Accept single-quoted table references such as `SELECT * FROM ('order items')`
-  ([#3912](https://github.com/simolus3/drift/issues/3912)).
 
 ## 0.45.1
 

@@ -42,11 +42,6 @@ void main() {
     }
   }
 
-  test('single-quoted table names', () {
-    testFormat("SELECT 'text' FROM ('')");
-    testFormat("SELECT * FROM 'a\"b'");
-  });
-
   group('create', () {
     group('trigger', () {
       test('before delete', () {
