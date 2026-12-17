@@ -8,6 +8,8 @@
 - Parse `MATCH` in foreign key clauses, keep its name in
   `ForeignKeyClause.matchName`, and hint that SQLite ignores names other than
   `SIMPLE`.
+- Parse `CREATE TRIGGER` statements without `BEFORE`, `AFTER` or `INSTEAD OF`,
+  which SQLite runs as `BEFORE` triggers.
 
 ## 0.46.0
 

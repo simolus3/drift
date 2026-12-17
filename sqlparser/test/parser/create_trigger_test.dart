@@ -66,6 +66,28 @@ void main() {
     );
   });
 
+  test('without BEFORE, AFTER or INSTEAD OF', () {
+    const sql = '''
+     CREATE TRIGGER my_trigger
+       DELETE ON tbl
+       BEGIN
+         UPDATE tbl SET foo = bar;
+         SELECT * FROM tbl;
+       END;
+    ''';
+
+    testStatement(
+      sql,
+      CreateTriggerStatement(
+        triggerName: 'my_trigger',
+        mode: TriggerMode.before,
+        target: DeleteTarget(),
+        onTable: TableReference('tbl'),
+        action: _block,
+      ),
+    );
+  });
+
   test('with BEFORE, INSERT and WHEN clause', () {
     const sql = '''
      CREATE TRIGGER my_trigger
