@@ -10,6 +10,7 @@ class ForeignKeyClause extends AstNode {
 
   /// The name in a `MATCH` clause, which SQLite parses but ignores.
   final String? matchName;
+  Token? matchNameToken;
   DeferrableClause? deferrable;
 
   ForeignKeyClause({

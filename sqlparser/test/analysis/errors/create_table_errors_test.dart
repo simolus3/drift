@@ -1,6 +1,7 @@
 import 'package:sqlparser/sqlparser.dart';
 import 'package:test/test.dart';
 
+import '../data.dart';
 import 'utils.dart';
 
 void main() {
@@ -12,6 +13,24 @@ void main() {
       driftOptions: const DriftSqlOptions(),
     ),
   );
+
+  group('MATCH in foreign keys', () {
+    final engine = SqlEngine()..registerTable(demoTable);
+
+    test('hints that SQLite ignores names other than SIMPLE', () {
+      for (final name in ['FULL', 'PARTIAL']) {
+        engine
+            .analyze('CREATE TABLE a (b REFERENCES demo (id) MATCH $name);')
+            .expectError(name, type: AnalysisErrorType.hint);
+      }
+    });
+
+    test('accepts MATCH SIMPLE', () {
+      engine
+          .analyze('CREATE TABLE a (b REFERENCES demo (id) MATCH simple);')
+          .expectNoError();
+    });
+  });
 
   group('using STRICT', () {
     test('with an old sqlite3 version', () {

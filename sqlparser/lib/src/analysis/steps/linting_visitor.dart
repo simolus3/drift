@@ -354,6 +354,23 @@ class LintingVisitor extends RecursiveVisitor<void, void> {
   }
 
   @override
+  void visitForeignKeyClause(ForeignKeyClause e, void arg) {
+    if (e.matchName case final name? when name.toLowerCase() != 'simple') {
+      context.reportError(
+        AnalysisError(
+          type: AnalysisErrorType.hint,
+          message:
+              'SQLite ignores `MATCH $name`: every foreign key behaves as '
+              '`MATCH SIMPLE`.',
+          relevantNode: e.matchNameToken ?? e,
+        ),
+      );
+    }
+
+    visitChildren(e, arg);
+  }
+
+  @override
   void visitGroupBy(GroupBy e, void arg) {
     if (e.by.isEmpty && options.version < SqliteVersion.v3_39) {
       context.reportError(

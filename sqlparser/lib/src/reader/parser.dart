@@ -2856,7 +2856,7 @@ extension Parser on ParserState {
     final columnNames = _listColumnsInParentheses(allowEmpty: true);
 
     ReferenceAction? onDelete, onUpdate;
-    String? matchName;
+    IdentifierToken? matchName;
 
     _suggestHint(HintDescription.token(TokenType.on));
     while (_match(const [TokenType.on, TokenType.match])) {
@@ -2865,7 +2865,7 @@ extension Parser on ParserState {
         matchName = _consumeIdentifier(
           'Expected a name after MATCH',
           lenient: true,
-        ).identifier;
+        );
         continue;
       }
 
@@ -2902,13 +2902,15 @@ extension Parser on ParserState {
     }
 
     return ForeignKeyClause(
-      foreignTable: foreignTable,
-      columnNames: columnNames,
-      onUpdate: onUpdate,
-      onDelete: onDelete,
-      matchName: matchName,
-      deferrable: deferrable,
-    )..setSpan(firstToken, _previous);
+        foreignTable: foreignTable,
+        columnNames: columnNames,
+        onUpdate: onUpdate,
+        onDelete: onDelete,
+        matchName: matchName?.identifier,
+        deferrable: deferrable,
+      )
+      ..matchNameToken = matchName
+      ..setSpan(firstToken, _previous);
   }
 
   ReferenceAction _referenceAction() {
