@@ -2366,7 +2366,12 @@ extension Parser on ParserState {
 
     Expression? value;
     void readValue() {
-      if (_literalOrNull() case final literal?) {
+      if (_match(const [TokenType.plus, TokenType.minus])) {
+        // Signed number, like `PRAGMA cache_size = -2000`
+        final operator = _previous;
+        value = UnaryExpression(operator, _numericLiteral())
+          ..setSpan(operator, _previous);
+      } else if (_literalOrNull() case final literal?) {
         value = literal;
       } else {
         final id = _consumeIdentifier('Expected value', lenient: true);
