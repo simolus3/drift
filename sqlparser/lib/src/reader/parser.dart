@@ -633,8 +633,12 @@ extension Parser on ParserState {
         _consume(TokenType.numberLiteral, 'Expected a number here')
             as NumericToken;
 
-    return NumericLiteral(number.parsedNumber, !number.isReal)
+    final value = number.parsedNumber;
+    // An integer too large for 64 bits is parsed as a double, and SQLite
+    // reads it as a REAL too.
+    return NumericLiteral(value, !number.isReal && value is int)
       ..token = number
+      ..lexeme = number.lexeme
       ..setSpan(number, number);
   }
 

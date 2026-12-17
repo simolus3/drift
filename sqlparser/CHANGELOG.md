@@ -10,6 +10,9 @@
   `SIMPLE`.
 - Parse `CREATE TRIGGER` statements without `BEFORE`, `AFTER` or `INSTEAD OF`,
   which SQLite runs as `BEFORE` triggers.
+- Keep the source text of numeric literals in `NumericLiteral.lexeme`, which
+  `toSql()` writes, so integers that don't fit into 64 bits are no longer
+  changed. Such integers are now parsed as REALs, as in SQLite.
 
 ## 0.46.0
 

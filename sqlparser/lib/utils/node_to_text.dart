@@ -1040,7 +1040,9 @@ base class NodeSqlBuilder extends AstVisitor<void, void> {
   @override
   void visitNumericLiteral(NumericLiteral e, void arg) {
     final String repr;
-    if (e.isInt) {
+    if (e.lexeme case final lexeme?) {
+      repr = lexeme;
+    } else if (e.isInt) {
       repr = e.value.toInt().toString();
     } else {
       final value = e.value.toDouble();

@@ -37,6 +37,12 @@ class NumericLiteral extends Literal<num> {
 
   final bool isInt;
 
+  /// The literal as written in the source, if it was parsed.
+  ///
+  /// `toSql()` writes this instead of [value], which can't represent every
+  /// literal exactly, like integers that don't fit into 64 bits.
+  String? lexeme;
+
   NumericLiteral(this.value, [bool? isInt]) : isInt = isInt ?? value is int;
 
   @override

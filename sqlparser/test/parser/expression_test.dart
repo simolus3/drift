@@ -397,6 +397,20 @@ void main() {
     });
   });
 
+  test('integer literals outside of 64 bits', () {
+    final result = SqlEngine().parse(
+      ParserEntrypoint.expression,
+      '9223372036854775808',
+    );
+    expect(result.errors, isEmpty);
+
+    // Like in SQLite, an integer that doesn't fit into 64 bits is a REAL.
+    final literal = result.rootNode as NumericLiteral;
+    expect(literal.isInt, isFalse);
+    expect(literal.value, 9223372036854775808.0);
+    expect(literal.lexeme, '9223372036854775808');
+  });
+
   group('named variables', () {
     test('support all kinds when not in drift mode', () {
       for (final prefix in [':', '@', r'$']) {
