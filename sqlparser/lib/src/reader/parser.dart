@@ -2092,11 +2092,12 @@ extension Parser on ParserState {
       mode = TriggerMode.before;
     } else if (_matchOne(TokenType.after)) {
       mode = TriggerMode.after;
-    } else {
-      const msg = 'Expected BEFORE, AFTER or INSTEAD OF';
-      _consume(TokenType.instead, msg);
-      _consume(TokenType.of, msg);
+    } else if (_matchOne(TokenType.instead)) {
+      _consume(TokenType.of, 'Expected OF after INSTEAD');
       mode = TriggerMode.insteadOf;
+    } else {
+      // The timing is optional, and SQLite runs such a trigger BEFORE.
+      mode = TriggerMode.before;
     }
 
     TriggerTarget target;
