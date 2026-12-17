@@ -89,6 +89,59 @@ to use `compute` instead of `Isolate.run`, you can also do that manually with th
 
 <Snippet href="/lib/src/snippets/isolates.dart" name="custom-compute" />
 
+### Processing stream query results on a worker isolate
+
+On native Dart and Flutter, `NativeDatabase.createInBackground` runs SQL on a
+background isolate. A `.map()` after `.watch()` still runs on the isolate that
+created the stream, often the UI isolate.
+
+To move expensive processing off that isolate, listen for updates to the tables
+the query reads. Use `computeWithDatabase` to issue a one-shot query and process
+the returned rows on a worker isolate. SQL still uses the database's existing
+executor. This example uses `MyDatabase` from above, with a `SomeTable` that has
+a text column named `content`. The worker returns a map of content lengths to
+row counts.
+
+```dart
+Stream<Map<int, int>> watchContentLengths(MyDatabase db) {
+  final triggers = Stream<void>.multi((events) {
+    final subscription = db
+        .tableUpdates(TableUpdateQuery.onTable(db.someTable))
+        .listen(
+          (_) => events.add(null),
+          onError: events.addError,
+          onDone: events.close,
+        );
+    events.onCancel = subscription.cancel;
+    events.add(null);
+  });
+
+  return triggers.asyncMap(
+    (_) => db.computeWithDatabase(
+      connect: MyDatabase.new,
+      computation: (workerDb) async {
+        final rows = await workerDb.select(workerDb.someTable).get();
+        final counts = <int, int>{};
+        for (final row in rows) {
+          counts.update(
+            row.content.length,
+            (count) => count + 1,
+            ifAbsent: () => 1,
+          );
+        }
+        return counts;
+      },
+    ),
+  );
+}
+```
+
+Subscribe to updates before adding the first trigger so changes can be picked
+up while the initial result is being computed. `asyncMap` processes one trigger
+at a time. If the query reads from several tables, watch all of them with
+`TableUpdateQuery.onAllTables`. Each call to `computeWithDatabase` starts a
+short-lived isolate, so use this pattern when the processing work warrants it.
+
 ## Manually managing drift isolates
 
 Instead of using functions like `NativeDatabase.createInBackground` or
