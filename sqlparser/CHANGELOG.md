@@ -3,6 +3,8 @@
 - __Breaking__: Remove `tokenize`, `tokenizeString` and `CumulatedTokenizerException`.
 - Parse `HAVING` without `GROUP BY`, and report it when targeting a sqlite
   version before 3.39.
+- Parse `CREATE VIRTUAL TABLE` with empty parentheses, like `USING fts5()`,
+  which `toSql()` writes for a virtual table without arguments.
 
 ## 0.46.0
 

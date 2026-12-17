@@ -1977,7 +1977,8 @@ extension Parser on ParserState {
     final moduleName = _consumeIdentifier('Expected a module name');
     final args = <FileSpan>[];
 
-    if (_matchOne(TokenType.leftParen)) {
+    if (_matchOne(TokenType.leftParen) && !_matchOne(TokenType.rightParen)) {
+      // SQLite allows empty parentheses, which pass no arguments.
       // Module arguments may contain any token, including semicolons. Only
       // a top-level comma or the matching closing parenthesis ends one.
       Token? currentStart;
