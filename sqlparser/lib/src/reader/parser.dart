@@ -1249,6 +1249,12 @@ extension Parser on ParserState {
       }
 
       return GroupBy(by: by, having: having)..setSpan(groupToken, _previous);
+    } else if (_matchOne(TokenType.having)) {
+      // Since SQLite 3.39, HAVING can be used without GROUP BY. The query is
+      // then an aggregate over a single group.
+      final havingToken = _previous;
+      return GroupBy(by: [], having: expression())
+        ..setSpan(havingToken, _previous);
     }
     return null;
   }

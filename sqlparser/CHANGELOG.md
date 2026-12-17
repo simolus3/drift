@@ -1,6 +1,8 @@
 ## 0.47.0-wip
 
 - __Breaking__: Remove `tokenize`, `tokenizeString` and `CumulatedTokenizerException`.
+- Parse `HAVING` without `GROUP BY`, and report it when targeting a sqlite
+  version before 3.39.
 
 ## 0.46.0
 
