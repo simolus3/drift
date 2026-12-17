@@ -816,6 +816,21 @@ COMMIT TRANSACTION;
     check(-double.infinity, '-1e309');
   });
 
+  test('integer literals outside of 64 bits', () {
+    for (final (input, output) in [
+      ('-9223372036854775808', '-9223372036854775808'),
+      ('9223372036854775808', '9223372036854775808'),
+      ('0x8000000000000000', '-9223372036854775808'),
+      ('99999999999999999999', '99999999999999999999'),
+    ]) {
+      testFormat(
+        input,
+        entrypoint: ParserEntrypoint.expression,
+        expectedOutput: output,
+      );
+    }
+  });
+
   test('does not merge operators into comments', () {
     UnaryExpression unary(TokenType type, Expression inner) {
       return UnaryExpression(Token(type, fakeSpan('-')), inner);

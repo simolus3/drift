@@ -10,6 +10,8 @@
   `SIMPLE`.
 - Parse `CREATE TRIGGER` statements without `BEFORE`, `AFTER` or `INSTEAD OF`,
   which SQLite runs as `BEFORE` triggers.
+- Fix integer literals that don't fit into 64 bits being parsed as integers
+  and changed by `toSql()`, and parse `-9223372036854775808` as an integer.
 
 ## 0.46.0
 
