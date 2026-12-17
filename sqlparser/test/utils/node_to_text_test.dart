@@ -160,6 +160,7 @@ CREATE TABLE foo (bar INTEGER NOT NULL PRIMARY KEY) With FooData.myConstructor;
 
       test('virtual', () {
         testFormat('CREATE VIRTUAL TABLE foo USING bar(a, b, c);');
+        testFormat('CREATE VIRTUAL TABLE foo USING bar;');
       });
 
       test('not null', () {

@@ -311,6 +311,14 @@ void main() {
         arguments: [],
       ),
     );
+    testStatement(
+      'CREATE VIRTUAL TABLE foo USING bar();',
+      CreateVirtualTableStatement(
+        tableName: 'foo',
+        moduleName: 'bar',
+        arguments: [],
+      ),
+    );
   });
 
   test("can't have empty arguments in CREATE VIRTUAL TABLE", () {
