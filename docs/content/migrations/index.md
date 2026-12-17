@@ -67,6 +67,12 @@ This command will generate the following files:
 - A step-by-step migration file will be generated next to your database class. Use this function to write your migrations incrementally. See the [step-by-step migration guide](step_by_step.md) for more information.
 - Drift will also generate a test file for your migrations. After you've written your migration, run the tests to verify that your migrations are written correctly. This files will also contain a sample data integrity test for the first migration.
 
+After changing your schema definitions, also rerun code generation to update your database's `.g.dart` file.
+
+```bash
+dart run build_runner build
+```
+
 If you get stuck along the way, don't hesitate to [open a discussion about it](https://github.com/simolus3/drift/discussions).
 
 #### Example
