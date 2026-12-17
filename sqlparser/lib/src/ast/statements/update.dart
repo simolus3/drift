@@ -53,7 +53,7 @@ class UpdateStatement extends CrudStatement
     table = transformer.transformChild(table, this, arg);
     set = transformer.transformChildren(set, this, arg);
     from = transformer.transformNullableChild(from, this, arg);
-    where = transformer.transformChild(where!, this, arg);
+    where = transformer.transformNullableChild(where, this, arg);
     returning = transformer.transformNullableChild(returning, this, arg);
   }
 

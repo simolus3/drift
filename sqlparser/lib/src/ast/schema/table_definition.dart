@@ -31,7 +31,7 @@ class ForeignKeyClause extends AstNode {
   void transformChildren<A>(Transformer<A> transformer, A arg) {
     foreignTable = transformer.transformChild(foreignTable, this, arg);
     columnNames = transformer.transformChildren(columnNames, this, arg);
-    deferrable = transformer.transformChild(deferrable!, this, arg);
+    deferrable = transformer.transformNullableChild(deferrable, this, arg);
   }
 
   @override
