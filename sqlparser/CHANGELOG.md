@@ -10,6 +10,8 @@
   `SIMPLE`.
 - Parse `CREATE TRIGGER` statements without `BEFORE`, `AFTER` or `INSTEAD OF`,
   which SQLite runs as `BEFORE` triggers.
+- Parse generated columns written without `GENERATED ALWAYS`, like
+  `b TEXT AS (upper(a))`.
 
 ## 0.46.0
 
