@@ -128,6 +128,13 @@ CREATE TABLE IF NOT EXISTS my_table(
       ''');
       });
 
+      test('foreign key with MATCH', () {
+        testFormat(
+          'CREATE TABLE a (b REFERENCES c (d) MATCH SIMPLE, '
+          'FOREIGN KEY (b) REFERENCES c (d) ON DELETE CASCADE MATCH FULL)',
+        );
+      });
+
       test('WITHOUT ROWID', () {
         testFormat('''
 CREATE TABLE IF NOT EXISTS my_table(

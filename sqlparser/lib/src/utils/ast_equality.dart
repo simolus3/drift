@@ -401,7 +401,9 @@ class EqualityEnforcingVisitor implements AstVisitor<void, void> {
   void visitForeignKeyClause(ForeignKeyClause e, void arg) {
     final current = _currentAs<ForeignKeyClause>(e);
     _assert(
-      current.onDelete == e.onDelete && current.onUpdate == e.onUpdate,
+      current.onDelete == e.onDelete &&
+          current.onUpdate == e.onUpdate &&
+          current.matchName == e.matchName,
       e,
     );
     _checkChildren(e);

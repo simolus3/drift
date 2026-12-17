@@ -5,6 +5,9 @@
   version before 3.39.
 - Parse `CREATE VIRTUAL TABLE` with empty parentheses, like `USING fts5()`,
   which `toSql()` writes for a virtual table without arguments.
+- Parse `MATCH` in foreign key clauses, keep its name in
+  `ForeignKeyClause.matchName`, and hint that SQLite ignores names other than
+  `SIMPLE`.
 
 ## 0.46.0
 

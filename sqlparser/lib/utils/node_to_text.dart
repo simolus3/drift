@@ -764,6 +764,10 @@ base class NodeSqlBuilder extends AstVisitor<void, void> {
       keyword(TokenType.delete);
       referenceAction(e.onDelete!);
     }
+    if (e.matchName case final name?) {
+      keyword(TokenType.match);
+      identifier(name);
+    }
 
     visitNullable(e.deferrable, arg);
   }
