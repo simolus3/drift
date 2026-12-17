@@ -2096,7 +2096,6 @@ extension Parser on ParserState {
       _consume(TokenType.of, 'Expected OF after INSTEAD');
       mode = TriggerMode.insteadOf;
     } else {
-      // The timing is optional, and SQLite runs such a trigger BEFORE.
       mode = TriggerMode.before;
     }
 
