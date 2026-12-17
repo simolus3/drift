@@ -28,4 +28,31 @@ void main() {
       ),
     );
   });
+
+  test('parses HAVING without GROUP BY', () {
+    final stmt =
+        SqlEngine()
+                .parse(
+                  ParserEntrypoint.statement,
+                  'SELECT COUNT(*) FROM test HAVING COUNT(*) > 1',
+                )
+                .rootNode
+            as SelectStatement;
+
+    enforceHasSpan(stmt);
+    return enforceEqual(
+      stmt.groupBy!,
+      GroupBy(
+        by: [],
+        having: BinaryExpression(
+          FunctionExpression(
+            name: 'COUNT',
+            parameters: StarFunctionParameter(),
+          ),
+          token(TokenType.more),
+          NumericLiteral(1),
+        ),
+      ),
+    );
+  });
 }

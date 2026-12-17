@@ -202,6 +202,18 @@ void main() {
     currentEngine.analyze(notSql).expectNoError();
   });
 
+  test('warns about `HAVING` without `GROUP BY`', () {
+    const sql = 'SELECT COUNT(*) FROM demo HAVING COUNT(*) > 1;';
+
+    minimumEngine
+        .analyze(sql)
+        .expectError(
+          'HAVING COUNT(*) > 1',
+          type: AnalysisErrorType.notSupportedInDesiredVersion,
+        );
+    currentEngine.analyze(sql).expectNoError();
+  });
+
   test('warns about right and full joins', () {
     const right = 'SELECT * FROM demo RIGHT JOIN demo';
     const full = 'SELECT * FROM demo NATURAL FULL JOIN demo';

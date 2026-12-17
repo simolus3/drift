@@ -354,6 +354,21 @@ class LintingVisitor extends RecursiveVisitor<void, void> {
   }
 
   @override
+  void visitGroupBy(GroupBy e, void arg) {
+    if (e.by.isEmpty && options.version < SqliteVersion.v3_39) {
+      context.reportError(
+        AnalysisError(
+          type: AnalysisErrorType.notSupportedInDesiredVersion,
+          message: '`HAVING` without `GROUP BY` requires sqlite 3.39',
+          relevantNode: e,
+        ),
+      );
+    }
+
+    visitChildren(e, arg);
+  }
+
+  @override
   void visitInsertStatement(InsertStatement e, void arg) {
     for (final target in e.targetColumns) {
       final resolved = target.resolvedColumn;

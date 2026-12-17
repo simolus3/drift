@@ -839,10 +839,12 @@ base class NodeSqlBuilder extends AstVisitor<void, void> {
 
   @override
   void visitGroupBy(GroupBy e, void arg) {
-    keyword(TokenType.group);
-    keyword(TokenType.by);
+    if (e.by.isNotEmpty) {
+      keyword(TokenType.group);
+      keyword(TokenType.by);
 
-    _join(e.by);
+      _join(e.by);
+    }
 
     if (e.having != null) {
       keyword(TokenType.having);
