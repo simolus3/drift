@@ -10,6 +10,7 @@
   `SIMPLE`.
 - Parse `CREATE TRIGGER` statements without `BEFORE`, `AFTER` or `INSTEAD OF`,
   which SQLite runs as `BEFORE` triggers.
+- Parse `PRAGMA` values with a sign, like `PRAGMA cache_size = -2000`.
 
 ## 0.46.0
 
