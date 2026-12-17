@@ -7,6 +7,9 @@ class ForeignKeyClause extends AstNode {
   List<Reference> columnNames;
   final ReferenceAction? onDelete;
   final ReferenceAction? onUpdate;
+
+  /// The name in a `MATCH` clause, which SQLite parses but ignores.
+  final String? matchName;
   DeferrableClause? deferrable;
 
   ForeignKeyClause({
@@ -14,6 +17,7 @@ class ForeignKeyClause extends AstNode {
     required this.columnNames,
     this.onDelete,
     this.onUpdate,
+    this.matchName,
     this.deferrable,
   });
 

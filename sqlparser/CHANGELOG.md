@@ -3,6 +3,8 @@
 - __Breaking__: Remove `tokenize`, `tokenizeString` and `CumulatedTokenizerException`.
 - Parse `HAVING` without `GROUP BY`, and report it when targeting a sqlite
   version before 3.39.
+- Parse `MATCH` in foreign key clauses, and keep its name in
+  `ForeignKeyClause.matchName`.
 
 ## 0.46.0
 

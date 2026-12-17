@@ -183,6 +183,32 @@ void main() {
     );
   });
 
+  test('parses MATCH in foreign key clauses', () {
+    testStatement(
+      'CREATE TABLE a (b REFERENCES c (d) ON DELETE CASCADE MATCH FULL)',
+      CreateTableStatement(
+        tableName: 'a',
+        columns: [
+          ColumnDefinition(
+            columnName: 'b',
+            typeName: null,
+            constraints: [
+              ForeignKeyColumnConstraint(
+                null,
+                ForeignKeyClause(
+                  foreignTable: TableReference('c'),
+                  columnNames: [Reference(columnName: 'd')],
+                  onDelete: ReferenceAction.cascade,
+                  matchName: 'FULL',
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  });
+
   test('parses MAPPED BY constraints when in drift mode', () {
     testStatement(
       'CREATE TABLE a (b NOT NULL MAPPED BY `Mapper()` PRIMARY KEY)',

@@ -2856,9 +2856,19 @@ extension Parser on ParserState {
     final columnNames = _listColumnsInParentheses(allowEmpty: true);
 
     ReferenceAction? onDelete, onUpdate;
+    String? matchName;
 
     _suggestHint(HintDescription.token(TokenType.on));
-    while (_matchOne(TokenType.on)) {
+    while (_match(const [TokenType.on, TokenType.match])) {
+      if (_previous.type == TokenType.match) {
+        // The name can be FULL, which is also a keyword.
+        matchName = _consumeIdentifier(
+          'Expected a name after MATCH',
+          lenient: true,
+        ).identifier;
+        continue;
+      }
+
       _suggestHint(
         const HintDescription.tokens([TokenType.delete, TokenType.update]),
       );
@@ -2896,6 +2906,7 @@ extension Parser on ParserState {
       columnNames: columnNames,
       onUpdate: onUpdate,
       onDelete: onDelete,
+      matchName: matchName,
       deferrable: deferrable,
     )..setSpan(firstToken, _previous);
   }
