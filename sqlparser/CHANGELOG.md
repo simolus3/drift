@@ -3,6 +3,8 @@
 - __Breaking__: Remove `tokenize`, `tokenizeString` and `CumulatedTokenizerException`.
 - Parse `HAVING` without `GROUP BY`, and report it when targeting a sqlite
   version before 3.39.
+- Fix `Transformer` failing on an `UPDATE` without `WHERE` or a foreign key
+  clause without `DEFERRABLE`.
 
 ## 0.46.0
 

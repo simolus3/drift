@@ -178,6 +178,25 @@ void main() {
     expect(generated, contains('.toList()'));
   });
 
+  test('generates code for UPDATE with RETURNING but no WHERE', () async {
+    final generated = await generateForQueryInDriftFile(
+      '''
+        CREATE TABLE tbl (
+          id INTEGER,
+          text TEXT
+        );
+
+        query: UPDATE tbl SET text = 'test' RETURNING id;
+      ''',
+      options: const DriftOptions.defaults(
+        sqliteAnalysisOptions: SqliteAnalysisOptions(
+          version: SqliteVersion.v3(35),
+        ),
+      ),
+    );
+    expect(generated, contains('RETURNING id'));
+  });
+
   test('generates correct code for expanded arrays', () async {
     final result = await generateForQueryInDriftFile('''
 CREATE TABLE tbl (
