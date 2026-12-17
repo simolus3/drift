@@ -816,17 +816,19 @@ COMMIT TRANSACTION;
     check(-double.infinity, '-1e309');
   });
 
-  test('integer literals outside of 64 bits', () {
-    for (final (input, output) in [
-      ('-9223372036854775808', '-9223372036854775808'),
-      ('9223372036854775808', '9223372036854775808'),
-      ('0x8000000000000000', '-9223372036854775808'),
-      ('99999999999999999999', '99999999999999999999'),
+  test('writes numeric literals as they were written', () {
+    for (final input in [
+      '-9223372036854775808',
+      '-(9223372036854775808)',
+      '9223372036854775808',
+      '0x8000000000000000',
+      '99999999999999999999',
+      '1_000.5e3',
     ]) {
       testFormat(
         input,
         entrypoint: ParserEntrypoint.expression,
-        expectedOutput: output,
+        expectedOutput: input,
       );
     }
   });

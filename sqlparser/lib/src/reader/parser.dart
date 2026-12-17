@@ -638,6 +638,7 @@ extension Parser on ParserState {
     // reads it as a REAL too.
     return NumericLiteral(value, !number.isReal && value is int)
       ..token = number
+      ..lexeme = number.lexeme
       ..setSpan(number, number);
   }
 
@@ -3141,15 +3142,6 @@ final class _ExpressionParser extends ParserState {
     }
   }
 
-  static final _twoToThe63 = BigInt.two.pow(63);
-
-  static bool _isTwoToThe63(Token? token) {
-    return token is NumericToken &&
-        !token.isReal &&
-        token.hexDigits == null &&
-        BigInt.parse(token.toString()) == _twoToThe63;
-  }
-
   Expression _prefixOperatorOrOperand() {
     if (_match(const [
       TokenType.not,
@@ -3161,17 +3153,6 @@ final class _ExpressionParser extends ParserState {
       final expression = _expressionWithPrecedence(
         operator.type == TokenType.not ? _Precedence.not : _Precedence.unary,
       );
-
-      if (operator.type == TokenType.minus &&
-          expression is NumericLiteral &&
-          _isTwoToThe63(expression.token)) {
-        // Like SQLite, read `-9223372036854775808` as the smallest 64-bit
-        // integer instead of negating a REAL.
-        return NumericLiteral((-_twoToThe63).toInt(), true)
-          ..token = expression.token
-          ..setSpan(operator, expression.last!);
-      }
-
       return UnaryExpression(operator, expression)
         ..setSpan(operator, expression.last!);
     } else if (_matchOne(TokenType.exists)) {

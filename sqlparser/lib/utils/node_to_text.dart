@@ -1040,15 +1040,10 @@ base class NodeSqlBuilder extends AstVisitor<void, void> {
   @override
   void visitNumericLiteral(NumericLiteral e, void arg) {
     final String repr;
-    final token = e.token;
-    if (e.isInt) {
+    if (e.lexeme case final lexeme?) {
+      repr = lexeme;
+    } else if (e.isInt) {
       repr = e.value.toInt().toString();
-    } else if (token is NumericToken &&
-        !token.isReal &&
-        token.hexDigits == null) {
-      // An integer literal too large for 64 bits: writing its digits keeps
-      // its exact value, and SQLite still reads it as a REAL.
-      repr = token.toString();
     } else {
       final value = e.value.toDouble();
       if (value.isInfinite) {

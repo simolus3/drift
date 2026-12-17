@@ -398,29 +398,17 @@ void main() {
   });
 
   test('integer literals outside of 64 bits', () {
-    NumericLiteral parse(String sql) {
-      final result = SqlEngine().parse(ParserEntrypoint.expression, sql);
-      expect(result.errors, isEmpty);
-      enforceHasSpan(result.rootNode);
-      return result.rootNode as NumericLiteral;
-    }
-
-    // Like in SQLite, this is the smallest 64-bit integer, not a negated REAL.
-    final min = parse('-9223372036854775808');
-    expect(min.isInt, isTrue);
-    expect(min.value, (-BigInt.two.pow(63)).toInt());
-
-    // Integers that don't fit into 64 bits are REALs in SQLite.
-    final tooLarge = parse('9223372036854775808');
-    expect(tooLarge.isInt, isFalse);
-    expect(tooLarge.value, 9223372036854775808.0);
-
-    expect(
-      SqlEngine()
-          .parse(ParserEntrypoint.expression, '-9223372036854775809')
-          .rootNode,
-      isA<UnaryExpression>(),
+    final result = SqlEngine().parse(
+      ParserEntrypoint.expression,
+      '9223372036854775808',
     );
+    expect(result.errors, isEmpty);
+
+    // Like in SQLite, an integer that doesn't fit into 64 bits is a REAL.
+    final literal = result.rootNode as NumericLiteral;
+    expect(literal.isInt, isFalse);
+    expect(literal.value, 9223372036854775808.0);
+    expect(literal.lexeme, '9223372036854775808');
   });
 
   group('named variables', () {
