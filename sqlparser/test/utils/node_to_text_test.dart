@@ -223,6 +223,14 @@ CREATE UNIQUE INDEX my_idx ON t1 (c1, c2, c3) WHERE c1 < c3;
     test('when they contain whitespace', () {
       testFormat('SELECT * FROM "my fancy table"');
     });
+
+    test('when they start with a digit', () {
+      testFormat('SELECT "1", "2fa" FROM "3tbl" ORDER BY "1"');
+      testFormat(
+        'SELECT "1", "2fa" FROM "3tbl" ORDER BY "1"',
+        expectedOutput: 'SELECT "1", "2fa" FROM "3tbl" ORDER BY "1"',
+      );
+    });
   });
 
   group('misc', () {
@@ -732,6 +740,10 @@ CREATE UNIQUE INDEX my_idx ON t1 (c1, c2, c3) WHERE c1 < c3;
     testWith('_c0', '_c0');
     testWith('a b', '"a b"');
     testWith(r'a$b', r'"a$b"');
+    // Unquoted, these would be a syntax error or an integer literal.
+    testWith('0c', '"0c"');
+    testWith('1', '"1"');
+    testWith('', '""');
   });
 
   group('drift', () {

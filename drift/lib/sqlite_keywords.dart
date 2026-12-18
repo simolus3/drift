@@ -380,7 +380,9 @@ const additionalMariaDBKeywords = <String>{
 /// [sqliteKeywords].
 bool isSqliteKeyword(String s) => sqliteKeywords.contains(s.toUpperCase());
 
-final _notInKeyword = RegExp('[^A-Za-z_0-9]');
+// Unquoted identifiers can't be empty or start with a digit, which sqlite3
+// would read as the start of a number.
+final _notInKeyword = RegExp(r'^$|^[0-9]|[^A-Za-z_0-9]');
 
 /// Escapes [s] by wrapping it in backticks if it's an sqlite keyword.
 String escapeIfNeeded(String s, [SqlDialect dialect = SqlDialect.sqlite]) {

@@ -3,6 +3,7 @@
 - Managers: Fix `update()` and `delete()` with a filter on a referenced table changing every row of a table
   without a primary key, and rows that only match part of a composite primary key. Tables without a single-column
   primary key or a rowid now throw an `UnsupportedError` instead.
+- Fix `escapeIfNeeded` not quoting identifiers that are empty or start with a digit.
 
 ## 2.36.0
 

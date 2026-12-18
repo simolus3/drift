@@ -1734,4 +1734,6 @@ extension NodeToText on AstNode {
 }
 
 // Allow 0, 1, 2, 3 in https://github.com/sqlite/sqlite/blob/665b6b6b35f10a46bb72377ade7c2e5d8ea42cb3/src/tokenize.c#L62-L80
-final _notAKeywordRegex = RegExp('[^A-Za-z_0-9]');
+// Digits (3) only continue an identifier: At the start, sqlite3 reads a number
+// instead. An empty identifier can't be written without quotes either.
+final _notAKeywordRegex = RegExp(r'^$|^[0-9]|[^A-Za-z_0-9]');

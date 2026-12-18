@@ -10,6 +10,8 @@
   `SIMPLE`.
 - Parse `CREATE TRIGGER` statements without `BEFORE`, `AFTER` or `INSTEAD OF`,
   which SQLite runs as `BEFORE` triggers.
+- Fix `toSql()` writing identifiers that start with a digit (or are empty)
+  without quotes, which SQLite reads as a number or rejects.
 
 ## 0.46.0
 
