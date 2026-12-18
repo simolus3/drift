@@ -23,6 +23,12 @@ void main() {
     );
   });
 
+  test('distinguishes equal numeric values of different SQL types', () {
+    expect(const Variable<int>(1), isNot(const Variable<double>(1.0)));
+    expect(Variable.withInt(1), const Variable(1));
+    expect(const Literal<int>(1), isNot(const Literal<double>(1.0)));
+  });
+
   test('maps null to null', () {
     expect(Variable<Object>(null), generates('?1', [null]));
   });

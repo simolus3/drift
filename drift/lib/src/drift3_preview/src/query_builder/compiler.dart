@@ -55,7 +55,7 @@ final class StatementBuffer {
   /// have been added to the statement.
   final List<Variable> variables = [];
 
-  final Map<Variable, int> _variableIndexes = {};
+  final Map<Variable?, int> _variableIndexes = {};
 
   /// For read-only queries, a set of tables directly referenced in the query.
   ///
@@ -307,12 +307,14 @@ abstract base class StatementCompiler {
       return addLiteral(Literal(variable.value, variable.sqlType));
     }
 
-    if (statement._variableIndexes[variable] case final index?) {
+    // SQL NULL can reuse a parameter even when the result types differ.
+    final key = variable.value == null ? null : variable;
+    if (statement._variableIndexes[key] case final index?) {
       addPositionalVariable(index);
     } else {
       statement.variables.add(variable);
       final sqlIndex = statement.variableOffset + statement.variables.length;
-      statement._variableIndexes[variable] = sqlIndex;
+      statement._variableIndexes[key] = sqlIndex;
 
       addPositionalVariable(sqlIndex);
     }

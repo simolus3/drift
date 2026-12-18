@@ -19,7 +19,7 @@ final class Variable<T extends Object> extends Expression<T> {
   Precedence get precedence => Precedence.primary;
 
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => Object.hash(runtimeType, sqlType, value);
 
   @override
   SqlType<T> get sqlType {
@@ -77,7 +77,10 @@ final class Variable<T extends Object> extends Expression<T> {
 
   @override
   bool operator ==(Object other) {
-    return other is Variable && other.value == value;
+    return other is Variable &&
+        other.runtimeType == runtimeType &&
+        other.sqlType == sqlType &&
+        other.value == value;
   }
 
   @override
@@ -120,11 +123,14 @@ final class Literal<T extends Object> extends Expression<T> {
   Precedence get precedence => Precedence.primary;
 
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => Object.hash(runtimeType, sqlType, value);
 
   @override
   bool operator ==(Object other) {
-    return other is Literal && other.value == value;
+    return other is Literal &&
+        other.runtimeType == runtimeType &&
+        other.sqlType == sqlType &&
+        other.value == value;
   }
 
   @override
