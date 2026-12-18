@@ -97,10 +97,7 @@ class KeyClause extends TableConstraint {
 
   @Deprecated('Use columns instead')
   List<Reference> get indexedColumns {
-    return [
-      for (final column in columns)
-        if (column.expression is Reference) column.expression as Reference,
-    ];
+    return [for (final column in columns) ?column.columnReference];
   }
 
   KeyClause(

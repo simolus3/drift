@@ -630,13 +630,13 @@ class LintingVisitor extends RecursiveVisitor<void, void> {
     if (e is KeyClause && e.isPrimaryKey) {
       // Primary key clauses may only include simple columns
       for (final column in e.columns) {
-        final expr = column.expression;
-        if (expr is! Reference || expr.entityName != null) {
+        final ref = column.columnReference;
+        if (ref == null || ref.entityName != null) {
           context.reportError(
             AnalysisError(
               type: AnalysisErrorType.synctactic,
               message: 'Only column names can be used in a PRIMARY KEY clause',
-              relevantNode: expr,
+              relevantNode: column.expression,
             ),
           );
         }

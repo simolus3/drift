@@ -83,6 +83,46 @@ void main() {
     ]);
   });
 
+  test('allows COLLATE in PRIMARY KEY clause', () {
+    final engine = SqlEngine();
+    final parseResult = engine.parse(ParserEntrypoint.statement, '''
+      CREATE TABLE tbl (
+        foo TEXT NOT NULL,
+        bar TEXT NOT NULL,
+        PRIMARY KEY (foo, bar COLLATE NOCASE DESC)
+      );
+    ''');
+    engine.registerTable(
+      const SchemaFromCreateTable().read(
+        parseResult.rootNode as CreateTableStatement,
+      ),
+    );
+
+    expect(engine.analyzeParsed(parseResult).errors, isEmpty);
+  });
+
+  test('complex expressions with COLLATE in PRIMARY KEY clause', () {
+    final engine = SqlEngine();
+    final parseResult = engine.parse(ParserEntrypoint.statement, '''
+      CREATE TABLE tbl (
+        foo TEXT NOT NULL,
+        PRIMARY KEY (lower(foo) COLLATE NOCASE)
+      );
+    ''');
+    engine.registerTable(
+      const SchemaFromCreateTable().read(
+        parseResult.rootNode as CreateTableStatement,
+      ),
+    );
+
+    expect(engine.analyzeParsed(parseResult).errors, [
+      analysisErrorWith(
+        lexeme: 'lower(foo) COLLATE NOCASE',
+        type: AnalysisErrorType.synctactic,
+      ),
+    ]);
+  });
+
   group('illegal constructs in triggers', () {
     final engine = SqlEngine()..registerTable(demoTable);
 

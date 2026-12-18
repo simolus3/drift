@@ -3,13 +3,7 @@
 - __Breaking__: Remove `tokenize`, `tokenizeString` and `CumulatedTokenizerException`.
 - Parse `HAVING` without `GROUP BY`, and report it when targeting a sqlite
   version before 3.39.
-- Parse `CREATE VIRTUAL TABLE` with empty parentheses, like `USING fts5()`,
-  which `toSql()` writes for a virtual table without arguments.
-- Parse `MATCH` in foreign key clauses, keep its name in
-  `ForeignKeyClause.matchName`, and hint that SQLite ignores names other than
-  `SIMPLE`.
-- Parse `CREATE TRIGGER` statements without `BEFORE`, `AFTER` or `INSTEAD OF`,
-  which SQLite runs as `BEFORE` triggers.
+- Minor AI-driven fixes.
 
 ## 0.46.0
 

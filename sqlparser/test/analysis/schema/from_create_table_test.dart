@@ -229,6 +229,23 @@ void main() {
       expect(table.resolvedColumns.single.type.nullable, isFalse);
     });
 
+    test('when a key column has a collation', () {
+      final stmt = engine
+          .parse(
+            ParserEntrypoint.statement,
+            'CREATE TABLE foo (a TEXT, b TEXT, c TEXT, '
+            'PRIMARY KEY (a, b COLLATE NOCASE)) STRICT;',
+          )
+          .rootNode;
+
+      final table = engine.schemaReader.read(stmt as CreateTableStatement);
+      expect(table.resolvedColumns.map((c) => c.type.nullable), [
+        false,
+        false,
+        true,
+      ]);
+    });
+
     test('even when it has a NULL constraint', () {
       final stmt = engine
           .parse(

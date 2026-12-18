@@ -101,10 +101,9 @@ class SchemaFromCreateTable {
     for (final tableConstraint
         in stmt.tableConstraints.whereType<KeyClause>()) {
       if (tableConstraint.isPrimaryKey) {
-        for (final ref in tableConstraint.columns) {
-          final expr = ref.expression;
-          if (expr is Reference) {
-            columnsInPk.add(expr.columnName);
+        for (final column in tableConstraint.columns) {
+          if (column.columnReference case final ref?) {
+            columnsInPk.add(ref.columnName);
           }
         }
       }

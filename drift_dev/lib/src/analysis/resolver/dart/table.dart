@@ -539,12 +539,12 @@ final class DartTableResolver
       } else if (parsed is sql.KeyClause) {
         final resolvedColumns = <DriftColumn>{};
         final unresolvedColumns = <sql.Reference>[];
-        for (final sql.IndexedColumn(:expression) in parsed.columns) {
-          if (expression is sql.Reference) {
-            if (findLocalColumn(expression) case final driftColumn?) {
+        for (final sql.IndexedColumn(:columnReference) in parsed.columns) {
+          if (columnReference != null) {
+            if (findLocalColumn(columnReference) case final driftColumn?) {
               resolvedColumns.add(driftColumn);
             } else {
-              unresolvedColumns.add(expression);
+              unresolvedColumns.add(columnReference);
             }
           }
         }
