@@ -516,6 +516,36 @@ class UnknownColumn extends Table {
     ]);
   });
 
+  test('parses key constraints with COLLATE', () async {
+    final backend = await TestBackend.inTest({
+      'a|lib/a.dart': '''
+import 'package:drift/drift.dart';
+
+class WithCollation extends Table {
+  TextColumn get foo => text()();
+  TextColumn get bar => text()();
+
+  @override
+  List<String> get customConstraints => [
+    'PRIMARY KEY (foo, bar COLLATE NOCASE)',
+    'UNIQUE (foo, missing_ref COLLATE NOCASE)',
+  ];
+}
+''',
+    });
+
+    final state = await backend.analyze('package:a/a.dart');
+    final withCollation = state.analysis[state.id('with_collation')]!;
+
+    // Columns behind a COLLATE are checked like other columns.
+    expect(withCollation.errorsDuringAnalysis, [
+      isDriftError(contains("Columns missing_ref don't exist locally")),
+    ]);
+
+    final table = withCollation.result as DriftTable;
+    expect(table.fullPrimaryKey.map((e) => e.nameInSql), ['foo', 'bar']);
+  });
+
   test('warns about foreign key references from customConstraints', () async {
     final backend = await TestBackend.inTest({
       'a|lib/a.dart': '''

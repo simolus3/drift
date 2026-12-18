@@ -10,6 +10,11 @@
   `SIMPLE`.
 - Parse `CREATE TRIGGER` statements without `BEFORE`, `AFTER` or `INSTEAD OF`,
   which SQLite runs as `BEFORE` triggers.
+- Fix `PRIMARY KEY` and `UNIQUE` table constraints ignoring columns with a
+  `COLLATE` clause, like `PRIMARY KEY (a, b COLLATE NOCASE)`. Such columns were
+  reported as a syntax error and not treated as part of the key, which also
+  made drift_dev drop them from the primary key and unique sets of a table.
+  `IndexedColumn.columnReference` returns the column behind the collation.
 
 ## 0.46.0
 

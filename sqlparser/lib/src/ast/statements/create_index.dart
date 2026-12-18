@@ -54,6 +54,20 @@ class IndexedColumn extends AstNode {
 
   IndexedColumn(this.expression, [this.ordering]);
 
+  /// The column indexed by this entry if [expression] is a plain column
+  /// reference, optionally followed by `COLLATE` clauses.
+  ///
+  /// These are the only expressions sqlite3 allows in `PRIMARY KEY` and
+  /// `UNIQUE` table constraints.
+  Reference? get columnReference {
+    var expr = expression;
+    while (expr is CollateExpression) {
+      expr = expr.inner;
+    }
+
+    return expr is Reference ? expr : null;
+  }
+
   @override
   R accept<A, R>(AstVisitor<A, R> visitor, A arg) {
     return visitor.visitIndexedColumn(this, arg);

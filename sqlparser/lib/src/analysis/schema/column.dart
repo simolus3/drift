@@ -121,10 +121,7 @@ class TableColumn extends Column implements ColumnWithType {
       final columns = tableConstraint.columns;
       if (columns.length != 1) continue;
 
-      final singleColumnExpr = columns.single.expression;
-
-      if (singleColumnExpr is Reference &&
-          singleColumnExpr.columnName == name) {
+      if (columns.single.columnReference?.columnName == name) {
         return true;
       }
     }

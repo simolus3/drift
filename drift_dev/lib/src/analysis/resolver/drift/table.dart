@@ -274,10 +274,9 @@ final class DriftTableResolver
           final keyColumns = <DriftColumn>{};
 
           for (final keyColumn in constraint.columns) {
-            final expression = keyColumn.expression;
-            if (expression is Reference) {
+            if (keyColumn.columnReference case final reference?) {
               keyColumns.add(
-                columns.firstWhere((e) => e.nameInSql == expression.columnName),
+                columns.firstWhere((e) => e.nameInSql == reference.columnName),
               );
             }
           }

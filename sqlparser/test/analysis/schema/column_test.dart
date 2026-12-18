@@ -13,6 +13,8 @@ void main() {
       'CREATE TABLE x (id INTEGER PRIMARY KEY DESC)': false,
       'CREATE TABLE x (id INTEGER)': false,
       'CREATE TABLE x (id INTEGER, PRIMARY KEY (id))': true,
+      'CREATE TABLE x (id INTEGER, PRIMARY KEY (id COLLATE BINARY))': true,
+      'CREATE TABLE x (id INTEGER, y, PRIMARY KEY (y COLLATE NOCASE))': false,
     };
 
     isAlias.forEach((createTblString, isAlias) {

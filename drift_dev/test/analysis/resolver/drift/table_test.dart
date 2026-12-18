@@ -88,6 +88,41 @@ CREATE TABLE b (
     expect(users2.isColumnRequiredForInsert(users2.columns[1]), isTrue);
   });
 
+  test('reads key constraints with COLLATE', () async {
+    final state = await TestBackend.inTest({
+      'foo|lib/a.drift': '''
+      CREATE TABLE a (
+        foo TEXT NOT NULL,
+        bar TEXT NOT NULL,
+        baz TEXT,
+        PRIMARY KEY (foo, bar COLLATE NOCASE),
+        UNIQUE (foo, baz COLLATE NOCASE)
+      );
+
+      CREATE TABLE b (
+        id INTEGER,
+        PRIMARY KEY (id COLLATE BINARY)
+      );
+      ''',
+    });
+
+    final result = await state.analyze('package:foo/a.drift');
+    state.expectNoErrors();
+
+    final a = result.analysis[result.id('a')]!.result as DriftTable;
+    expect(a.fullPrimaryKey.map((e) => e.nameInSql), ['foo', 'bar']);
+    expect(
+      a.tableConstraints.whereType<UniqueColumns>().single.uniqueSet.map(
+        (e) => e.nameInSql,
+      ),
+      ['foo', 'baz'],
+    );
+
+    // The collation doesn't keep id from being an alias for the rowid.
+    final b = result.analysis[result.id('b')]!.result as DriftTable;
+    expect(b.isColumnRequiredForInsert(b.columns.single), isFalse);
+  });
+
   test('parses enum columns', () async {
     final state = await TestBackend.inTest({
       'a|lib/a.drift': '''
