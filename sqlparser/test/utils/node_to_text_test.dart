@@ -471,6 +471,28 @@ CREATE UNIQUE INDEX my_idx ON t1 (c1, c2, c3) WHERE c1 < c3;
             INNER JOIN table_valued_function(foo)
         ''');
         });
+
+        test('in parentheses', () {
+          // Without the parentheses, this is a syntax error because the join
+          // with c would end up with two constraints.
+          const nestedRight =
+              'SELECT * FROM a LEFT JOIN (b JOIN c ON b.x = c.x) ON a.x = b.x';
+          testFormat(nestedRight, expectedOutput: nestedRight);
+          testFormat(nestedRight);
+
+          testFormat(
+            'SELECT * FROM a LEFT JOIN (b JOIN c USING (x)) USING (x)',
+            expectedOutput:
+                'SELECT * FROM a LEFT JOIN (b JOIN c USING (x)) USING (x)',
+          );
+
+          testFormat('SELECT * FROM a LEFT JOIN (b JOIN c ON b.x = c.x)');
+          testFormat(
+            'SELECT * FROM (a JOIN b) JOIN c',
+            expectedOutput: 'SELECT * FROM (a JOIN b) JOIN c',
+          );
+          testFormat('SELECT * FROM (a, b) LEFT JOIN (c, d) ON a.x = c.x');
+        });
       });
 
       test('table references', () {

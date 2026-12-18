@@ -953,7 +953,7 @@ base class NodeSqlBuilder extends AstVisitor<void, void> {
   @override
   void visitJoin(Join e, void arg) {
     visit(e.operator, null);
-    visit(e.query, null);
+    _joinOperand(e.query);
 
     final constraint = e.constraint;
     if (constraint is OnConstraint) {
@@ -1007,8 +1007,21 @@ base class NodeSqlBuilder extends AstVisitor<void, void> {
 
   @override
   void visitJoinClause(JoinClause e, void arg) {
-    visit(e.primary, arg);
+    _joinOperand(e.primary);
     visitList(e.joins, arg);
+  }
+
+  /// Writes an operand of a join, which needs parentheses if it is a join
+  /// itself: `a LEFT JOIN (b JOIN c ON ...) ON ...` is not the same query as
+  /// `a LEFT JOIN b JOIN c ON ... ON ...`.
+  void _joinOperand(Queryable operand) {
+    if (operand is JoinClause) {
+      openParen(attached: false);
+      visit(operand, null);
+      closeParen();
+    } else {
+      visit(operand, null);
+    }
   }
 
   @override

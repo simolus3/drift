@@ -10,6 +10,8 @@
   `SIMPLE`.
 - Parse `CREATE TRIGGER` statements without `BEFORE`, `AFTER` or `INSTEAD OF`,
   which SQLite runs as `BEFORE` triggers.
+- Fix `toSql()` dropping the parentheses around a join used as the operand of
+  another join, like `a LEFT JOIN (b JOIN c ON ...) ON ...`.
 
 ## 0.46.0
 
