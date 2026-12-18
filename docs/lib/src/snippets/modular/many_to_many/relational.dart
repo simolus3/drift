@@ -38,10 +38,7 @@ class RelationalDatabase extends $RelationalDatabase {
     return transaction(() async {
       final cart = entry.cart;
 
-      // first, we write the shopping cart
-      await update(shoppingCarts).replace(cart);
-
-      // we replace the entries of the cart, so first delete the old ones
+      // The cart only has an id, so we only need to replace its entries.
       await (delete(
         shoppingCartEntries,
       )..where((entry) => entry.shoppingCart.equals(cart.id))).go();
