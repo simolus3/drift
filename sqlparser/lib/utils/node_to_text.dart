@@ -1563,7 +1563,13 @@ base class NodeSqlBuilder extends AstVisitor<void, void> {
 
   /// Writes an identifier, escaping it if necessary.
   void identifier(String identifier, {IdentifierToken? fromToken}) {
-    if (isKeyword(identifier) || _notAKeywordRegex.hasMatch(identifier)) {
+    if (fromToken != null &&
+        fromToken.lexeme.startsWith("'") &&
+        fromToken.identifier == identifier) {
+      // Preserve the original quoting, including empty names and escaped quotes.
+      identifier = fromToken.lexeme;
+    } else if (isKeyword(identifier) ||
+        _notAKeywordRegex.hasMatch(identifier)) {
       identifier = escapeIdentifier(identifier);
     }
 

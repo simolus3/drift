@@ -31,6 +31,21 @@ void main() {
       _enforceFrom(stmt, TableReference('t'));
     });
 
+    test('single-quoted table names', () {
+      final empty = parseStatement("SELECT * FROM ('')") as SelectStatement;
+      _enforceFrom(empty, TableReference(''));
+
+      final qualified =
+          parseStatement("SELECT * FROM main.'Sam''s table' AS t")
+              as SelectStatement;
+      _enforceFrom(
+        qualified,
+        TableReference("Sam's table", schemaName: 'main', as: AliasClause('t')),
+      );
+
+      expectParseError("SELECT * FROM x'41'", span: "x'41'");
+    });
+
     test('parenthesized table with an alias', () {
       final stmt = parseStatement('SELECT * FROM (t) AS x') as SelectStatement;
       _enforceFrom(stmt, TableReference('t', as: AliasClause('x')));
