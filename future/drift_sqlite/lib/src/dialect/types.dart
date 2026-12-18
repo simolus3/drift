@@ -187,7 +187,9 @@ final class DateTimeType extends _SqliteType<DateTime> {
         return '${value.toIso8601String()}$prefix$formattedOffset';
       }
     } else {
-      return value.millisecondsSinceEpoch ~/ 1000;
+      // Integer division alone rounds pre-epoch timestamps towards zero.
+      final ms = value.millisecondsSinceEpoch;
+      return (ms - ms % 1000) ~/ 1000;
     }
   }
 
