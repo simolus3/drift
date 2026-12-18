@@ -62,15 +62,22 @@ class CustomExpression<D extends Object> extends Expression<D> {
   }
 
   @override
-  int get hashCode => content.hashCode * 3;
+  int get hashCode =>
+      Object.hash(content, _dialectEquality.hash(_dialectSpecificContent));
 
   @override
   BaseSqlType<D> get driftSqlType => _customSqlType ?? super.driftSqlType;
 
   @override
   bool operator ==(Object other) {
-    return other.runtimeType == runtimeType &&
-        // ignore: test_types_in_equals
-        (other as CustomExpression).content == content;
+    return other is CustomExpression &&
+        other.runtimeType == runtimeType &&
+        other.content == content &&
+        _dialectEquality.equals(
+          _dialectSpecificContent,
+          other._dialectSpecificContent,
+        );
   }
+
+  static const _dialectEquality = MapEquality<SqlDialect, String>();
 }

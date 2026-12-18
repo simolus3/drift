@@ -239,9 +239,16 @@ void main() {
       SqlDialect.postgres: 'pg',
       SqlDialect.sqlite: 'default',
     });
+    final other = CustomExpression.dialectSpecific({
+      SqlDialect.mariadb: 'other',
+    });
 
     expect(expr, generatesWithOptions('mariadb', dialect: SqlDialect.mariadb));
     expect(expr, generatesWithOptions('pg', dialect: SqlDialect.postgres));
     expect(expr, generatesWithOptions('default', dialect: SqlDialect.sqlite));
+
+    // Regression test for https://github.com/simolus3/drift/pull/3975
+    expect(expr, isNot(equals(other)));
+    expect(expr.hashCode, isNot(other.hashCode));
   });
 }
