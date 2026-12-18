@@ -10,6 +10,8 @@
   `SIMPLE`.
 - Parse `CREATE TRIGGER` statements without `BEFORE`, `AFTER` or `INSTEAD OF`,
   which SQLite runs as `BEFORE` triggers.
+- Fix `CollateExpression.collation` including the quotes of a quoted collation
+  name like `COLLATE "nocase"`, which made `toSql()` write a different name.
 
 ## 0.46.0
 
