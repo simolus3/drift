@@ -62,6 +62,25 @@ void main() {
       expect(value?.rawSqlValue, 3);
     });
 
+    test('selects each dialect-specific expression', () async {
+      const first = CustomExpression<int>.dialectSpecific({
+        SqlDialect.sqlite: '41',
+      });
+      const second = CustomExpression<int>.dialectSpecific({
+        SqlDialect.sqlite: '42',
+      });
+      final row = await db.selectExpressions([first, second]).getSingle();
+
+      expect(row.read(first), 41);
+      expect(row.read(second), 42);
+      expect(
+        row.read(
+          CustomExpression<int>.dialectSpecific({SqlDialect.sqlite: '41'}),
+        ),
+        41,
+      );
+    });
+
     test('negating a negative constant', () {
       expect(eval(-const Constant<int>(-1)), completion(1));
       expect(eval(-const Constant<double>(-1.5)), completion(1.5));
