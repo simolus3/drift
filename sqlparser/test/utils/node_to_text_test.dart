@@ -633,6 +633,17 @@ CREATE UNIQUE INDEX my_idx ON t1 (c1, c2, c3) WHERE c1 < c3;
 
     test('collate', () {
       testFormat('SELECT x COLLATE y AS xc');
+
+      // The quotes are not part of the name of the collation.
+      testFormat('SELECT x COLLATE "y"', expectedOutput: 'SELECT x COLLATE y');
+      testFormat(
+        'SELECT x COLLATE [my collation]',
+        expectedOutput: 'SELECT x COLLATE "my collation"',
+      );
+      testFormat(
+        'CREATE INDEX i ON t (a COLLATE "nocase")',
+        expectedOutput: 'CREATE INDEX i ON t (a COLLATE nocase)',
+      );
     });
 
     test('exists', () {

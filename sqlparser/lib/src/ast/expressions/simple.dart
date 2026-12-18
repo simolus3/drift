@@ -23,7 +23,12 @@ class UnaryExpression extends Expression {
 class CollateExpression extends UnaryExpression {
   final Token collateFunction;
 
-  String get collation => collateFunction.lexeme;
+  /// The name of the collating sequence, without the quotes it may have been
+  /// written with.
+  String get collation => switch (collateFunction) {
+    IdentifierToken(:final identifier) => identifier,
+    final other => other.lexeme,
+  };
 
   CollateExpression({
     required Token operator,
