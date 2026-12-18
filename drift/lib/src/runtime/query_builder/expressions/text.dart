@@ -218,14 +218,15 @@ class _LikeOperator extends Expression<bool> {
   }
 
   @override
-  int get hashCode => Object.hash(target, regex, operator);
+  int get hashCode => Object.hash(target, regex, operator, escape);
 
   @override
   bool operator ==(Object other) {
     return other is _LikeOperator &&
         other.target == target &&
         other.regex == regex &&
-        other.operator == operator;
+        other.operator == operator &&
+        other.escape == escape;
   }
 }
 

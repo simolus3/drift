@@ -52,6 +52,18 @@ void main() {
       }
     }
 
+    test('keeps different LIKE escape clauses distinct', () async {
+      const text = Constant('A_B');
+      final plain = text.like('A!_B');
+      final escaped = text.like('A!_B', escapeChar: '!');
+      final row = await (db.selectOnly(
+        db.users,
+      )..addColumns([plain, escaped])).getSingle();
+
+      expect(row.read(plain), isFalse);
+      expect(row.read(escaped), isTrue);
+    });
+
     test('rowid', () {
       expect(eval(db.users.rowId, onTable: db.users), completion(1));
     });
