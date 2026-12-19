@@ -2647,8 +2647,14 @@ extension Parser on ParserState {
       return CollateConstraint(resolvedName, collation.identifier)
         ..setSpan(first, _previous);
     }
-    if (_matchOne(TokenType.generated)) {
-      _consume(TokenType.always);
+    // SQLite makes both GENERATED and ALWAYS optional here:
+    // [GENERATED ALWAYS] AS (expr) [STORED | VIRTUAL]. A bare AS is only a
+    // generated column when an opening parenthesis follows, which also keeps
+    // it apart from the drift extension using AS for a Dart getter name.
+    final (peek, next) = tokens.keywordLookahead2();
+    if (_matchOne(TokenType.generated) ||
+        (peek.type == TokenType.as && next?.type == TokenType.leftParen)) {
+      _matchOne(TokenType.always);
       _consume(TokenType.as);
 
       _consume(TokenType.leftParen);

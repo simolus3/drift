@@ -183,6 +183,47 @@ void main() {
     );
   });
 
+  test('parses generated columns without GENERATED ALWAYS', () {
+    // SQLite makes both keywords optional: [GENERATED ALWAYS] AS (expr).
+    final expr = BinaryExpression(
+      Reference(columnName: 'a'),
+      token(TokenType.plus),
+      NumericLiteral(1),
+    );
+
+    testStatement(
+      '''
+        CREATE TABLE t (
+          a INT,
+          b INT AS (a + 1) VIRTUAL,
+          c INT AS (a + 1) STORED,
+          d INT GENERATED AS (a + 1)
+        )
+      ''',
+      CreateTableStatement(
+        tableName: 't',
+        columns: [
+          ColumnDefinition(columnName: 'a', typeName: 'INT'),
+          ColumnDefinition(
+            columnName: 'b',
+            typeName: 'INT',
+            constraints: [GeneratedAs(expr, stored: false)],
+          ),
+          ColumnDefinition(
+            columnName: 'c',
+            typeName: 'INT',
+            constraints: [GeneratedAs(expr, stored: true)],
+          ),
+          ColumnDefinition(
+            columnName: 'd',
+            typeName: 'INT',
+            constraints: [GeneratedAs(expr, stored: false)],
+          ),
+        ],
+      ),
+    );
+  });
+
   test('parses MATCH in foreign key clauses', () {
     testStatement(
       'CREATE TABLE a (b REFERENCES c (d) ON DELETE CASCADE MATCH FULL)',
