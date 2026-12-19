@@ -56,6 +56,15 @@ void main() {
       expect(eval(db.users.rowId, onTable: db.users), completion(1));
     });
 
+    test('reads numerically equal variables with their own types', () async {
+      const integer = Variable<int>(1);
+      const real = Variable<double>(1.0);
+      final row = await db.selectExpressions([integer, real]).getSingle();
+
+      expect(row.read(integer), isA<int>());
+      expect(row.read(real), isA<double>());
+    });
+
     test('cast to any', () async {
       final value = await eval(const Constant(3).cast<DriftAny>());
 

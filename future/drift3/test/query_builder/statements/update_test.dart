@@ -93,8 +93,8 @@ void main() {
       verify(
         executor.executeSql(
           'UPDATE "todos" SET "title" = ?1,"content" = ?2,'
-          '"target_date" = ?3,"category" = ?3,"status" = ?4 WHERE "id" = ?5;',
-          const ['Title', 'Updated content', null, 'workInProgress', 3],
+          '"target_date" = ?3,"category" = ?4,"status" = ?5 WHERE "id" = ?6;',
+          const ['Title', 'Updated content', null, null, 'workInProgress', 3],
         ),
       );
     });
