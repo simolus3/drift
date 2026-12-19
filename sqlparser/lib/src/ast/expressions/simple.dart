@@ -20,15 +20,15 @@ class UnaryExpression extends Expression {
   Iterable<AstNode> get childNodes => [inner];
 }
 
-class CollateExpression extends UnaryExpression {
-  final Token collateFunction;
-
-  String get collation => collateFunction.lexeme;
+final class CollateExpression extends UnaryExpression {
+  String collation;
+  IdentifierToken? collateFunction;
 
   CollateExpression({
     required Token operator,
     required Expression inner,
-    required this.collateFunction,
+    required this.collation,
+    this.collateFunction,
   }) : super(operator, inner);
 
   @override

@@ -63,7 +63,7 @@ void main() {
             CollateExpression(
               inner: Reference(columnName: 'baz'),
               operator: token(TokenType.collate),
-              collateFunction: identifier('RTRIM'),
+              collation: 'RTRIM',
             ),
           ),
         ],

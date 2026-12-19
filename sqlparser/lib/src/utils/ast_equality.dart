@@ -103,7 +103,7 @@ class EqualityEnforcingVisitor implements AstVisitor<void, void> {
   @override
   void visitCollateExpression(CollateExpression e, void arg) {
     final current = _currentAs<CollateExpression>(e);
-    _assert(current.collateFunction.type == e.collateFunction.type, e);
+    _assert(current.collation == e.collation, e);
     _checkChildren(e);
   }
 

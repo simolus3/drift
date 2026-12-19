@@ -633,6 +633,7 @@ CREATE UNIQUE INDEX my_idx ON t1 (c1, c2, c3) WHERE c1 < c3;
 
     test('collate', () {
       testFormat('SELECT x COLLATE y AS xc');
+      testFormat('SELECT x COLLATE "y"', expectedOutput: 'SELECT x COLLATE y');
     });
 
     test('exists', () {

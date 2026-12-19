@@ -3043,6 +3043,7 @@ final class _ExpressionParser extends ParserState {
         inner: left,
         operator: collateOp,
         collateFunction: collateFun,
+        collation: collateFun.identifier,
       )..setSpan(first, _previous);
     }
 

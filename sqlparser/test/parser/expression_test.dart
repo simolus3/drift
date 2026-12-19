@@ -183,7 +183,7 @@ final Map<String, Expression> _testCases = {
     CollateExpression(
       operator: token(TokenType.collate),
       inner: StringLiteral('world'),
-      collateFunction: token(TokenType.identifier),
+      collation: 'NOCASE',
     ),
   ),
   'x in ?': InExpression(
@@ -266,16 +266,16 @@ final Map<String, Expression> _testCases = {
   "- 'a' COLLATE nocase": CollateExpression(
     inner: UnaryExpression(token(TokenType.minus), StringLiteral('a')),
     operator: token(TokenType.collate),
-    collateFunction: token(TokenType.identifier),
+    collation: 'nocase',
   ),
   "~ 'a' COLLATE x COLLATE y": CollateExpression(
     inner: CollateExpression(
       inner: UnaryExpression(token(TokenType.tilde), StringLiteral('a')),
       operator: token(TokenType.collate),
-      collateFunction: token(TokenType.identifier),
+      collation: 'x',
     ),
     operator: token(TokenType.collate),
-    collateFunction: token(TokenType.identifier),
+    collation: 'y',
   ),
   '- NOT 1 ISNULL COLLATE y': UnaryExpression(
     token(TokenType.minus),
@@ -284,7 +284,7 @@ final Map<String, Expression> _testCases = {
       CollateExpression(
         inner: IsNullExpression(NumericLiteral(1)),
         operator: token(TokenType.collate),
-        collateFunction: token(TokenType.identifier),
+        collation: 'y',
       ),
     ),
   ),
@@ -324,7 +324,7 @@ final Map<String, Expression> _testCases = {
     CollateExpression(
       inner: Reference(columnName: 'a'),
       operator: token(TokenType.collate),
-      collateFunction: token(TokenType.identifier),
+      collation: 'NOCASE',
     ),
   ),
   'CURRENT_TIME': TimeConstantLiteral(TimeConstantKind.currentTime),
@@ -374,7 +374,7 @@ final Map<String, Expression> _testCases = {
   '?iSnUlL coLlAtE x': CollateExpression(
     operator: token(TokenType.collate),
     inner: IsNullExpression(NumberedVariable(null)),
-    collateFunction: token(TokenType.identifier),
+    collation: 'x',
   ),
   'null beTwEeN ?iSnUlL and null': BetweenExpression(
     check: NullLiteral(),
