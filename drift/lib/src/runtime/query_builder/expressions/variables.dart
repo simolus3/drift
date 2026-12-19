@@ -106,6 +106,7 @@ final class Variable<T extends Object> extends Expression<T> {
     return other is Variable &&
         other.runtimeType == runtimeType &&
         other._customType == _customType &&
+        other.value.runtimeType == value.runtimeType &&
         other.value == value;
   }
 }

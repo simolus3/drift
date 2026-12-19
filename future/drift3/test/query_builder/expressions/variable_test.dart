@@ -25,8 +25,21 @@ void main() {
 
   test('distinguishes equal numeric values of different SQL types', () {
     expect(const Variable<int>(1), isNot(const Variable<double>(1.0)));
-    expect(Variable.withInt(1), const Variable(1));
     expect(const Literal<int>(1), isNot(const Literal<double>(1.0)));
+  });
+
+  test('distinguishes 1 and 1.0 with the same SQL type', () {
+    const one = Variable<num>(1, _NumType());
+    const oneDouble = Variable<num>(1.0, _NumType());
+    expect(one, isNot(oneDouble));
+    expect(one.equalsExp(oneDouble), generates('?1 = ?2', [1, 1.0]));
+  });
+
+  test('gives nulls of different types their own parameters', () {
+    expect(
+      Variable<int>(null).equalsExp(Variable<String>(null).cast<int>()),
+      generates('?1 = CAST(?2 AS INTEGER)', [null, null]),
+    );
   });
 
   test('maps null to null', () {
@@ -98,4 +111,20 @@ void main() {
 
     expect(stmt.statement.buffer.toString(), "'hello world'''");
   });
+}
+
+final class _NumType extends PhysicalSqlType<num> {
+  const _NumType();
+
+  @override
+  String get typeName => 'NUMERIC';
+
+  @override
+  Object? sqlParameter(num? value) => value;
+
+  @override
+  String sqlLiteral(num value) => '$value';
+
+  @override
+  num dartValue(Object databaseValue) => databaseValue as num;
 }

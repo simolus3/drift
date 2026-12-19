@@ -77,9 +77,12 @@ final class Variable<T extends Object> extends Expression<T> {
 
   @override
   bool operator ==(Object other) {
+    // 1 == 1.0 in Dart, but the two need their own parameter and result
+    // column even when the variables share a type.
     return other is Variable &&
         other.runtimeType == runtimeType &&
         other.sqlType == sqlType &&
+        other.value.runtimeType == value.runtimeType &&
         other.value == value;
   }
 
@@ -130,6 +133,7 @@ final class Literal<T extends Object> extends Expression<T> {
     return other is Literal &&
         other.runtimeType == runtimeType &&
         other.sqlType == sqlType &&
+        other.value.runtimeType == value.runtimeType &&
         other.value == value;
   }
 
