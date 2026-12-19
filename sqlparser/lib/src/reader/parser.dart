@@ -2647,8 +2647,13 @@ extension Parser on ParserState {
       return CollateConstraint(resolvedName, collation.identifier)
         ..setSpan(first, _previous);
     }
-    if (_matchOne(TokenType.generated)) {
-      _consume(TokenType.always);
+    final generated = _matchOne(TokenType.generated);
+    if (generated) _consume(TokenType.always);
+    // `GENERATED ALWAYS` is optional. Without it, only look at `AS` when a
+    // parenthesis follows, since drift uses `AS name` for the Dart name.
+    if (generated ||
+        (_peek.type == TokenType.as &&
+            tokens.keywordLookahead2().$2?.type == TokenType.leftParen)) {
       _consume(TokenType.as);
 
       _consume(TokenType.leftParen);

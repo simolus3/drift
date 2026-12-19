@@ -181,6 +181,42 @@ void main() {
         ],
       ),
     );
+
+    // GENERATED ALWAYS is optional
+    testStatement(
+      'CREATE TABLE a (a TEXT, b TEXT AS (UPPER(a)) STORED)',
+      CreateTableStatement(
+        tableName: 'a',
+        columns: [
+          ColumnDefinition(columnName: 'a', typeName: 'TEXT'),
+          ColumnDefinition(
+            columnName: 'b',
+            typeName: 'TEXT',
+            constraints: [GeneratedAs(expr, stored: true)],
+          ),
+        ],
+      ),
+    );
+
+    // In drift mode, AS without a parenthesis is still a Dart name.
+    testStatement(
+      'CREATE TABLE a (a TEXT, b TEXT AS (UPPER(a)) AS upperA)',
+      CreateTableStatement(
+        tableName: 'a',
+        columns: [
+          ColumnDefinition(columnName: 'a', typeName: 'TEXT'),
+          ColumnDefinition(
+            columnName: 'b',
+            typeName: 'TEXT',
+            constraints: [
+              GeneratedAs(expr, stored: false),
+              DriftDartName(null, identifier('upperA')),
+            ],
+          ),
+        ],
+      ),
+      driftMode: true,
+    );
   });
 
   test('parses MATCH in foreign key clauses', () {
