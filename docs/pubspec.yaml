@@ -31,7 +31,7 @@ dependencies:
   glob: ^2.1.3
   markdown: ^7.3.0
   jaspr_docsy:
-    hosted: https://pub-simonbinder-eu.fsn1.your-objectstorage.com
+    hosted: https://pub.simonbinder.eu
     version: 0.0.8-beta.0
   universal_web: ^1.1.1
   http: ^1.5.0
