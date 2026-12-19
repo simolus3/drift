@@ -2,6 +2,7 @@
 library;
 
 import 'package:drift_dev/src/analysis/driver/state.dart';
+import 'package:drift_dev/src/analysis/resolver/shared/column_name.dart';
 import 'package:drift_dev/src/analysis/results/results.dart';
 import 'package:test/test.dart';
 
@@ -166,10 +167,10 @@ class ProgrammingLanguages extends Table {
         equals(
           FoundDartPlaceholder(
             SimpleDartPlaceholderType(SimpleDartPlaceholderKind.orderBy),
-            'o',
+            SqlName('o'),
             [
               AvailableDriftResultSet(
-                'programming_languages',
+                SqlName('programming_languages'),
                 availableTables.firstWhere(
                   (e) => e.schemaName == 'programming_languages',
                 ),

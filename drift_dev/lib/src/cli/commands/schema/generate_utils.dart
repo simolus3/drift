@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:collection/collection.dart';
 import 'package:sqlparser/sqlparser.dart';
 
+import '../../../analysis/resolver/shared/column_name.dart';
 import '../../../analysis/results/file_results.dart';
 import '../../../analysis/results/results.dart';
 import '../../../analysis/options.dart';
@@ -145,7 +146,7 @@ class GenerateUtils {
       for (final query in schema.schema.whereType<DefinedSqlQuery>())
         query: SqlQuery.astOnly(
           engine: engine,
-          name: query.name,
+          name: SqlName(query.name),
           sql: query.sql,
         ),
     };

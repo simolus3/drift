@@ -5,7 +5,6 @@ import '../../analysis/dialect.dart';
 import '../../analysis/options.dart';
 import '../../analysis/resolver/queries/explicit_alias_transformer.dart';
 import '../../analysis/resolver/queries/nested_queries.dart';
-import '../../analysis/resolver/shared/column_name.dart';
 import '../../analysis/results/results.dart';
 import '../../utils/string_escaper.dart';
 import '../writer.dart';
@@ -88,8 +87,7 @@ class QueryWriter {
     _writeSelectStatementCreator(select);
   }
 
-  String _nameOfCreationMethod(SqlSelectQuery select) =>
-      escapeNonAscii(select.name);
+  String _nameOfCreationMethod(SqlSelectQuery select) => select.name.dartName;
 
   /// Writes the function literal that turns a "QueryRow" into the desired
   /// custom return type of a query.
@@ -385,7 +383,7 @@ class QueryWriter {
 
     _emitter
       ..writeDart(type)
-      ..write(' ${escapeNonAscii(update.name)}(');
+      ..write(' ${update.name.dartName}(');
     _writeParameters(update);
     _buffer.write(') {\n');
 
@@ -444,7 +442,7 @@ class QueryWriter {
      */
     final implName = update.isInsert ? 'customInsert' : 'customUpdate';
 
-    _buffer.write('Future<int> ${escapeNonAscii(update.name)}(');
+    _buffer.write('Future<int> ${update.name.dartName}(');
     _writeParameters(update);
     _buffer.write(') {\n');
 
@@ -465,8 +463,8 @@ class QueryWriter {
     final namedElements = <FoundElement>[];
 
     String scopedTypeName(FoundDartPlaceholder element) {
-      final queryName = ReCase(escapeNonAscii(query.name)).pascalCase;
-      return '$queryName\$${ReCase(escapeNonAscii(element.name)).camelCase}';
+      final queryName = ReCase(query.name.dartName).pascalCase;
+      return '$queryName\$${ReCase(element.name.dartName).camelCase}';
     }
 
     String typeFor(FoundElement element) {
@@ -482,7 +480,7 @@ class QueryWriter {
           .map(
             (e) =>
                 '${_emitter.dartCode(scope.entityInfoType(e.entity))} '
-                '${escapeNonAscii(e.name)}',
+                '${e.name.dartName}',
           )
           .join(', ');
       root.leaf().write('typedef $scopedType = $type Function($args);');

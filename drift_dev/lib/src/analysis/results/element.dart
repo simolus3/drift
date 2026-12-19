@@ -133,7 +133,7 @@ abstract class DriftSchemaElement extends DriftElement {
   String get schemaName => id.name;
 
   static String dbFieldName(String baseName) {
-    return ReCase(escapeNonAscii(baseName)).camelCase;
+    return ReCase(SqlName(baseName).dartName).camelCase;
   }
 }
 

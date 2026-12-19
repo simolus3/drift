@@ -1,5 +1,6 @@
 import 'package:drift_dev/src/analysis/dialect.dart';
 import 'package:drift_dev/src/analysis/options.dart';
+import 'package:drift_dev/src/analysis/resolver/shared/column_name.dart';
 import 'package:drift_dev/src/analysis/results/results.dart';
 import 'package:drift_dev/src/writer/queries/sql_writer.dart';
 import 'package:sqlparser/sqlparser.dart';
@@ -15,7 +16,7 @@ void main() {
     final engine = SqlEngine();
     final context = engine.analyze(sql);
     final query = SqlSelectQuery(
-      'name',
+      SqlName('name'),
       context,
       context.root,
       [],

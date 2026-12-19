@@ -57,7 +57,7 @@ void main() {
   });
 
   test('scans unquoted identifiers with non-ASCII characters', () {
-    final tokens = SqlEngine().tokenizeString('SELECT اسم FROM جدول');
+    final tokens = scan('SELECT اسم FROM جدول');
     expect(tokens.whereType<IdentifierToken>().map((e) => e.identifier), [
       'اسم',
       'جدول',

@@ -7,7 +7,7 @@ part of '../../../analysis/results/database.dart';
 // **************************************************************************
 
 QueryOnAccessor _$QueryOnAccessorFromJson(Map json) =>
-    QueryOnAccessor(json['name'] as String, json['sql'] as String);
+    QueryOnAccessor(json['name'] as SqlName, json['sql'] as String);
 
 Map<String, dynamic> _$QueryOnAccessorToJson(QueryOnAccessor instance) =>
     <String, dynamic>{'name': instance.name, 'sql': instance.sql};

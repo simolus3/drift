@@ -58,7 +58,8 @@ class FunctionStubsWriter {
     _emitter.writeln('}}');
   }
 
-  String _nameFor(String sqlName) => ReCase(escapeNonAscii(sqlName)).camelCase;
+  String _nameFor(String sqlName) =>
+      ReCase(SqlName(sqlName).dartName).camelCase;
 
   void _writeTypeFor(ResolvedType type) {
     final dartType = _emitter.dartType(_typeMapping.resolveSqlType(type));

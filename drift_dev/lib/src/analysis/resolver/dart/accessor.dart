@@ -3,6 +3,7 @@ import 'package:analyzer/dart/constant/value.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:collection/collection.dart';
+import 'package:drift_dev/src/analysis/resolver/shared/column_name.dart';
 
 import '../../driver/error.dart';
 import '../../results/results.dart';
@@ -131,7 +132,7 @@ final class DartAccessorResolver
 
     final rawQueries = annotation.getField('queries')!.toMapValue()!;
     rawQueries.forEach((key, value) {
-      final keyStr = key!.toStringValue()!;
+      final keyStr = SqlName(key!.toStringValue()!);
       final valueStr = value!.toStringValue()!;
 
       queries.add(QueryOnAccessor(keyStr, valueStr));
