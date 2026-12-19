@@ -744,15 +744,15 @@ abstract base class _$AppDatabase extends GeneratedDatabase {
   static final _$todosInsert = Trigger(
       'todos_insert',
       CustomComponent(
-          'CREATE TRIGGER todos_insert AFTER INSERT ON todo_entries BEGIN INSERT INTO text_entries ("rowid", description) VALUES (new.id, new.description);END'));
+          'CREATE TRIGGER todos_insert AFTER INSERT ON todo_entries BEGIN INSERT INTO text_entries ("rowid", description) VALUES (new.id, new.description); END'));
   static final _$todosDelete = Trigger(
       'todos_delete',
       CustomComponent(
-          'CREATE TRIGGER todos_delete AFTER DELETE ON todo_entries BEGIN INSERT INTO text_entries (text_entries, "rowid", description) VALUES (\'delete\', old.id, old.description);END'));
+          'CREATE TRIGGER todos_delete AFTER DELETE ON todo_entries BEGIN INSERT INTO text_entries (text_entries, "rowid", description) VALUES (\'delete\', old.id, old.description); END'));
   static final _$todosUpdate = Trigger(
       'todos_update',
       CustomComponent(
-          'CREATE TRIGGER todos_update AFTER UPDATE ON todo_entries BEGIN INSERT INTO text_entries (text_entries, "rowid", description) VALUES (\'delete\', new.id, new.description);INSERT INTO text_entries ("rowid", description) VALUES (new.id, new.description);END'));
+          'CREATE TRIGGER todos_update AFTER UPDATE ON todo_entries BEGIN INSERT INTO text_entries (text_entries, "rowid", description) VALUES (\'delete\', new.id, new.description); INSERT INTO text_entries ("rowid", description) VALUES (new.id, new.description); END'));
   static final DatabaseSchema _$schema = DatabaseSchema([
     $CategoriesTable(),
     $TodoEntriesTable(),

@@ -185,7 +185,13 @@ enum SqlDialect {
   final bool supportsIndexedParameters;
 
   /// Escapes [identifier] by wrapping it in [escapeChar].
-  String escape(String identifier) => '$escapeChar$identifier$escapeChar';
+  String escape(String identifier) {
+    if (identifier.contains(escapeChar)) {
+      identifier = identifier.replaceAll(escapeChar, escapeChar * 2);
+    }
+
+    return '$escapeChar$identifier$escapeChar';
+  }
 
   const SqlDialect({
     required this.booleanType,

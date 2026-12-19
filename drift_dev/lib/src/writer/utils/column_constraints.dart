@@ -1,10 +1,9 @@
-// ignore: deprecated_member_use
-import 'package:drift/sqlite_keywords.dart';
 import 'package:sqlparser/sqlparser.dart' as sql;
 
 import '../../analysis/dialect.dart';
 import '../../analysis/results/results.dart';
 import '../../utils/string_escaper.dart';
+import '../queries/sql_writer.dart';
 import '../writer.dart';
 
 Map<KnownSqlDialect, String> defaultConstraints(DriftColumn column) {
@@ -53,27 +52,35 @@ Map<KnownSqlDialect, String> defaultConstraints(DriftColumn column) {
 
   for (final feature in column.constraints) {
     if (feature is ForeignKeyReference) {
-      final tableName = escapeIfNeeded(feature.otherColumn.owner.id.name);
-      final columnName = escapeIfNeeded(feature.otherColumn.nameInSql);
+      for (final dialect in KnownSqlDialect.values) {
+        final tableName = SqlWriter.escapeIdentifierIfNeeded(
+          feature.otherColumn.owner.id.name,
+          dialect,
+        );
+        final columnName = SqlWriter.escapeIdentifierIfNeeded(
+          feature.otherColumn.nameInSql,
+          dialect,
+        );
 
-      var constraint = 'REFERENCES $tableName ($columnName)';
+        var constraint = 'REFERENCES $tableName ($columnName)';
 
-      final onUpdate = feature.onUpdate;
-      final onDelete = feature.onDelete;
+        final onUpdate = feature.onUpdate;
+        final onDelete = feature.onDelete;
 
-      if (onUpdate != null) {
-        constraint = '$constraint ON UPDATE ${onUpdate.description}';
+        if (onUpdate != null) {
+          constraint = '$constraint ON UPDATE ${onUpdate.description}';
+        }
+
+        if (onDelete != null) {
+          constraint = '$constraint ON DELETE ${onDelete.description}';
+        }
+
+        if (feature.initiallyDeferred) {
+          constraint = '$constraint DEFERRABLE INITIALLY DEFERRED';
+        }
+
+        dialectSpecificConstraints[dialect]!.add(constraint);
       }
-
-      if (onDelete != null) {
-        constraint = '$constraint ON DELETE ${onDelete.description}';
-      }
-
-      if (feature.initiallyDeferred) {
-        constraint = '$constraint DEFERRABLE INITIALLY DEFERRED';
-      }
-
-      defaultConstraints.add(constraint);
     } else if (feature is CollateConstraint) {
       defaultConstraints.add('COLLATE ${feature.collation}');
     } else if (feature is DefaultConstraintsFromSchemaFile) {

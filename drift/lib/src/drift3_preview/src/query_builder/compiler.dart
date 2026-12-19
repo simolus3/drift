@@ -298,7 +298,7 @@ abstract base class StatementCompiler {
   void addReference(String name) {
     statement.buffer
       ..write('"')
-      ..write(name)
+      ..write(name.replaceAll('"', '""'))
       ..write('"');
   }
 

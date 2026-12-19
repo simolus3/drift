@@ -185,15 +185,15 @@ abstract class _$MyDatabase extends GeneratedDatabase {
   late final Entries entries = Entries(this);
   Selectable<Entry> allEntries() {
     return customSelect('SELECT * FROM entries', variables: [], readsFrom: {
-      entries,
-    }).asyncMap(entries.mapFromRow);
+      this.entries,
+    }).asyncMap(this.entries.mapFromRow);
   }
 
   Future<int> addEntry(String var1) {
     return customInsert(
       'INSERT INTO entries (text) VALUES (?1)',
       variables: [Variable<String>(var1)],
-      updates: {entries},
+      updates: {this.entries},
     );
   }
 
@@ -201,7 +201,7 @@ abstract class _$MyDatabase extends GeneratedDatabase {
     return customUpdate(
       'DELETE FROM entries',
       variables: [],
-      updates: {entries},
+      updates: {this.entries},
       updateKind: UpdateKind.delete,
     );
   }

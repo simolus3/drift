@@ -186,15 +186,15 @@ abstract class _$MyDatabase extends GeneratedDatabase {
   late final Entries entries = Entries(this);
   Selectable<Entry> allEntries() {
     return customSelect('SELECT * FROM entries', variables: [], readsFrom: {
-      entries,
-    }).asyncMap(entries.mapFromRow);
+      this.entries,
+    }).asyncMap(this.entries.mapFromRow);
   }
 
   Future<int> addEntry(String var1) {
     return customInsert(
       'INSERT INTO entries (text) VALUES (?1)',
       variables: [Variable<String>(var1)],
-      updates: {entries},
+      updates: {this.entries},
     );
   }
 
@@ -202,7 +202,7 @@ abstract class _$MyDatabase extends GeneratedDatabase {
     return customUpdate(
       'DELETE FROM entries',
       variables: [],
-      updates: {entries},
+      updates: {this.entries},
       updateKind: UpdateKind.delete,
     );
   }
@@ -307,7 +307,10 @@ class $EntriesTableManager extends RootTableManager<
             value: value,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<Entries, Entry>(table),
+                    BaseReferences<_$MyDatabase, Entries, Entry>(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: null,
         ));

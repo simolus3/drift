@@ -594,21 +594,21 @@ abstract class _$Database extends GeneratedDatabase {
           Variable<int>(amount)
         ],
         readsFrom: {
-          users,
-          friendships,
-        }).asyncMap(users.mapFromRow);
+          this.users,
+          this.friendships,
+        }).asyncMap(this.users.mapFromRow);
   }
 
   Selectable<int> amountOfGoodFriends(int user) {
     return customSelect(
         switch (executor.dialect) {
           SqlDialect.sqlite =>
-            'SELECT COUNT(*) AS _c0 FROM friendships AS f WHERE f.really_good_friends = TRUE AND(f.first_user = ?1 OR f.second_user = ?1)',
+            'SELECT COUNT(*) AS _c0 FROM friendships AS f WHERE f.really_good_friends = TRUE AND (f.first_user = ?1 OR f.second_user = ?1)',
           SqlDialect.postgres =>
-            'SELECT COUNT(*) AS _c0 FROM friendships AS f WHERE f.really_good_friends = TRUE AND(f.first_user = \$1 OR f.second_user = \$1)',
+            'SELECT COUNT(*) AS _c0 FROM friendships AS f WHERE f.really_good_friends = TRUE AND (f.first_user = \$1 OR f.second_user = \$1)',
           SqlDialect.mariadb ||
           _ =>
-            'SELECT COUNT(*) AS _c0 FROM friendships AS f WHERE f.really_good_friends = TRUE AND(f.first_user = ? OR f.second_user = ?)',
+            'SELECT COUNT(*) AS _c0 FROM friendships AS f WHERE f.really_good_friends = TRUE AND (f.first_user = ? OR f.second_user = ?)',
         },
         variables: executor.dialect.desugarDuplicateVariables([
           Variable<int>(user)
@@ -617,7 +617,7 @@ abstract class _$Database extends GeneratedDatabase {
           1,
         ]),
         readsFrom: {
-          friendships,
+          this.friendships,
         }).map((QueryRow row) => row.read<int>('_c0'));
   }
 
@@ -625,12 +625,12 @@ abstract class _$Database extends GeneratedDatabase {
     return customSelect(
         switch (executor.dialect) {
           SqlDialect.sqlite =>
-            'SELECT f.really_good_friends,"user"."id" AS "nested_0.id", "user"."name" AS "nested_0.name", "user"."birth_date" AS "nested_0.birth_date", "user"."profile_picture" AS "nested_0.profile_picture", "user"."preferences" AS "nested_0.preferences" FROM friendships AS f INNER JOIN users AS user ON user.id IN (f.first_user, f.second_user) AND user.id != ?1 WHERE(f.first_user = ?1 OR f.second_user = ?1)',
+            'SELECT f.really_good_friends,"user"."id" AS "nested_0.id", "user"."name" AS "nested_0.name", "user"."birth_date" AS "nested_0.birth_date", "user"."profile_picture" AS "nested_0.profile_picture", "user"."preferences" AS "nested_0.preferences" FROM friendships AS f INNER JOIN users AS user ON user.id IN (f.first_user, f.second_user) AND user.id != ?1 WHERE (f.first_user = ?1 OR f.second_user = ?1)',
           SqlDialect.postgres =>
-            'SELECT f.really_good_friends,"user"."id" AS "nested_0.id", "user"."name" AS "nested_0.name", "user"."birth_date" AS "nested_0.birth_date", "user"."profile_picture" AS "nested_0.profile_picture", "user"."preferences" AS "nested_0.preferences" FROM friendships AS f INNER JOIN users AS "user" ON "user".id IN (f.first_user, f.second_user) AND "user".id != \$1 WHERE(f.first_user = \$1 OR f.second_user = \$1)',
+            'SELECT f.really_good_friends,"user"."id" AS "nested_0.id", "user"."name" AS "nested_0.name", "user"."birth_date" AS "nested_0.birth_date", "user"."profile_picture" AS "nested_0.profile_picture", "user"."preferences" AS "nested_0.preferences" FROM friendships AS f INNER JOIN users AS "user" ON "user".id IN (f.first_user, f.second_user) AND "user".id != \$1 WHERE (f.first_user = \$1 OR f.second_user = \$1)',
           SqlDialect.mariadb ||
           _ =>
-            'SELECT f.really_good_friends,`user`.`id` AS `nested_0.id`, `user`.`name` AS `nested_0.name`, `user`.`birth_date` AS `nested_0.birth_date`, `user`.`profile_picture` AS `nested_0.profile_picture`, `user`.`preferences` AS `nested_0.preferences` FROM friendships AS f INNER JOIN users AS user ON user.id IN (f.first_user, f.second_user) AND user.id != ? WHERE(f.first_user = ? OR f.second_user = ?)',
+            'SELECT f.really_good_friends,`user`.`id` AS `nested_0.id`, `user`.`name` AS `nested_0.name`, `user`.`birth_date` AS `nested_0.birth_date`, `user`.`profile_picture` AS `nested_0.profile_picture`, `user`.`preferences` AS `nested_0.preferences` FROM friendships AS f INNER JOIN users AS user ON user.id IN (f.first_user, f.second_user) AND user.id != ? WHERE (f.first_user = ? OR f.second_user = ?)',
         },
         variables: executor.dialect.desugarDuplicateVariables([
           Variable<int>(user)
@@ -640,11 +640,11 @@ abstract class _$Database extends GeneratedDatabase {
           1,
         ]),
         readsFrom: {
-          friendships,
-          users,
+          this.friendships,
+          this.users,
         }).asyncMap((QueryRow row) async => FriendshipsOfResult(
           reallyGoodFriends: row.read<bool>('really_good_friends'),
-          user: await users.mapFromRow(row, tablePrefix: 'nested_0'),
+          user: await this.users.mapFromRow(row, tablePrefix: 'nested_0'),
         ));
   }
 
@@ -652,7 +652,7 @@ abstract class _$Database extends GeneratedDatabase {
     return customSelect('SELECT COUNT(id) AS _c0 FROM users',
         variables: [],
         readsFrom: {
-          users,
+          this.users,
         }).map((QueryRow row) => row.read<int>('_c0'));
   }
 
@@ -669,7 +669,7 @@ abstract class _$Database extends GeneratedDatabase {
           Variable<int>(user)
         ],
         readsFrom: {
-          users,
+          this.users,
         }).map((QueryRow row) => $UsersTable.$converterpreferences
         .fromSql(row.readNullable<String>('preferences')));
   }
@@ -683,8 +683,8 @@ abstract class _$Database extends GeneratedDatabase {
           for (var $ in var1) Variable<int>($)
         ],
         readsFrom: {
-          users,
-        }).asyncMap(users.mapFromRow);
+          this.users,
+        }).asyncMap(this.users.mapFromRow);
   }
 
   Future<List<Friendship>> returning(int var1, int var2, bool var3) {
@@ -704,8 +704,8 @@ abstract class _$Database extends GeneratedDatabase {
           Variable<bool>(var3)
         ],
         updates: {
-          friendships
-        }).then((rows) => Future.wait(rows.map(friendships.mapFromRow)));
+          this.friendships
+        }).then((rows) => Future.wait(rows.map(this.friendships.mapFromRow)));
   }
 
   @override
@@ -858,7 +858,10 @@ class $$UsersTableTableManager extends RootTableManager<
             preferences: preferences,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<$UsersTable, User>(table),
+                    BaseReferences<_$Database, $UsersTable, User>(db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: null,
         ));
@@ -997,7 +1000,11 @@ class $$FriendshipsTableTableManager extends RootTableManager<
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map((e) => (
+                    e.readTable<$FriendshipsTable, Friendship>(table),
+                    BaseReferences<_$Database, $FriendshipsTable, Friendship>(
+                        db, table, e)
+                  ))
               .toList(),
           prefetchHooksCallback: null,
         ));

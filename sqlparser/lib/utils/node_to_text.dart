@@ -23,7 +23,10 @@ base class NodeSqlBuilder extends AstVisitor<void, void> {
   }
 
   String escapeIdentifier(String identifier) {
-    return '"$identifier"';
+    const escapeChar = '"';
+    final source = identifier.replaceAll(escapeChar, escapeChar * 2);
+
+    return '"$source"';
   }
 
   @override
@@ -1734,4 +1737,4 @@ extension NodeToText on AstNode {
 }
 
 // Allow 0, 1, 2, 3 in https://github.com/sqlite/sqlite/blob/665b6b6b35f10a46bb72377ade7c2e5d8ea42cb3/src/tokenize.c#L62-L80
-final _notAKeywordRegex = RegExp('[^A-Za-z_0-9]');
+final _notAKeywordRegex = RegExp(r'^$|^[0-9]|[^A-Za-z_0-9]');

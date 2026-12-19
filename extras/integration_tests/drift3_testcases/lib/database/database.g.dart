@@ -593,12 +593,12 @@ abstract base class _$Database extends GeneratedDatabase {
     return customSelectMapped<int>(
         query: switch (dialect.known) {
           KnownSqlDialect.sqlite =>
-            'SELECT COUNT(*) FROM friendships AS f WHERE f.really_good_friends = TRUE AND(f.first_user = ?1 OR f.second_user = ?1)',
+            'SELECT COUNT(*) FROM friendships AS f WHERE f.really_good_friends = TRUE AND (f.first_user = ?1 OR f.second_user = ?1)',
           KnownSqlDialect.postgres =>
-            'SELECT COUNT(*) FROM friendships AS f WHERE f.really_good_friends = TRUE AND(f.first_user = \$1 OR f.second_user = \$1)',
+            'SELECT COUNT(*) FROM friendships AS f WHERE f.really_good_friends = TRUE AND (f.first_user = \$1 OR f.second_user = \$1)',
           KnownSqlDialect.mariadb ||
           _ =>
-            'SELECT COUNT(*) FROM friendships AS f WHERE f.really_good_friends = TRUE AND(f.first_user = ? OR f.second_user = ?)',
+            'SELECT COUNT(*) FROM friendships AS f WHERE f.really_good_friends = TRUE AND (f.first_user = ? OR f.second_user = ?)',
         },
         variables: dialect.desugarDuplicateVariables([
           Variable<int>(user, SqlType.int)
@@ -620,12 +620,12 @@ abstract base class _$Database extends GeneratedDatabase {
     return customSelectMapped<FriendshipsOfResult>(
         query: switch (dialect.known) {
           KnownSqlDialect.sqlite =>
-            'SELECT f.really_good_friends,"user"."id", "user"."name", "user"."birth_date", "user"."profile_picture", "user"."preferences" FROM friendships AS f INNER JOIN users AS user ON user.id IN (f.first_user, f.second_user) AND user.id != ?1 WHERE(f.first_user = ?1 OR f.second_user = ?1)',
+            'SELECT f.really_good_friends,"user"."id", "user"."name", "user"."birth_date", "user"."profile_picture", "user"."preferences" FROM friendships AS f INNER JOIN users AS user ON user.id IN (f.first_user, f.second_user) AND user.id != ?1 WHERE (f.first_user = ?1 OR f.second_user = ?1)',
           KnownSqlDialect.postgres =>
-            'SELECT f.really_good_friends,"user"."id", "user"."name", "user"."birth_date", "user"."profile_picture", "user"."preferences" FROM friendships AS f INNER JOIN users AS "user" ON "user".id IN (f.first_user, f.second_user) AND "user".id != \$1 WHERE(f.first_user = \$1 OR f.second_user = \$1)',
+            'SELECT f.really_good_friends,"user"."id", "user"."name", "user"."birth_date", "user"."profile_picture", "user"."preferences" FROM friendships AS f INNER JOIN users AS "user" ON "user".id IN (f.first_user, f.second_user) AND "user".id != \$1 WHERE (f.first_user = \$1 OR f.second_user = \$1)',
           KnownSqlDialect.mariadb ||
           _ =>
-            'SELECT f.really_good_friends,`user`.`id`, `user`.`name`, `user`.`birth_date`, `user`.`profile_picture`, `user`.`preferences` FROM friendships AS f INNER JOIN users AS user ON user.id IN (f.first_user, f.second_user) AND user.id != ? WHERE(f.first_user = ? OR f.second_user = ?)',
+            'SELECT f.really_good_friends,`user`.`id`, `user`.`name`, `user`.`birth_date`, `user`.`profile_picture`, `user`.`preferences` FROM friendships AS f INNER JOIN users AS user ON user.id IN (f.first_user, f.second_user) AND user.id != ? WHERE (f.first_user = ? OR f.second_user = ?)',
         },
         variables: dialect.desugarDuplicateVariables([
           Variable<int>(user, SqlType.int)

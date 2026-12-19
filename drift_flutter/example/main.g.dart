@@ -334,7 +334,16 @@ class $$ExampleTableTableTableManager
                 description: description,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$ExampleTableTable, ExampleTableData>(table),
+                  BaseReferences<
+                    _$ExampleDatabase,
+                    $ExampleTableTable,
+                    ExampleTableData
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),

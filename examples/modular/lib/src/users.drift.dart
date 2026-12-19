@@ -884,7 +884,7 @@ class Follows extends i0.Table with i0.TableInfo<Follows, i1.Follow> {
 
   @override
   List<String> get customConstraints =>
-      const ['PRIMARY KEY(followed, follower)'];
+      const ['PRIMARY KEY (followed, follower)'];
   @override
   bool get dontWriteConstraints => true;
 }

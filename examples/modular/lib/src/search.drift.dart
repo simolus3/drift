@@ -346,13 +346,13 @@ class SearchInPostsCompanion extends i0.UpdateCompanion<i1.SearchInPost> {
 }
 
 i0.Trigger get postsInsert => i0.Trigger(
-    'CREATE TRIGGER posts_insert AFTER INSERT ON posts BEGIN INSERT INTO search_in_posts ("rowid", author, content) VALUES (new.id, new.author, new.content);END',
+    'CREATE TRIGGER posts_insert AFTER INSERT ON posts BEGIN INSERT INTO search_in_posts ("rowid", author, content) VALUES (new.id, new.author, new.content); END',
     'posts_insert');
 i0.Trigger get postsUpdate => i0.Trigger(
-    'CREATE TRIGGER posts_update AFTER UPDATE ON posts BEGIN INSERT INTO search_in_posts (search_in_posts, "rowid", author, content) VALUES (\'delete\', old.id, old.author, old.content);INSERT INTO search_in_posts ("rowid", author, content) VALUES (new.id, new.author, new.content);END',
+    'CREATE TRIGGER posts_update AFTER UPDATE ON posts BEGIN INSERT INTO search_in_posts (search_in_posts, "rowid", author, content) VALUES (\'delete\', old.id, old.author, old.content); INSERT INTO search_in_posts ("rowid", author, content) VALUES (new.id, new.author, new.content); END',
     'posts_update');
 i0.Trigger get postsDelete => i0.Trigger(
-    'CREATE TRIGGER posts_delete AFTER DELETE ON posts BEGIN INSERT INTO search_in_posts (search_in_posts, "rowid", author, content) VALUES (\'delete\', old.id, old.author, old.content);END',
+    'CREATE TRIGGER posts_delete AFTER DELETE ON posts BEGIN INSERT INTO search_in_posts (search_in_posts, "rowid", author, content) VALUES (\'delete\', old.id, old.author, old.content); END',
     'posts_delete');
 
 class SearchDrift extends i2.ModularAccessor {

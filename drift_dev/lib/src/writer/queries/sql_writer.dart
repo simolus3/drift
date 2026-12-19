@@ -273,6 +273,19 @@ final class SqlWriter extends NodeSqlBuilder {
       return super.visitDriftSpecificNode(e, arg);
     }
   }
+
+  static String escapeIdentifierIfNeeded(
+    String identifier,
+    KnownSqlDialect dialect,
+  ) {
+    final writer = SqlWriter(
+      const DriftOptions.defaults(),
+      dialect: dialect,
+      escapeForDart: false,
+    );
+    writer.identifier(identifier);
+    return writer.buffer.toString();
+  }
 }
 
 class _DartEscapingSink implements StringSink {
