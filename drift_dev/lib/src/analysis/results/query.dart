@@ -15,7 +15,7 @@ import 'types.dart';
 import 'view.dart';
 
 abstract class DriftQueryDeclaration {
-  String get name;
+  SqlName get name;
 }
 
 /// A named SQL query defined in a `.drift` file. A later compile step will
@@ -55,7 +55,7 @@ class DefinedSqlQuery extends DriftElement implements DriftQueryDeclaration {
   final List<DriftElement> references;
 
   @override
-  String get name => id.name;
+  SqlName get name => SqlName(id.name);
 
   @override
   String? computeDbGetterName(DriftOptions options) {
@@ -114,7 +114,7 @@ class SyntacticElementReference {
 
 /// A fully-resolved and analyzed SQL query.
 abstract class SqlQuery {
-  final String name;
+  final SqlName name;
 
   AnalysisContext? get fromContext;
 
@@ -186,7 +186,7 @@ abstract class SqlQuery {
   /// AST node.
   factory SqlQuery.astOnly({
     required SqlEngine engine,
-    required String name,
+    required SqlName name,
     required String sql,
   }) {
     final result = engine.parse(ParserEntrypoint.statement, sql);
@@ -234,7 +234,8 @@ abstract class SqlQuery {
       );
     }
 
-    return resultSet.resultClassName ?? '${ReCase(name).pascalCase}Result';
+    return resultSet.resultClassName ??
+        '${ReCase(name.dartName).pascalCase}Result';
   }
 
   /// Returns all found elements, from this query an all nested queries. The
@@ -293,7 +294,7 @@ class SqlSelectQuery extends SqlQuery {
       resultSet.nestedResults.any((e) => e is NestedResultQuery);
 
   SqlSelectQuery(
-    String name,
+    SqlName name,
     this.fromContext,
     this.root,
     List<FoundElement> elements,
@@ -451,7 +452,7 @@ class UpdatingQuery extends SqlQuery {
   bool get isOnlyUpdate => updates.every((w) => w.kind == UpdateKind.update);
 
   UpdatingQuery(
-    String name,
+    SqlName name,
     this.fromContext,
     this.root,
     List<FoundElement> elements,
@@ -466,7 +467,7 @@ class UpdatingQuery extends SqlQuery {
 class InTransactionQuery extends SqlQuery {
   final List<SqlQuery> innerQueries;
 
-  InTransactionQuery(this.innerQueries, String name)
+  InTransactionQuery(this.innerQueries, SqlName name)
     : super(
         name,
         [for (final query in innerQueries) ...query.elements],
@@ -988,7 +989,7 @@ sealed class FoundElement {
   String get dartParameterName;
 
   /// The name of this element as declared in the query
-  String? get name;
+  SqlName? get name;
 
   bool get hasSqlName => name != null;
 
@@ -1034,7 +1035,7 @@ class FoundVariable extends FoundElement implements HasType {
 
   /// The name of this variable, or null if it's not a named variable.
   @override
-  String? name;
+  SqlName? name;
 
   /// The (inferred) type for this variable.
   @override
@@ -1195,7 +1196,7 @@ class FoundDartPlaceholder extends FoundElement {
   final List<AvailableDriftResultSet> availableResultSets;
 
   @override
-  final String name;
+  final SqlName name;
   DartPlaceholder? astNode;
 
   bool get hasDefault =>
@@ -1211,7 +1212,7 @@ class FoundDartPlaceholder extends FoundElement {
   FoundDartPlaceholder(this.type, this.name, this.availableResultSets);
 
   @override
-  String get dartParameterName => name;
+  String get dartParameterName => name.dartName;
 
   @override
   int get hashCode => Object.hashAll([type, name, ...availableResultSets]);
@@ -1248,7 +1249,7 @@ class FoundDartPlaceholder extends FoundElement {
 /// For more information, see [FoundDartPlaceholder.availableResultSets].
 class AvailableDriftResultSet {
   /// The (potentially aliased) name of this result set.
-  final String name;
+  final SqlName name;
 
   /// The table or view that is available.
   final DriftElementWithResultSet entity;

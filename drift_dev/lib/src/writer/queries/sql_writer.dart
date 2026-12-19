@@ -24,7 +24,7 @@ String expandedName(FoundVariable v) {
 }
 
 String placeholderContextName(FoundDartPlaceholder placeholder) {
-  return 'generated${placeholder.name}';
+  return 'generated${placeholder.dartParameterName}';
 }
 
 extension ToSqlText on AstNode {

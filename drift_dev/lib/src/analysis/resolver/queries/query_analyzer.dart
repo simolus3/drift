@@ -13,6 +13,7 @@ import '../dart/helper.dart';
 import '../drift/sqlparser/drift_lints.dart';
 import '../drift/sqlparser/mapping.dart';
 import '../../results/results.dart';
+import '../shared/column_name.dart';
 import '../shared/dart_types.dart';
 import 'existing_row_class.dart';
 import 'nested_queries.dart';
@@ -25,7 +26,7 @@ class _QueryHandlerContext {
   final List<SyntacticElementReference> elementReferences;
   final AstNode root;
   final NestedQueriesContainer? nestedScope;
-  final String queryName;
+  final SqlName queryName;
   final String? requestedResultClass;
   final RequestedQueryResultType? requestedResultType;
 
@@ -499,8 +500,8 @@ class QueryAnalyzer {
         analysis == null || analysis.isNullableTable(originalResult!);
 
     final queryIndex = nestedQueryCounter++;
-    final resultClassName =
-        '${ReCase(queryContext.queryName).pascalCase}NestedColumn$queryIndex';
+    final queryName = ReCase(queryContext.queryName.dartName).pascalCase;
+    final resultClassName = '${queryName}NestedColumn$queryIndex';
 
     return NestedResultTable(
       from: column,
@@ -535,9 +536,9 @@ class QueryAnalyzer {
     final name = 'nested_query_$queryIndex';
     column.queryName = name;
 
-    var resultClassName = ReCase(queryContext.queryName).pascalCase;
+    var resultClassName = ReCase(queryContext.queryName.dartName).pascalCase;
     if (column.as case final alias?) {
-      resultClassName += ReCase(alias.name).pascalCase;
+      resultClassName += ReCase(SqlName(alias.name).dartName).pascalCase;
     } else {
       resultClassName += 'NestedQuery$queryIndex';
     }
@@ -546,7 +547,7 @@ class QueryAnalyzer {
       from: column,
       query: _handleSelect(
         _QueryHandlerContext(
-          queryName: name,
+          queryName: SqlName(name),
           requestedResultClass: resultClassName,
           root: column.select,
           foundElements: foundElements,
@@ -645,7 +646,7 @@ class QueryAnalyzer {
         }
 
         currentIndex = used.resolvedIndex!;
-        final name = (used is NamedVariable) ? used.fullName : null;
+        final name = (used is NamedVariable) ? SqlName(used.fullName) : null;
         final explicitIndex = (used is NumberedVariable)
             ? used.explicitIndex
             : null;
@@ -757,7 +758,7 @@ class QueryAnalyzer {
     AnalysisContext context,
     DartPlaceholder placeholder,
   ) {
-    final name = placeholder.name;
+    final name = SqlName(placeholder.name);
 
     final DartPlaceholderType type;
 
@@ -817,9 +818,9 @@ class QueryAnalyzer {
     for (final available in availableResults) {
       final aliasedResultSet = available.resultSet.resultSet;
       final resultSet = aliasedResultSet?.unalias();
-      String name;
+      SqlName name;
       if (aliasedResultSet is NamedResultSet) {
-        name = aliasedResultSet.name;
+        name = SqlName(aliasedResultSet.name);
       } else {
         // If we don't have a name we can't include this result set.
         continue;

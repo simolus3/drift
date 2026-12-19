@@ -87,7 +87,7 @@ class QueryWriter {
     _writeSelectStatementCreator(select);
   }
 
-  String _nameOfCreationMethod(SqlSelectQuery select) => select.name;
+  String _nameOfCreationMethod(SqlSelectQuery select) => select.name.dartName;
 
   /// Writes the function literal that turns a "QueryRow" into the desired
   /// custom return type of a query.
@@ -383,7 +383,7 @@ class QueryWriter {
 
     _emitter
       ..writeDart(type)
-      ..write(' ${update.name}(');
+      ..write(' ${update.name.dartName}(');
     _writeParameters(update);
     _buffer.write(') {\n');
 
@@ -442,7 +442,7 @@ class QueryWriter {
      */
     final implName = update.isInsert ? 'customInsert' : 'customUpdate';
 
-    _buffer.write('Future<int> ${update.name}(');
+    _buffer.write('Future<int> ${update.name.dartName}(');
     _writeParameters(update);
     _buffer.write(') {\n');
 
@@ -463,7 +463,8 @@ class QueryWriter {
     final namedElements = <FoundElement>[];
 
     String scopedTypeName(FoundDartPlaceholder element) {
-      return '${ReCase(query.name).pascalCase}\$${ReCase(element.name).camelCase}';
+      final queryName = ReCase(query.name.dartName).pascalCase;
+      return '$queryName\$${ReCase(element.name.dartName).camelCase}';
     }
 
     String typeFor(FoundElement element) {
@@ -478,7 +479,8 @@ class QueryWriter {
       final args = element.availableResultSets
           .map(
             (e) =>
-                '${_emitter.dartCode(scope.entityInfoType(e.entity))} ${e.name}',
+                '${_emitter.dartCode(scope.entityInfoType(e.entity))} '
+                '${e.name.dartName}',
           )
           .join(', ');
       root.leaf().write('typedef $scopedType = $type Function($args);');

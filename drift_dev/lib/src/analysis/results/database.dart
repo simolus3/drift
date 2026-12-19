@@ -1,3 +1,4 @@
+import 'package:drift_dev/src/analysis/resolver/shared/column_name.dart';
 import 'package:json_annotation/json_annotation.dart';
 
 import 'dart.dart';
@@ -107,7 +108,7 @@ class DatabaseAccessor extends BaseDriftAccessor {
 @JsonSerializable()
 class QueryOnAccessor implements DriftQueryDeclaration {
   @override
-  final String name;
+  final SqlName name;
   final String sql;
 
   QueryOnAccessor(this.name, this.sql);

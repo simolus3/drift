@@ -20,7 +20,8 @@ int interpretHexDigit(int charCode) {
 }
 
 bool canStartIdentifier(int charCode) {
-  return charCode == $_ ||
+  return charCode >= 0x80 ||
+      charCode == $_ ||
       ($a <= charCode && charCode <= $z) ||
       ($A <= charCode && charCode <= $Z);
 }
