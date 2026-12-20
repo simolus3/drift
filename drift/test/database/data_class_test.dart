@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:drift/drift.dart';
 import 'package:test/test.dart';
 
@@ -13,7 +16,9 @@ void main() {
     );
 
     final serialized = entry.toJsonString();
-    final deserialized = TodoEntry.fromJsonString(serialized);
+    final deserialized = TodoEntry.fromJson(
+      json.decode(serialized) as Map<String, Object?>,
+    );
 
     expect(deserialized, equals(deserialized));
   });
@@ -36,6 +41,7 @@ void main() {
     test('can be overridden globally', () {
       final old = driftRuntimeOptions.defaultSerializer;
       driftRuntimeOptions.defaultSerializer = _MySerializer();
+      addTearDown(() => driftRuntimeOptions.defaultSerializer = old);
 
       final entry = TodoEntry(
         id: RowId(13),
@@ -49,11 +55,9 @@ void main() {
         'title': 'foo',
         'content': 'foo',
         'category': 'foo',
-        'target_date': 'foo',
+        'targetDate': 'foo',
         'status': 'foo',
       });
-
-      driftRuntimeOptions.defaultSerializer = old;
     });
 
     test('can serialize and deserialize blob columns', () {
@@ -65,7 +69,9 @@ void main() {
         creationTime: DateTime.now(),
       );
 
-      final recovered = User.fromJsonString(user.toJsonString());
+      final recovered = User.fromJson(
+        json.decode(user.toJsonString()) as Map<String, Object?>,
+      );
 
       // Note: Some precision is lost when serializing DateTimes, so we're using
       // custom expects instead of expect(recovered, user)
@@ -140,7 +146,7 @@ void main() {
 
   test('utilities to wrap nullable values', () {
     expect(
-      // ignore: prefer_const_constructors, deprecated_member_use_from_same_package
+      // ignore: prefer_const_constructors, deprecated_member_use
       () => Value<int?>.ofNullable(null),
       throwsA(isA<AssertionError>()),
     );
@@ -221,7 +227,7 @@ class _MySerializer extends ValueSerializer {
   }
 }
 
-class _MyInsertable extends Insertable<void> {
+class _MyInsertable implements Insertable<void> {
   const _MyInsertable();
 
   @override

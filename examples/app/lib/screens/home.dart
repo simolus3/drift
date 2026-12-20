@@ -32,7 +32,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       final database = ref.read(AppDatabase.provider);
       final currentCategory = ref.read(activeCategory);
 
-      database.todoEntries.insertOne(TodoEntriesCompanion.insert(
+      database.todoEntriesQueries.insertOne(TodoEntriesCompanion.insert(
         description: _controller.text,
         category: Value(currentCategory?.id),
       ));

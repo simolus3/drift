@@ -1,17 +1,16 @@
+import 'dart:typed_data';
+
 import 'package:collection/collection.dart';
-import 'package:drift/drift.dart' hide isNull;
+import 'package:drift/drift.dart';
 import 'package:test/test.dart';
 
 import '../generated/todos.dart';
-import '../test_utils/test_utils.dart';
+import '../test_utils.dart';
 
 void main() {
   late TodoDb db;
 
-  setUp(() {
-    db = TodoDb(testInMemoryDatabase());
-  });
-
+  setUp(() => db = TodoDb(testInMemoryDatabase()));
   tearDown(() => db.close());
 
   test('can use random ordering', () async {
@@ -32,10 +31,10 @@ void main() {
   });
 
   test('can select view', () async {
-    final category = await db.categories.insertReturning(
+    final category = await db.categoriesQueries.insertReturning(
       CategoriesCompanion.insert(description: 'category description'),
     );
-    await db.todosTable.insertOne(
+    await db.todosTableQueries.insertOne(
       TodosTableCompanion.insert(
         content: 'some content',
         title: const Value('title'),
@@ -43,7 +42,7 @@ void main() {
       ),
     );
 
-    final result = await db.todoWithCategoryView.select().getSingle();
+    final result = await db.todoWithCategoryViewQueries.select().getSingle();
     expect(
       result,
       const TodoWithCategoryViewData(
@@ -54,11 +53,11 @@ void main() {
   });
 
   test('all()', () async {
-    final user = await db.users.insertReturning(
+    final user = await db.usersQueries.insertReturning(
       UsersCompanion.insert(name: 'Test user', profilePicture: Uint8List(0)),
     );
 
-    expect(await db.users.all().get(), [user]);
+    expect(await db.usersQueries.all().get(), [user]);
   });
 
   test('subqueries', () async {
@@ -91,12 +90,10 @@ void main() {
     final readableLength = subquery.ref(subqueryContentLength);
     final query = db.selectOnly(db.categories)
       ..addColumns([db.categories.id, readableLength])
-      ..join([
-        innerJoin(
-          subquery,
-          subquery.ref(db.todosTable.category).equalsExp(db.categories.id),
-        ),
-      ])
+      ..innerJoin(
+        subquery,
+        on: subquery.ref(db.todosTable.category).equalsExp(db.categories.id),
+      )
       ..orderBy([OrderingTerm.asc(db.categories.id)]);
 
     final rows = await query.get();
@@ -141,10 +138,7 @@ void main() {
       ..addColumns([db.categories.description, count])
       ..groupBy([db.categories.id]);
     query.unionAll(
-      db.selectExpressions([
-        const Constant<String>(null),
-        countWithoutCategory,
-      ]),
+      db.selectExpressions([const Literal<String>(null), countWithoutCategory]),
     );
 
     final [category, withoutCategory] = await query.get();
@@ -156,16 +150,16 @@ void main() {
   });
 
   test('right outer join', () async {
-    await db.categories.insertOne(
+    await db.categoriesQueries.insertOne(
       CategoriesCompanion.insert(description: 'test'),
     );
 
-    final query = db.select(db.todosTable).join([
-      rightOuterJoin(
-        db.categories,
-        db.categories.id.equalsExp(db.todosTable.category),
-      ),
-    ]);
+    final query = db
+        .select(db.todosTable)
+        .rightOuterJoin(
+          db.categories,
+          on: db.categories.id.equalsExp(db.todosTable.category),
+        );
 
     final row = await query.getSingle();
     expect(row.readTableOrNull(db.todosTable), isNull);
@@ -173,17 +167,23 @@ void main() {
   });
 
   test('full outer join', () async {
-    await db.todosTable.insertOne(TodosTableCompanion.insert(content: 'todo'));
-    await db.categories.insertOne(
+    await db.todosTableQueries.insertOne(
+      TodosTableCompanion.insert(content: 'todo'),
+    );
+    await db.categoriesQueries.insertOne(
       CategoriesCompanion.insert(description: 'category'),
     );
 
-    final query = db.select(db.todosTable).join([
-      fullOuterJoin(
-        db.categories,
-        db.categories.id.equalsExp(db.todosTable.category),
-      ),
-    ])..orderBy([OrderingTerm.asc(db.todosTable.id, nulls: NullsOrder.first)]);
+    final query =
+        db
+            .select(db.todosTable)
+            .fullOuterJoin(
+              db.categories,
+              on: db.categories.id.equalsExp(db.todosTable.category),
+            )
+          ..orderBy([
+            OrderingTerm.asc(db.todosTable.id, nulls: NullsOrder.first),
+          ]);
 
     final [a, b] = await query.get();
     expect(a.readTableOrNull(db.todosTable), isNull);
@@ -191,5 +191,20 @@ void main() {
 
     expect(b.readTable(db.todosTable).content, 'todo');
     expect(b.readTableOrNull(db.categories), isNull);
+  });
+
+  test('customSelect can report as map', () async {
+    await db.categoriesQueries.insertOne(
+      CategoriesCompanion.insert(description: 'category'),
+    );
+    final results = await db.customSelect('SELECT * FROM categories').get();
+    expect(results.map((row) => row.data), [
+      {
+        'id': 1,
+        'desc': 'category',
+        'priority': 0,
+        'description_in_upper_case': 'CATEGORY',
+      },
+    ]);
   });
 }

@@ -1,35 +1,33 @@
-library;
-
 import 'package:collection/collection.dart';
 
-// needed for the generated code that generates data classes with an Uint8List
-// field.
-export 'dart:typed_data' show Uint8List;
+export 'src/connection/connection.dart';
+export 'src/connection/interceptor.dart';
+export 'src/connection/result_set.dart' show QueryResult, RawResultSet, RawRow;
+export 'src/connection/streams/store.dart' hide QueryStream, QueryStreamFetcher;
+export 'src/connection/streams/in_memory_store.dart';
+export 'src/connection/streams/update_rules.dart'
+    hide AnyUpdateQuery, MultipleUpdateQuery, SpecificUpdateQuery;
 
-export 'src/dsl/dsl.dart';
-export 'src/runtime/api/options.dart';
-export 'src/runtime/api/runtime_api.dart' hide InternalConnectionUserApi;
-export 'src/runtime/cancellation_zone.dart' show CancellationException;
-export 'src/runtime/custom_result_set.dart';
-export 'src/runtime/data_class.dart';
-export 'src/runtime/data_verification.dart';
-export 'src/runtime/exceptions.dart';
-export 'src/runtime/executor/connection_pool.dart';
-export 'src/runtime/executor/executor.dart';
-export 'src/runtime/executor/interceptor.dart';
-export 'src/runtime/query_builder/query_builder.dart'
-    hide
-        InternalUpdateStatement,
-        JoinedSelectStatementAdditionalTables,
-        CaseWhenExpressionWithBase,
-        BaseCaseWhenExpression,
-        SelectWithoutTables,
-        EditTypedResultExtension;
-export 'src/runtime/types/converters.dart';
-export 'src/runtime/types/mapping.dart' hide BaseSqlType, UserDefinedSqlType;
-export 'src/runtime/manager/manager.dart';
-export 'src/utils/lazy_database.dart';
+export 'src/database/batch.dart' hide createBatch, runBatch;
+export 'src/database/connection_user.dart' hide InternalConnectionUser;
+export 'src/database/custom_select.dart' show CustomRow, CustomResultSet;
+export 'src/database/data_class.dart';
+export 'src/database/accessor_base.dart';
+export 'src/database/db_base.dart' hide InternalGeneratedDatabase;
+export 'src/database/migrations.dart';
+export 'src/database/selectable.dart';
+
+export 'src/dsl/columns.dart';
+export 'src/dsl/database.dart';
+export 'src/dsl/table.dart';
+
+export 'src/exceptions.dart';
+
+export 'src/query_builder.dart' hide SingleTableStatementMixin, BuiltinSqlType;
+export 'src/runtime_options.dart';
+
+export 'src/utils/abort.dart';
 
 /// A [ListEquality] instance used by generated drift code for the `==` and
 /// [Object.hashCode] implementation of generated classes if they contain lists.
-const ListEquality $driftBlobEquality = ListEquality();
+const ListEquality<int> $driftBlobEquality = ListEquality();

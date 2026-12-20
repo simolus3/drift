@@ -18,7 +18,7 @@
 /// ```
 library;
 
-import 'package:drift3_preview/drift.dart';
+import 'package:drift/drift.dart';
 
 /// Support for [full-text search](https://www.sqlite.org/fts5.html) queries
 /// on fts5 tables.

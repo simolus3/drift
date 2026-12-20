@@ -2,7 +2,8 @@ import 'package:drift/drift.dart';
 
 import 'connect.dart';
 
-DatabaseConnection driftDatabase({
+/// Stub
+DriftConnection driftDatabase({
   required String name,
   DriftWebOptions? web,
   DriftNativeOptions? native,

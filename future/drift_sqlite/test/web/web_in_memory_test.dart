@@ -1,8 +1,8 @@
 @TestOn('browser')
 library;
 
-import 'package:drift3_preview/drift.dart';
-import 'package:drift3_testcases/suite/suite.dart';
+import 'package:drift/drift.dart';
+import 'package:drift_testcases/suite/suite.dart';
 import 'package:drift_sqlite/drift_sqlite.dart';
 import 'package:sqlite3/wasm.dart';
 import 'package:test/test.dart';

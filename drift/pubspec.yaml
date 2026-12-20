@@ -1,6 +1,6 @@
 name: drift
 description: Drift is a reactive library to store relational data in Dart and Flutter applications.
-version: 2.36.0
+version: 3.0.0-beta.0
 repository: https://github.com/simolus3/drift
 homepage: https://drift.simonbinder.eu/
 issue_tracker: https://github.com/simolus3/drift/issues
@@ -36,6 +36,8 @@ dev_dependencies:
   drift_dev: any
   drift_testcases:
     path: ../extras/integration_tests/drift_testcases
+  drift_sqlite:
+  drift_postgres:
   http: ^1.2.1
   lints: ^6.0.0
   uuid: ^4.5.1

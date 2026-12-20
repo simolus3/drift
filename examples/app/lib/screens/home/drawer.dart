@@ -71,12 +71,12 @@ class _CategoryDrawerEntry extends ConsumerWidget {
             onTap: () async {
               final newColor = await _selectColor(context, category.color);
               if (newColor != null) {
-                final update = ref
+                await ref
                     .read(AppDatabase.provider)
-                    .categories
+                    .categoriesQueries
                     .update()
-                  ..whereSamePrimaryKey(category);
-                await update.write(CategoriesCompanion(color: Value(newColor)));
+                    .whereSamePrimaryKey(category)
+                    .write(CategoriesCompanion(color: Value(newColor)));
               }
             },
             child: DecoratedBox(

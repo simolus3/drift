@@ -1,11 +1,11 @@
-// This field is analyzed by drift_dev to easily obtain common types.
+// This file is analyzed by drift_dev to easily obtain common types.
 export 'dart:typed_data' show Uint8List;
 
-export 'runtime/types/converters.dart' show TypeConverter, JsonTypeConverter2;
-export 'runtime/types/mapping.dart' show DriftAny, UserDefinedSqlType;
-export 'runtime/query_builder/query_builder.dart' show TableInfo;
+export 'query_builder/type_converter.dart'
+    show TypeConverter, JsonTypeConverter2;
 
-export 'dsl/dsl.dart'
-    show Table, TableIndex, View, DriftDatabase, DriftAccessor;
-
-export '../extensions/geopoly.dart';
+export 'dsl/table.dart'
+    show DriftColumnDeclarationBuilder, Table, TableIndex, View;
+export 'dsl/database.dart' show DriftAccessor, DriftDatabase;
+export 'query_builder/types.dart' show DatabaseJson, SqlType;
+export 'query_builder/schema/result_set.dart' show ResultSet;

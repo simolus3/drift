@@ -30,7 +30,7 @@ import 'package:drift_dev/api/migrations_native.dart';
       await original.migrateToDrift3();
 
       await d.file('app/lib/database.dart', '''
-import 'package:drift3_preview/drift.dart';
+import 'package:drift/drift.dart';
 import 'package:drift_sqlite/web.dart';
 import 'package:drift_sqlite/schema_verifier.dart';
 ''').validate();
@@ -51,7 +51,7 @@ void foo(TableInfo tbl) {
 
       await d.file('app/lib/database.dart', '''
 import 'package:drift_sqlite/drift_sqlite.dart';
-import 'package:drift3_preview/drift.dart';
+import 'package:drift/drift.dart';
 
 void foo(GeneratedTable tbl) {
   // this getter has moved to drift_sqlite
@@ -78,7 +78,7 @@ class TodoEntries extends Table with AutoIncrementingPrimaryKey {
       await original.migrateToDrift3();
 
       await d.file('app/lib/database.dart', '''
-import 'package:drift3_preview/drift.dart';
+import 'package:drift/drift.dart';
 
 @DataClassName('TodoEntry')
 class TodoEntries extends Table with AutoIncrementingPrimaryKey {
@@ -104,7 +104,7 @@ Expression<bool> m(Expression<int> a, Expression<int> b) {
       await original.migrateToDrift3();
 
       await d.file('app/lib/database.dart', '''
-import 'package:drift3_preview/drift.dart';
+import 'package:drift/drift.dart';
 
 Expression<bool> m(Expression<int> a, Expression<int> b) {
   return a.isGreaterOrEqual(b);
@@ -169,7 +169,7 @@ void queryRow(QueryRow row) {
       await d.file('app/lib/database.dart', '''
 import 'dart:typed_data';
 import 'package:drift_sqlite/drift_sqlite.dart';
-import 'package:drift3_preview/drift.dart' hide SingleTableSelectStatement;
+import 'package:drift/drift.dart' hide SingleTableSelectStatement;
 
 class User {}
 class FakeUsersTable extends Table with GeneratedTable<User, FakeUsersTable> {}
@@ -234,7 +234,7 @@ void insertMode(Batch b, ResultSetImplementation<Table, Never> users) {
       await original.migrateToDrift3();
       await d.file('app/lib/database.dart', '''
 import 'package:drift_sqlite/drift_sqlite.dart';
-import 'package:drift3_preview/drift.dart';
+import 'package:drift/drift.dart';
 
 void insertMode(Batch b, ResultSet<Table, Never> users) {
   b.insertAllMode(InsertMode.replace, users, [], );

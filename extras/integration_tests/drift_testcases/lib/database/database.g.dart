@@ -3,119 +3,106 @@
 part of 'database.dart';
 
 // ignore_for_file: type=lint
-class $UsersTable extends Users with TableInfo<$UsersTable, User> {
+class $UsersTable extends Users
+    with ResultSet<User, $UsersTable>
+    implements GeneratedTable<User, $UsersTable> {
   @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $UsersTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  final String? alias;
+  $UsersTable([this.alias]);
   @override
-  late final GeneratedColumn<int> id =
-      GeneratedColumn<int>('id', aliasedName, false,
-          hasAutoIncrement: true,
-          type: DriftSqlType.int,
-          requiredDuringInsert: false,
-          defaultConstraints: GeneratedColumn.constraintsDependsOnDialect({
-            SqlDialect.sqlite: 'PRIMARY KEY AUTOINCREMENT',
-            SqlDialect.postgres: 'PRIMARY KEY AUTOINCREMENT',
-            SqlDialect.mariadb: 'PRIMARY KEY AUTO_INCREMENT',
-          }));
-  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  late final TableColumn<int> id = TableColumn<int>(
+      name: 'id',
+      sqlType: SqlType.int,
+      requiredDuringInsert: false,
+      constraints: () => [
+            const ColumnPrimaryKeyConstraint(isAutoIncrementing: true),
+            const ColumnNotNullConstraint()
+          ])
+    ..owningResultSet = this;
   @override
-  late final GeneratedColumn<String> name = GeneratedColumn<String>(
-      'name', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _birthDateMeta =
-      const VerificationMeta('birthDate');
+  late final TableColumn<String> name = TableColumn<String>(
+      name: 'name',
+      sqlType: SqlType.text,
+      requiredDuringInsert: true,
+      constraints: () => [const ColumnNotNullConstraint()])
+    ..owningResultSet = this;
   @override
-  late final GeneratedColumn<DateTime> birthDate = GeneratedColumn<DateTime>(
-      'birth_date', aliasedName, false,
-      type: DriftSqlType.dateTime, requiredDuringInsert: true);
-  static const VerificationMeta _profilePictureMeta =
-      const VerificationMeta('profilePicture');
+  late final TableColumn<DateTime> birthDate = TableColumn<DateTime>(
+      name: 'birth_date',
+      sqlType: SqlType.dateTime,
+      requiredDuringInsert: true,
+      constraints: () => [const ColumnNotNullConstraint()])
+    ..owningResultSet = this;
   @override
-  late final GeneratedColumn<Uint8List> profilePicture =
-      GeneratedColumn<Uint8List>('profile_picture', aliasedName, true,
-          type: DriftSqlType.blob, requiredDuringInsert: false);
+  late final TableColumn<Uint8List> profilePicture = TableColumn<Uint8List>(
+      name: 'profile_picture',
+      sqlType: SqlType.byteArray,
+      requiredDuringInsert: false)
+    ..owningResultSet = this;
   @override
-  late final GeneratedColumnWithTypeConverter<Preferences?, String>
-      preferences = GeneratedColumn<String>('preferences', aliasedName, true,
-              type: DriftSqlType.string, requiredDuringInsert: false)
-          .withConverter<Preferences?>($UsersTable.$converterpreferences);
+  late final TableColumnWithTypeConverter<Preferences?, String> preferences =
+      TableColumn<String>(
+              name: 'preferences',
+              sqlType: SqlType.text,
+              requiredDuringInsert: false)
+          .withConverter<Preferences?>($UsersTable.$converterpreferences)
+        ..owningResultSet = this;
   @override
-  List<GeneratedColumn> get $columns =>
+  List<TableColumn> get columns =>
       [id, name, birthDate, profilePicture, preferences];
   @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
+  String get entityName => $name;
   static const String $name = 'users';
   @override
-  VerificationContext validateIntegrity(Insertable<User> instance,
-      {bool isInserting = false}) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    }
-    if (data.containsKey('name')) {
-      context.handle(
-          _nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
-    } else if (isInserting) {
-      context.missing(_nameMeta);
-    }
-    if (data.containsKey('birth_date')) {
-      context.handle(_birthDateMeta,
-          birthDate.isAcceptableOrUnknown(data['birth_date']!, _birthDateMeta));
-    } else if (isInserting) {
-      context.missing(_birthDateMeta);
-    }
-    if (data.containsKey('profile_picture')) {
-      context.handle(
-          _profilePictureMeta,
-          profilePicture.isAcceptableOrUnknown(
-              data['profile_picture']!, _profilePictureMeta));
-    }
-    return context;
+  $UsersTable asSelfType() => this;
+
+  @override
+  Set<TableColumn> get resolvedPrimaryKey => {id};
+  @override
+  User? Function(RawRow) createMapperFromPositions(
+      DriftDialect dialect, List<ColumnPosition> positions) {
+    final pos$id = positions[0].index;
+    final type$0 = dialect.intType;
+    final pos$name = positions[1].index;
+    final type$1 = dialect.textType;
+    final pos$birthDate = positions[2].index;
+    final type$2 = dialect.dateTimeType;
+    final pos$profilePicture = positions[3].index;
+    final type$3 = dialect.byteArrayType;
+    final pos$preferences = positions[4].index;
+    return (RawRow row) {
+      // Not part of row if non-nullable column "id" is missing
+      if (row[pos$id] == null) {
+        return null;
+      }
+      return User(
+        id: type$0.dartValue(row[pos$id]!),
+        name: type$1.dartValue(row[pos$name]!),
+        birthDate: type$2.dartValue(row[pos$birthDate]!),
+        profilePicture: type$3.nullableDartValue(row[pos$profilePicture]),
+        preferences: $UsersTable.$converterpreferences
+            .fromSql(type$1.nullableDartValue(row[pos$preferences])),
+      );
+    };
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  User map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return User(
-      id: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
-      name: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
-      birthDate: attachedDatabase.typeMapping
-          .read(DriftSqlType.dateTime, data['${effectivePrefix}birth_date'])!,
-      profilePicture: attachedDatabase.typeMapping
-          .read(DriftSqlType.blob, data['${effectivePrefix}profile_picture']),
-      preferences: $UsersTable.$converterpreferences.fromSql(attachedDatabase
-          .typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}preferences'])),
-    );
-  }
-
-  @override
-  $UsersTable createAlias(String alias) {
-    return $UsersTable(attachedDatabase, alias);
+  $UsersTable withAlias(String alias) {
+    return $UsersTable(alias);
   }
 
   static TypeConverter<Preferences?, String?> $converterpreferences =
       const PreferenceConverter();
+  @override
+  List<TableConstraint> get tableConstraints => [];
 }
 
-class User extends DataClass implements Insertable<User> {
+class User extends LegacyDataClass implements Insertable<User> {
   /// The user id
   final int id;
   final String name;
 
   /// The users birth date
-  ///
-  /// Mapped from json `born_on`
   final DateTime birthDate;
   final Uint8List? profilePicture;
   final Preferences? preferences;
@@ -128,15 +115,16 @@ class User extends DataClass implements Insertable<User> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    map['id'] = Variable<int>(id);
-    map['name'] = Variable<String>(name);
-    map['birth_date'] = Variable<DateTime>(birthDate);
+    map['id'] = Variable<int>(id, SqlType.int);
+    map['name'] = Variable<String>(name, SqlType.text);
+    map['birth_date'] = Variable<DateTime>(birthDate, SqlType.dateTime);
     if (!nullToAbsent || profilePicture != null) {
-      map['profile_picture'] = Variable<Uint8List>(profilePicture);
+      map['profile_picture'] =
+          Variable<Uint8List>(profilePicture, SqlType.byteArray);
     }
     if (!nullToAbsent || preferences != null) {
       map['preferences'] = Variable<String>(
-          $UsersTable.$converterpreferences.toSql(preferences));
+          $UsersTable.$converterpreferences.toSql(preferences), SqlType.text);
     }
     return map;
   }
@@ -161,22 +149,18 @@ class User extends DataClass implements Insertable<User> {
     return User(
       id: serializer.fromJson<int>(json['id']),
       name: serializer.fromJson<String>(json['name']),
-      birthDate: serializer.fromJson<DateTime>(json['born_on']),
+      birthDate: serializer.fromJson<DateTime>(json['birthDate']),
       profilePicture: serializer.fromJson<Uint8List?>(json['profilePicture']),
       preferences: serializer.fromJson<Preferences?>(json['preferences']),
     );
   }
-  factory User.fromJsonString(String encodedJson,
-          {ValueSerializer? serializer}) =>
-      User.fromJson(DataClass.parseJson(encodedJson) as Map<String, dynamic>,
-          serializer: serializer);
   @override
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'name': serializer.toJson<String>(name),
-      'born_on': serializer.toJson<DateTime>(birthDate),
+      'birthDate': serializer.toJson<DateTime>(birthDate),
       'profilePicture': serializer.toJson<Uint8List?>(profilePicture),
       'preferences': serializer.toJson<Preferences?>(preferences),
     };
@@ -292,20 +276,22 @@ class UsersCompanion extends UpdateCompanion<User> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     if (id.present) {
-      map['id'] = Variable<int>(id.value);
+      map['id'] = Variable<int>(id.value, SqlType.int);
     }
     if (name.present) {
-      map['name'] = Variable<String>(name.value);
+      map['name'] = Variable<String>(name.value, SqlType.text);
     }
     if (birthDate.present) {
-      map['birth_date'] = Variable<DateTime>(birthDate.value);
+      map['birth_date'] = Variable<DateTime>(birthDate.value, SqlType.dateTime);
     }
     if (profilePicture.present) {
-      map['profile_picture'] = Variable<Uint8List>(profilePicture.value);
+      map['profile_picture'] =
+          Variable<Uint8List>(profilePicture.value, SqlType.byteArray);
     }
     if (preferences.present) {
       map['preferences'] = Variable<String>(
-          $UsersTable.$converterpreferences.toSql(preferences.value));
+          $UsersTable.$converterpreferences.toSql(preferences.value),
+          SqlType.text);
     }
     return map;
   }
@@ -324,94 +310,78 @@ class UsersCompanion extends UpdateCompanion<User> {
 }
 
 class $FriendshipsTable extends Friendships
-    with TableInfo<$FriendshipsTable, Friendship> {
+    with ResultSet<Friendship, $FriendshipsTable>
+    implements GeneratedTable<Friendship, $FriendshipsTable> {
   @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $FriendshipsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _firstUserMeta =
-      const VerificationMeta('firstUser');
+  final String? alias;
+  $FriendshipsTable([this.alias]);
   @override
-  late final GeneratedColumn<int> firstUser = GeneratedColumn<int>(
-      'first_user', aliasedName, false,
-      type: DriftSqlType.int, requiredDuringInsert: true);
-  static const VerificationMeta _secondUserMeta =
-      const VerificationMeta('secondUser');
+  late final TableColumn<int> firstUser = TableColumn<int>(
+      name: 'first_user',
+      sqlType: SqlType.int,
+      requiredDuringInsert: true,
+      constraints: () => [const ColumnNotNullConstraint()])
+    ..owningResultSet = this;
   @override
-  late final GeneratedColumn<int> secondUser = GeneratedColumn<int>(
-      'second_user', aliasedName, false,
-      type: DriftSqlType.int, requiredDuringInsert: true);
-  static const VerificationMeta _reallyGoodFriendsMeta =
-      const VerificationMeta('reallyGoodFriends');
+  late final TableColumn<int> secondUser = TableColumn<int>(
+      name: 'second_user',
+      sqlType: SqlType.int,
+      requiredDuringInsert: true,
+      constraints: () => [const ColumnNotNullConstraint()])
+    ..owningResultSet = this;
   @override
-  late final GeneratedColumn<bool> reallyGoodFriends =
-      GeneratedColumn<bool>('really_good_friends', aliasedName, false,
-          type: DriftSqlType.bool,
-          requiredDuringInsert: false,
-          defaultConstraints: GeneratedColumn.constraintsDependsOnDialect({
-            SqlDialect.sqlite: 'CHECK ("really_good_friends" IN (0, 1))',
-            SqlDialect.postgres: '',
-            SqlDialect.mariadb: 'CHECK (`really_good_friends` IN (0, 1))',
-          }),
-          defaultValue: const Constant(false));
+  late final TableColumn<bool> reallyGoodFriends = TableColumn<bool>(
+      name: 'really_good_friends',
+      sqlType: SqlType.bool,
+      requiredDuringInsert: false,
+      constraints: () => [
+            const ColumnNotNullConstraint(),
+            ColumnDefaultConstraint<bool>(const Literal(false))
+          ])
+    ..owningResultSet = this;
   @override
-  List<GeneratedColumn> get $columns =>
-      [firstUser, secondUser, reallyGoodFriends];
+  List<TableColumn> get columns => [firstUser, secondUser, reallyGoodFriends];
   @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
+  String get entityName => $name;
   static const String $name = 'friendships';
   @override
-  VerificationContext validateIntegrity(Insertable<Friendship> instance,
-      {bool isInserting = false}) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('first_user')) {
-      context.handle(_firstUserMeta,
-          firstUser.isAcceptableOrUnknown(data['first_user']!, _firstUserMeta));
-    } else if (isInserting) {
-      context.missing(_firstUserMeta);
-    }
-    if (data.containsKey('second_user')) {
-      context.handle(
-          _secondUserMeta,
-          secondUser.isAcceptableOrUnknown(
-              data['second_user']!, _secondUserMeta));
-    } else if (isInserting) {
-      context.missing(_secondUserMeta);
-    }
-    if (data.containsKey('really_good_friends')) {
-      context.handle(
-          _reallyGoodFriendsMeta,
-          reallyGoodFriends.isAcceptableOrUnknown(
-              data['really_good_friends']!, _reallyGoodFriendsMeta));
-    }
-    return context;
+  $FriendshipsTable asSelfType() => this;
+
+  @override
+  Set<TableColumn> get resolvedPrimaryKey => {firstUser, secondUser};
+  @override
+  Friendship? Function(RawRow) createMapperFromPositions(
+      DriftDialect dialect, List<ColumnPosition> positions) {
+    final pos$firstUser = positions[0].index;
+    final type$0 = dialect.intType;
+    final pos$secondUser = positions[1].index;
+    final pos$reallyGoodFriends = positions[2].index;
+    final type$1 = dialect.boolType;
+    return (RawRow row) {
+      // Not part of row if non-nullable column "firstUser" is missing
+      if (row[pos$firstUser] == null) {
+        return null;
+      }
+      return Friendship(
+        firstUser: type$0.dartValue(row[pos$firstUser]!),
+        secondUser: type$0.dartValue(row[pos$secondUser]!),
+        reallyGoodFriends: type$1.dartValue(row[pos$reallyGoodFriends]!),
+      );
+    };
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {firstUser, secondUser};
-  @override
-  Friendship map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return Friendship(
-      firstUser: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}first_user'])!,
-      secondUser: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}second_user'])!,
-      reallyGoodFriends: attachedDatabase.typeMapping.read(
-          DriftSqlType.bool, data['${effectivePrefix}really_good_friends'])!,
-    );
+  $FriendshipsTable withAlias(String alias) {
+    return $FriendshipsTable(alias);
   }
 
   @override
-  $FriendshipsTable createAlias(String alias) {
-    return $FriendshipsTable(attachedDatabase, alias);
-  }
+  List<TableConstraint> get tableConstraints => [
+        TablePrimaryKeyConstraint([firstUser, secondUser]),
+      ];
 }
 
-class Friendship extends DataClass implements Insertable<Friendship> {
+class Friendship extends LegacyDataClass implements Insertable<Friendship> {
   final int firstUser;
   final int secondUser;
   final bool reallyGoodFriends;
@@ -422,9 +392,10 @@ class Friendship extends DataClass implements Insertable<Friendship> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    map['first_user'] = Variable<int>(firstUser);
-    map['second_user'] = Variable<int>(secondUser);
-    map['really_good_friends'] = Variable<bool>(reallyGoodFriends);
+    map['first_user'] = Variable<int>(firstUser, SqlType.int);
+    map['second_user'] = Variable<int>(secondUser, SqlType.int);
+    map['really_good_friends'] =
+        Variable<bool>(reallyGoodFriends, SqlType.bool);
     return map;
   }
 
@@ -445,11 +416,6 @@ class Friendship extends DataClass implements Insertable<Friendship> {
       reallyGoodFriends: serializer.fromJson<bool>(json['reallyGoodFriends']),
     );
   }
-  factory Friendship.fromJsonString(String encodedJson,
-          {ValueSerializer? serializer}) =>
-      Friendship.fromJson(
-          DataClass.parseJson(encodedJson) as Map<String, dynamic>,
-          serializer: serializer);
   @override
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
@@ -548,16 +514,17 @@ class FriendshipsCompanion extends UpdateCompanion<Friendship> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     if (firstUser.present) {
-      map['first_user'] = Variable<int>(firstUser.value);
+      map['first_user'] = Variable<int>(firstUser.value, SqlType.int);
     }
     if (secondUser.present) {
-      map['second_user'] = Variable<int>(secondUser.value);
+      map['second_user'] = Variable<int>(secondUser.value, SqlType.int);
     }
     if (reallyGoodFriends.present) {
-      map['really_good_friends'] = Variable<bool>(reallyGoodFriends.value);
+      map['really_good_friends'] =
+          Variable<bool>(reallyGoodFriends.value, SqlType.bool);
     }
     if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
+      map['rowid'] = Variable<int>(rowid.value, SqlType.int);
     }
     return map;
   }
@@ -574,465 +541,226 @@ class FriendshipsCompanion extends UpdateCompanion<Friendship> {
   }
 }
 
-abstract class _$Database extends GeneratedDatabase {
-  _$Database(QueryExecutor e) : super(e);
-  $DatabaseManager get managers => $DatabaseManager(this);
-  late final $UsersTable users = $UsersTable(this);
-  late final $FriendshipsTable friendships = $FriendshipsTable(this);
+abstract base class _$Database extends GeneratedDatabase {
+  _$Database(super.implementation);
+  $UsersTable get users => $UsersTable();
+  $FriendshipsTable get friendships => $FriendshipsTable();
+  TableOrViewStatements<User, $UsersTable> get usersQueries =>
+      this.users.statements(this);
+  TableOrViewStatements<Friendship, $FriendshipsTable> get friendshipsQueries =>
+      this.friendships.statements(this);
+  @override
+  Map<KnownSqlDialect, Object> get dialectOptions => {
+        KnownSqlDialect.sqlite: const SqliteOptions(
+          strictTablesByDefault: false,
+          storeDateTimesAsText: false,
+          useBinaryJsonRepresentation: false,
+        ),
+        KnownSqlDialect.postgres: const PostgresDialectOptions(
+          useJsonb: true,
+        ),
+      };
   Selectable<User> mostPopularUsers(int amount) {
-    return customSelect(
-        switch (executor.dialect) {
-          SqlDialect.sqlite =>
-            'SELECT * FROM users AS u ORDER BY (SELECT COUNT(*) FROM friendships WHERE first_user = u.id OR second_user = u.id) DESC LIMIT ?1',
-          SqlDialect.postgres =>
-            'SELECT * FROM users AS u ORDER BY (SELECT COUNT(*) FROM friendships WHERE first_user = u.id OR second_user = u.id) DESC LIMIT \$1',
-          SqlDialect.mariadb ||
+    return customSelectMapped<User>(
+        query: switch (dialect.known) {
+          KnownSqlDialect.sqlite =>
+            'SELECT u.id, u.name, u.birth_date, u.profile_picture, u.preferences FROM users AS u ORDER BY (SELECT COUNT(*) FROM friendships WHERE first_user = u.id OR second_user = u.id) DESC LIMIT ?1',
+          KnownSqlDialect.postgres =>
+            'SELECT u.id, u.name, u.birth_date, u.profile_picture, u.preferences FROM users AS u ORDER BY (SELECT COUNT(*) FROM friendships WHERE first_user = u.id OR second_user = u.id) DESC LIMIT \$1',
+          KnownSqlDialect.mariadb ||
           _ =>
-            'SELECT * FROM users AS u ORDER BY (SELECT COUNT(*) FROM friendships WHERE first_user = u.id OR second_user = u.id) DESC LIMIT ?',
+            'SELECT u.id, u.name, u.birth_date, u.profile_picture, u.preferences FROM users AS u ORDER BY (SELECT COUNT(*) FROM friendships WHERE first_user = u.id OR second_user = u.id) DESC LIMIT ?',
         },
-        variables: [
-          Variable<int>(amount)
-        ],
+        variables: [Variable<int>(amount, SqlType.int)],
         readsFrom: {
-          this.users,
-          this.friendships,
-        }).asyncMap(this.users.mapFromRow);
+          $UsersTable(),
+          $FriendshipsTable(),
+        },
+        createMapper: (RawResultSet _) {
+          final map_0 = $UsersTable().createMapperFromPositions(dialect, const [
+            ColumnPosition(0),
+            ColumnPosition(1),
+            ColumnPosition(2),
+            ColumnPosition(3),
+            ColumnPosition(4),
+          ]);
+
+          return (RawRow row) => map_0(row)!;
+        });
   }
 
   Selectable<int> amountOfGoodFriends(int user) {
-    return customSelect(
-        switch (executor.dialect) {
-          SqlDialect.sqlite =>
-            'SELECT COUNT(*) AS _c0 FROM friendships AS f WHERE f.really_good_friends = TRUE AND (f.first_user = ?1 OR f.second_user = ?1)',
-          SqlDialect.postgres =>
-            'SELECT COUNT(*) AS _c0 FROM friendships AS f WHERE f.really_good_friends = TRUE AND (f.first_user = \$1 OR f.second_user = \$1)',
-          SqlDialect.mariadb ||
+    return customSelectMapped<int>(
+        query: switch (dialect.known) {
+          KnownSqlDialect.sqlite =>
+            'SELECT COUNT(*) FROM friendships AS f WHERE f.really_good_friends = TRUE AND (f.first_user = ?1 OR f.second_user = ?1)',
+          KnownSqlDialect.postgres =>
+            'SELECT COUNT(*) FROM friendships AS f WHERE f.really_good_friends = TRUE AND (f.first_user = \$1 OR f.second_user = \$1)',
+          KnownSqlDialect.mariadb ||
           _ =>
-            'SELECT COUNT(*) AS _c0 FROM friendships AS f WHERE f.really_good_friends = TRUE AND (f.first_user = ? OR f.second_user = ?)',
+            'SELECT COUNT(*) FROM friendships AS f WHERE f.really_good_friends = TRUE AND (f.first_user = ? OR f.second_user = ?)',
         },
-        variables: executor.dialect.desugarDuplicateVariables([
-          Variable<int>(user)
+        variables: dialect.desugarDuplicateVariables([
+          Variable<int>(user, SqlType.int)
         ], [
           1,
           1,
         ]),
         readsFrom: {
-          this.friendships,
-        }).map((QueryRow row) => row.read<int>('_c0'));
+          $FriendshipsTable(),
+        },
+        createMapper: (RawResultSet _) {
+          final type$0 = dialect.intType;
+
+          return (RawRow row) => type$0.dartValue(row[0]!);
+        });
   }
 
   Selectable<FriendshipsOfResult> friendshipsOf(int user) {
-    return customSelect(
-        switch (executor.dialect) {
-          SqlDialect.sqlite =>
-            'SELECT f.really_good_friends,"user"."id" AS "nested_0.id", "user"."name" AS "nested_0.name", "user"."birth_date" AS "nested_0.birth_date", "user"."profile_picture" AS "nested_0.profile_picture", "user"."preferences" AS "nested_0.preferences" FROM friendships AS f INNER JOIN users AS user ON user.id IN (f.first_user, f.second_user) AND user.id != ?1 WHERE (f.first_user = ?1 OR f.second_user = ?1)',
-          SqlDialect.postgres =>
-            'SELECT f.really_good_friends,"user"."id" AS "nested_0.id", "user"."name" AS "nested_0.name", "user"."birth_date" AS "nested_0.birth_date", "user"."profile_picture" AS "nested_0.profile_picture", "user"."preferences" AS "nested_0.preferences" FROM friendships AS f INNER JOIN users AS "user" ON "user".id IN (f.first_user, f.second_user) AND "user".id != \$1 WHERE (f.first_user = \$1 OR f.second_user = \$1)',
-          SqlDialect.mariadb ||
+    return customSelectMapped<FriendshipsOfResult>(
+        query: switch (dialect.known) {
+          KnownSqlDialect.sqlite =>
+            'SELECT f.really_good_friends,"user"."id", "user"."name", "user"."birth_date", "user"."profile_picture", "user"."preferences" FROM friendships AS f INNER JOIN users AS user ON user.id IN (f.first_user, f.second_user) AND user.id != ?1 WHERE (f.first_user = ?1 OR f.second_user = ?1)',
+          KnownSqlDialect.postgres =>
+            'SELECT f.really_good_friends,"user"."id", "user"."name", "user"."birth_date", "user"."profile_picture", "user"."preferences" FROM friendships AS f INNER JOIN users AS "user" ON "user".id IN (f.first_user, f.second_user) AND "user".id != \$1 WHERE (f.first_user = \$1 OR f.second_user = \$1)',
+          KnownSqlDialect.mariadb ||
           _ =>
-            'SELECT f.really_good_friends,`user`.`id` AS `nested_0.id`, `user`.`name` AS `nested_0.name`, `user`.`birth_date` AS `nested_0.birth_date`, `user`.`profile_picture` AS `nested_0.profile_picture`, `user`.`preferences` AS `nested_0.preferences` FROM friendships AS f INNER JOIN users AS user ON user.id IN (f.first_user, f.second_user) AND user.id != ? WHERE (f.first_user = ? OR f.second_user = ?)',
+            'SELECT f.really_good_friends,`user`.`id`, `user`.`name`, `user`.`birth_date`, `user`.`profile_picture`, `user`.`preferences` FROM friendships AS f INNER JOIN users AS user ON user.id IN (f.first_user, f.second_user) AND user.id != ? WHERE (f.first_user = ? OR f.second_user = ?)',
         },
-        variables: executor.dialect.desugarDuplicateVariables([
-          Variable<int>(user)
+        variables: dialect.desugarDuplicateVariables([
+          Variable<int>(user, SqlType.int)
         ], [
           1,
           1,
           1,
         ]),
         readsFrom: {
-          this.friendships,
-          this.users,
-        }).asyncMap((QueryRow row) async => FriendshipsOfResult(
-          reallyGoodFriends: row.read<bool>('really_good_friends'),
-          user: await this.users.mapFromRow(row, tablePrefix: 'nested_0'),
-        ));
+          $FriendshipsTable(),
+          $UsersTable(),
+        },
+        createMapper: (RawResultSet _) {
+          final type$0 = dialect.boolType;
+          final map_0 = $UsersTable().createMapperFromPositions(dialect, const [
+            ColumnPosition(1),
+            ColumnPosition(2),
+            ColumnPosition(3),
+            ColumnPosition(4),
+            ColumnPosition(5),
+          ]);
+
+          return (RawRow row) => FriendshipsOfResult(
+                reallyGoodFriends: type$0.dartValue(row[0]!),
+                user: map_0(row)!,
+              );
+        });
   }
 
   Selectable<int> userCount() {
-    return customSelect('SELECT COUNT(id) AS _c0 FROM users',
+    return customSelectMapped<int>(
+        query: 'SELECT COUNT(id) FROM users',
         variables: [],
         readsFrom: {
-          this.users,
-        }).map((QueryRow row) => row.read<int>('_c0'));
+          $UsersTable(),
+        },
+        createMapper: (RawResultSet _) {
+          final type$0 = dialect.intType;
+
+          return (RawRow row) => type$0.dartValue(row[0]!);
+        });
   }
 
   Selectable<Preferences?> settingsFor(int user) {
-    return customSelect(
-        switch (executor.dialect) {
-          SqlDialect.sqlite => 'SELECT preferences FROM users WHERE id = ?1',
-          SqlDialect.postgres => 'SELECT preferences FROM users WHERE id = \$1',
-          SqlDialect.mariadb ||
+    return customSelectMapped<Preferences?>(
+        query: switch (dialect.known) {
+          KnownSqlDialect.sqlite =>
+            'SELECT preferences FROM users WHERE id = ?1',
+          KnownSqlDialect.postgres =>
+            'SELECT preferences FROM users WHERE id = \$1',
+          KnownSqlDialect.mariadb ||
           _ =>
             'SELECT preferences FROM users WHERE id = ?',
         },
-        variables: [
-          Variable<int>(user)
-        ],
+        variables: [Variable<int>(user, SqlType.int)],
         readsFrom: {
-          this.users,
-        }).map((QueryRow row) => $UsersTable.$converterpreferences
-        .fromSql(row.readNullable<String>('preferences')));
+          $UsersTable(),
+        },
+        createMapper: (RawResultSet _) {
+          final type$0 = dialect.textType;
+
+          return (RawRow row) => $UsersTable.$converterpreferences
+              .fromSql(type$0.nullableDartValue(row[0]));
+        });
   }
 
   Selectable<User> usersById(List<int> var1) {
-    var $arrayStartIndex = 1;
+    var $arrayStartIndex = 0;
     final expandedvar1 = $expandVar($arrayStartIndex, var1.length);
     $arrayStartIndex += var1.length;
-    return customSelect('SELECT * FROM users WHERE id IN ($expandedvar1)',
-        variables: [
-          for (var $ in var1) Variable<int>($)
-        ],
+    return customSelectMapped<User>(
+        query: switch (dialect.known) {
+          KnownSqlDialect.sqlite ||
+          KnownSqlDialect.postgres =>
+            'SELECT "_s:0".id, "_s:0".name, "_s:0".birth_date, "_s:0".profile_picture, "_s:0".preferences FROM users AS "_s:0" WHERE "_s:0".id IN ($expandedvar1)',
+          KnownSqlDialect.mariadb ||
+          _ =>
+            'SELECT `_s:0`.id, `_s:0`.name, `_s:0`.birth_date, `_s:0`.profile_picture, `_s:0`.preferences FROM users AS `_s:0` WHERE `_s:0`.id IN ($expandedvar1)',
+        },
+        variables: [for (var $ in var1) Variable<int>($, SqlType.int)],
         readsFrom: {
-          this.users,
-        }).asyncMap(this.users.mapFromRow);
+          $UsersTable(),
+        },
+        createMapper: (RawResultSet _) {
+          final map_0 = $UsersTable().createMapperFromPositions(dialect, const [
+            ColumnPosition(0),
+            ColumnPosition(1),
+            ColumnPosition(2),
+            ColumnPosition(3),
+            ColumnPosition(4),
+          ]);
+
+          return (RawRow row) => map_0(row)!;
+        });
   }
 
   Future<List<Friendship>> returning(int var1, int var2, bool var3) {
     return customWriteReturning(
-        switch (executor.dialect) {
-          SqlDialect.sqlite =>
+        switch (dialect.known) {
+          KnownSqlDialect.sqlite =>
             'INSERT INTO friendships VALUES (?1, ?2, ?3) RETURNING *',
-          SqlDialect.postgres =>
+          KnownSqlDialect.postgres =>
             'INSERT INTO friendships VALUES (\$1, \$2, \$3) RETURNING *',
-          SqlDialect.mariadb ||
+          KnownSqlDialect.mariadb ||
           _ =>
             'INSERT INTO friendships VALUES (?, ?, ?) RETURNING *',
         },
         variables: [
-          Variable<int>(var1),
-          Variable<int>(var2),
-          Variable<bool>(var3)
+          Variable<int>(var1, SqlType.int),
+          Variable<int>(var2, SqlType.int),
+          Variable<bool>(var3, SqlType.bool)
         ],
         updates: {
-          this.friendships
-        }).then((rows) => Future.wait(rows.map(this.friendships.mapFromRow)));
+          $FriendshipsTable()
+        }).then((rows) {
+      final map_0 =
+          $FriendshipsTable().createMapperFromPositions(dialect, const [
+        ColumnPosition(0),
+        ColumnPosition(1),
+        ColumnPosition(2),
+      ]);
+
+      return rows.map((row) => map_0(row)!).toList();
+    });
   }
 
   @override
-  Iterable<TableInfo<Table, Object?>> get allTables =>
-      allSchemaEntities.whereType<TableInfo<Table, Object?>>();
-  @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [users, friendships];
+  DatabaseSchema get schema => _$schema;
+  static final DatabaseSchema _$schema = DatabaseSchema([
+    $UsersTable(),
+    $FriendshipsTable(),
+  ]);
 }
 
-typedef $$UsersTableCreateCompanionBuilder = UsersCompanion Function({
-  Value<int> id,
-  required String name,
-  required DateTime birthDate,
-  Value<Uint8List?> profilePicture,
-  Value<Preferences?> preferences,
-});
-typedef $$UsersTableUpdateCompanionBuilder = UsersCompanion Function({
-  Value<int> id,
-  Value<String> name,
-  Value<DateTime> birthDate,
-  Value<Uint8List?> profilePicture,
-  Value<Preferences?> preferences,
-});
-
-class $$UsersTableFilterComposer extends Composer<_$Database, $UsersTable> {
-  $$UsersTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get name => $composableBuilder(
-      column: $table.name, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<DateTime> get birthDate => $composableBuilder(
-      column: $table.birthDate, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<Uint8List> get profilePicture => $composableBuilder(
-      column: $table.profilePicture,
-      builder: (column) => ColumnFilters(column));
-
-  ColumnWithTypeConverterFilters<Preferences?, Preferences, String>
-      get preferences => $composableBuilder(
-          column: $table.preferences,
-          builder: (column) => ColumnWithTypeConverterFilters(column));
-}
-
-class $$UsersTableOrderingComposer extends Composer<_$Database, $UsersTable> {
-  $$UsersTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get name => $composableBuilder(
-      column: $table.name, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get birthDate => $composableBuilder(
-      column: $table.birthDate, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<Uint8List> get profilePicture => $composableBuilder(
-      column: $table.profilePicture,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get preferences => $composableBuilder(
-      column: $table.preferences, builder: (column) => ColumnOrderings(column));
-}
-
-class $$UsersTableAnnotationComposer extends Composer<_$Database, $UsersTable> {
-  $$UsersTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<int> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get name =>
-      $composableBuilder(column: $table.name, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get birthDate =>
-      $composableBuilder(column: $table.birthDate, builder: (column) => column);
-
-  GeneratedColumn<Uint8List> get profilePicture => $composableBuilder(
-      column: $table.profilePicture, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<Preferences?, String> get preferences =>
-      $composableBuilder(
-          column: $table.preferences, builder: (column) => column);
-}
-
-class $$UsersTableTableManager extends RootTableManager<
-    _$Database,
-    $UsersTable,
-    User,
-    $$UsersTableFilterComposer,
-    $$UsersTableOrderingComposer,
-    $$UsersTableAnnotationComposer,
-    $$UsersTableCreateCompanionBuilder,
-    $$UsersTableUpdateCompanionBuilder,
-    (User, BaseReferences<_$Database, $UsersTable, User>),
-    User,
-    PrefetchHooks Function()> {
-  $$UsersTableTableManager(_$Database db, $UsersTable table)
-      : super(TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$UsersTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$UsersTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$UsersTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<String> name = const Value.absent(),
-            Value<DateTime> birthDate = const Value.absent(),
-            Value<Uint8List?> profilePicture = const Value.absent(),
-            Value<Preferences?> preferences = const Value.absent(),
-          }) =>
-              UsersCompanion(
-            id: id,
-            name: name,
-            birthDate: birthDate,
-            profilePicture: profilePicture,
-            preferences: preferences,
-          ),
-          createCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            required String name,
-            required DateTime birthDate,
-            Value<Uint8List?> profilePicture = const Value.absent(),
-            Value<Preferences?> preferences = const Value.absent(),
-          }) =>
-              UsersCompanion.insert(
-            id: id,
-            name: name,
-            birthDate: birthDate,
-            profilePicture: profilePicture,
-            preferences: preferences,
-          ),
-          withReferenceMapper: (p0) => p0
-              .map((e) => (
-                    e.readTable<$UsersTable, User>(table),
-                    BaseReferences<_$Database, $UsersTable, User>(db, table, e)
-                  ))
-              .toList(),
-          prefetchHooksCallback: null,
-        ));
-}
-
-typedef $$UsersTableProcessedTableManager = ProcessedTableManager<
-    _$Database,
-    $UsersTable,
-    User,
-    $$UsersTableFilterComposer,
-    $$UsersTableOrderingComposer,
-    $$UsersTableAnnotationComposer,
-    $$UsersTableCreateCompanionBuilder,
-    $$UsersTableUpdateCompanionBuilder,
-    (User, BaseReferences<_$Database, $UsersTable, User>),
-    User,
-    PrefetchHooks Function()>;
-typedef $$FriendshipsTableCreateCompanionBuilder = FriendshipsCompanion
-    Function({
-  required int firstUser,
-  required int secondUser,
-  Value<bool> reallyGoodFriends,
-  Value<int> rowid,
-});
-typedef $$FriendshipsTableUpdateCompanionBuilder = FriendshipsCompanion
-    Function({
-  Value<int> firstUser,
-  Value<int> secondUser,
-  Value<bool> reallyGoodFriends,
-  Value<int> rowid,
-});
-
-class $$FriendshipsTableFilterComposer
-    extends Composer<_$Database, $FriendshipsTable> {
-  $$FriendshipsTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<int> get firstUser => $composableBuilder(
-      column: $table.firstUser, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<int> get secondUser => $composableBuilder(
-      column: $table.secondUser, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<bool> get reallyGoodFriends => $composableBuilder(
-      column: $table.reallyGoodFriends,
-      builder: (column) => ColumnFilters(column));
-}
-
-class $$FriendshipsTableOrderingComposer
-    extends Composer<_$Database, $FriendshipsTable> {
-  $$FriendshipsTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<int> get firstUser => $composableBuilder(
-      column: $table.firstUser, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<int> get secondUser => $composableBuilder(
-      column: $table.secondUser, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<bool> get reallyGoodFriends => $composableBuilder(
-      column: $table.reallyGoodFriends,
-      builder: (column) => ColumnOrderings(column));
-}
-
-class $$FriendshipsTableAnnotationComposer
-    extends Composer<_$Database, $FriendshipsTable> {
-  $$FriendshipsTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<int> get firstUser =>
-      $composableBuilder(column: $table.firstUser, builder: (column) => column);
-
-  GeneratedColumn<int> get secondUser => $composableBuilder(
-      column: $table.secondUser, builder: (column) => column);
-
-  GeneratedColumn<bool> get reallyGoodFriends => $composableBuilder(
-      column: $table.reallyGoodFriends, builder: (column) => column);
-}
-
-class $$FriendshipsTableTableManager extends RootTableManager<
-    _$Database,
-    $FriendshipsTable,
-    Friendship,
-    $$FriendshipsTableFilterComposer,
-    $$FriendshipsTableOrderingComposer,
-    $$FriendshipsTableAnnotationComposer,
-    $$FriendshipsTableCreateCompanionBuilder,
-    $$FriendshipsTableUpdateCompanionBuilder,
-    (Friendship, BaseReferences<_$Database, $FriendshipsTable, Friendship>),
-    Friendship,
-    PrefetchHooks Function()> {
-  $$FriendshipsTableTableManager(_$Database db, $FriendshipsTable table)
-      : super(TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$FriendshipsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$FriendshipsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$FriendshipsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> firstUser = const Value.absent(),
-            Value<int> secondUser = const Value.absent(),
-            Value<bool> reallyGoodFriends = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
-          }) =>
-              FriendshipsCompanion(
-            firstUser: firstUser,
-            secondUser: secondUser,
-            reallyGoodFriends: reallyGoodFriends,
-            rowid: rowid,
-          ),
-          createCompanionCallback: ({
-            required int firstUser,
-            required int secondUser,
-            Value<bool> reallyGoodFriends = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
-          }) =>
-              FriendshipsCompanion.insert(
-            firstUser: firstUser,
-            secondUser: secondUser,
-            reallyGoodFriends: reallyGoodFriends,
-            rowid: rowid,
-          ),
-          withReferenceMapper: (p0) => p0
-              .map((e) => (
-                    e.readTable<$FriendshipsTable, Friendship>(table),
-                    BaseReferences<_$Database, $FriendshipsTable, Friendship>(
-                        db, table, e)
-                  ))
-              .toList(),
-          prefetchHooksCallback: null,
-        ));
-}
-
-typedef $$FriendshipsTableProcessedTableManager = ProcessedTableManager<
-    _$Database,
-    $FriendshipsTable,
-    Friendship,
-    $$FriendshipsTableFilterComposer,
-    $$FriendshipsTableOrderingComposer,
-    $$FriendshipsTableAnnotationComposer,
-    $$FriendshipsTableCreateCompanionBuilder,
-    $$FriendshipsTableUpdateCompanionBuilder,
-    (Friendship, BaseReferences<_$Database, $FriendshipsTable, Friendship>),
-    Friendship,
-    PrefetchHooks Function()>;
-
-class $DatabaseManager {
-  final _$Database _db;
-  $DatabaseManager(this._db);
-  $$UsersTableTableManager get users =>
-      $$UsersTableTableManager(_db, _db.users);
-  $$FriendshipsTableTableManager get friendships =>
-      $$FriendshipsTableTableManager(_db, _db.friendships);
-}
-
-class FriendshipsOfResult {
+final class FriendshipsOfResult {
   final bool reallyGoodFriends;
   final User user;
   FriendshipsOfResult({

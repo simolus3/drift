@@ -2,7 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:test/test.dart';
 
 import '../generated/custom_tables.dart';
-import '../test_utils/test_utils.dart';
+import '../test_utils.dart';
 
 void main() {
   late CustomTablesDb db;
@@ -17,10 +17,10 @@ void main() {
     var results = await db.nested('a').get();
     expect(results, isEmpty);
 
-    final defaults = await db.withDefaults.insertReturning(
+    final defaults = await db.withDefaultsQueries.insertReturning(
       WithDefaultsCompanion.insert(a: const Value('a'), b: const Value(1)),
     );
-    final constraints = await db.withConstraints.insertReturning(
+    final constraints = await db.withConstraintsQueries.insertReturning(
       WithConstraintsCompanion.insert(a: const Value('one'), b: 1),
     );
 

@@ -1,4 +1,4 @@
-import 'package:drift3_preview/drift.dart';
+import 'package:drift/drift.dart';
 import 'package:shared/tables.dart';
 
 import 'database.drift.dart';

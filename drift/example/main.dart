@@ -2,14 +2,14 @@
 // A full cross-platform example is available here: https://github.com/simolus3/drift/tree/develop/examples/app
 
 import 'package:drift/drift.dart';
-import 'package:drift/native.dart';
+import 'package:drift_sqlite/drift_sqlite.dart';
 
 part 'main.g.dart';
 
 @DataClassName('TodoCategory')
 class TodoCategories extends Table {
-  IntColumn get id => integer().autoIncrement()();
-  TextColumn get name => text()();
+  IntColumn get id => integer().autoIncrement();
+  TextColumn get name => text();
 }
 
 @TableIndex(name: 'item_title', columns: {#title})
@@ -20,7 +20,7 @@ class TodoItems extends Table {
   IntColumn get categoryId => integer().references(TodoCategories, #id)();
 
   TextColumn get generatedText => text().nullable().generatedAs(
-    title + const Constant(' (') + content + const Constant(')'),
+    title + const Literal(' (') + content + const Literal(')'),
   )();
 }
 
@@ -44,9 +44,9 @@ abstract class TodoItemWithCategoryNameView extends View {
 
   Expression<String> get title =>
       todoItems.title +
-      const Constant('(') +
+      const Literal('(') +
       todoCategories.name +
-      const Constant(')');
+      const Literal(')');
 
   @override
   Query as() => select([todoItems.id, title]).from(todoItems).join([

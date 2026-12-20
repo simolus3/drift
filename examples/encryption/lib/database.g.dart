@@ -3,95 +3,78 @@
 part of 'database.dart';
 
 // ignore_for_file: type=lint
-class $NotesTable extends Notes with TableInfo<$NotesTable, Note> {
+class $NotesTable extends Notes
+    with ResultSet<Note, $NotesTable>
+    implements GeneratedTable<Note, $NotesTable> {
   @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $NotesTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  final String? alias;
+  $NotesTable([this.alias]);
   @override
-  late final GeneratedColumn<int> id = GeneratedColumn<int>(
-    'id',
-    aliasedName,
-    false,
-    hasAutoIncrement: true,
-    type: DriftSqlType.int,
+  late final TableColumn<int> id = TableColumn<int>(
+    name: 'id',
+    sqlType: SqlType.int,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'PRIMARY KEY AUTOINCREMENT',
-    ),
-  );
-  static const VerificationMeta _contentMeta = const VerificationMeta(
-    'content',
-  );
+    constraints: () => [
+      const ColumnPrimaryKeyConstraint(isAutoIncrementing: true),
+      const ColumnNotNullConstraint(),
+    ],
+  )..owningResultSet = this;
   @override
-  late final GeneratedColumn<String> content = GeneratedColumn<String>(
-    'content',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
+  late final TableColumn<String> content = TableColumn<String>(
+    name: 'content',
+    sqlType: SqlType.text,
     requiredDuringInsert: true,
-  );
+    constraints: () => [const ColumnNotNullConstraint()],
+  )..owningResultSet = this;
   @override
-  List<GeneratedColumn> get $columns => [id, content];
+  List<TableColumn> get columns => [id, content];
   @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
+  String get entityName => $name;
   static const String $name = 'notes';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<Note> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    }
-    if (data.containsKey('content')) {
-      context.handle(
-        _contentMeta,
-        content.isAcceptableOrUnknown(data['content']!, _contentMeta),
+  $NotesTable asSelfType() => this;
+
+  @override
+  Set<TableColumn> get resolvedPrimaryKey => {id};
+  @override
+  Note? Function(RawRow) createMapperFromPositions(
+    DriftDialect dialect,
+    List<ColumnPosition> positions,
+  ) {
+    final pos$id = positions[0].index;
+    final type$0 = dialect.intType;
+    final pos$content = positions[1].index;
+    final type$1 = dialect.textType;
+    return (RawRow row) {
+      // Not part of row if non-nullable column "id" is missing
+      if (row[pos$id] == null) {
+        return null;
+      }
+      return Note(
+        id: type$0.dartValue(row[pos$id]!),
+        content: type$1.dartValue(row[pos$content]!),
       );
-    } else if (isInserting) {
-      context.missing(_contentMeta);
-    }
-    return context;
+    };
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  Note map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return Note(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}id'],
-      )!,
-      content: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}content'],
-      )!,
-    );
+  $NotesTable withAlias(String alias) {
+    return $NotesTable(alias);
   }
 
   @override
-  $NotesTable createAlias(String alias) {
-    return $NotesTable(attachedDatabase, alias);
-  }
+  List<TableConstraint> get tableConstraints => [];
 }
 
-class Note extends DataClass implements Insertable<Note> {
+class Note extends LegacyDataClass implements Insertable<Note> {
   final int id;
   final String content;
   const Note({required this.id, required this.content});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    map['id'] = Variable<int>(id);
-    map['content'] = Variable<String>(content);
+    map['id'] = Variable<int>(id, SqlType.int);
+    map['content'] = Variable<String>(content, SqlType.text);
     return map;
   }
 
@@ -173,10 +156,10 @@ class NotesCompanion extends UpdateCompanion<Note> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     if (id.present) {
-      map['id'] = Variable<int>(id.value);
+      map['id'] = Variable<int>(id.value, SqlType.int);
     }
     if (content.present) {
-      map['content'] = Variable<String>(content.value);
+      map['content'] = Variable<String>(content.value, SqlType.text);
     }
     return map;
   }
@@ -191,140 +174,20 @@ class NotesCompanion extends UpdateCompanion<Note> {
   }
 }
 
-abstract class _$MyEncryptedDatabase extends GeneratedDatabase {
-  _$MyEncryptedDatabase(QueryExecutor e) : super(e);
-  $MyEncryptedDatabaseManager get managers => $MyEncryptedDatabaseManager(this);
-  late final $NotesTable notes = $NotesTable(this);
+abstract base class _$MyEncryptedDatabase extends GeneratedDatabase {
+  _$MyEncryptedDatabase(super.implementation);
+  $NotesTable get notes => $NotesTable();
+  TableOrViewStatements<Note, $NotesTable> get notesQueries =>
+      this.notes.statements(this);
   @override
-  Iterable<TableInfo<Table, Object?>> get allTables =>
-      allSchemaEntities.whereType<TableInfo<Table, Object?>>();
+  Map<KnownSqlDialect, Object> get dialectOptions => {
+    KnownSqlDialect.sqlite: const SqliteOptions(
+      strictTablesByDefault: true,
+      storeDateTimesAsText: true,
+      useBinaryJsonRepresentation: true,
+    ),
+  };
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [notes];
-}
-
-typedef $$NotesTableCreateCompanionBuilder =
-    NotesCompanion Function({Value<int> id, required String content});
-typedef $$NotesTableUpdateCompanionBuilder =
-    NotesCompanion Function({Value<int> id, Value<String> content});
-
-class $$NotesTableFilterComposer
-    extends Composer<_$MyEncryptedDatabase, $NotesTable> {
-  $$NotesTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get content => $composableBuilder(
-    column: $table.content,
-    builder: (column) => ColumnFilters(column),
-  );
-}
-
-class $$NotesTableOrderingComposer
-    extends Composer<_$MyEncryptedDatabase, $NotesTable> {
-  $$NotesTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get content => $composableBuilder(
-    column: $table.content,
-    builder: (column) => ColumnOrderings(column),
-  );
-}
-
-class $$NotesTableAnnotationComposer
-    extends Composer<_$MyEncryptedDatabase, $NotesTable> {
-  $$NotesTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<int> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get content =>
-      $composableBuilder(column: $table.content, builder: (column) => column);
-}
-
-class $$NotesTableTableManager
-    extends
-        RootTableManager<
-          _$MyEncryptedDatabase,
-          $NotesTable,
-          Note,
-          $$NotesTableFilterComposer,
-          $$NotesTableOrderingComposer,
-          $$NotesTableAnnotationComposer,
-          $$NotesTableCreateCompanionBuilder,
-          $$NotesTableUpdateCompanionBuilder,
-          (Note, BaseReferences<_$MyEncryptedDatabase, $NotesTable, Note>),
-          Note,
-          PrefetchHooks Function()
-        > {
-  $$NotesTableTableManager(_$MyEncryptedDatabase db, $NotesTable table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$NotesTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$NotesTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$NotesTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                Value<String> content = const Value.absent(),
-              }) => NotesCompanion(id: id, content: content),
-          createCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                required String content,
-              }) => NotesCompanion.insert(id: id, content: content),
-          withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $$NotesTableProcessedTableManager =
-    ProcessedTableManager<
-      _$MyEncryptedDatabase,
-      $NotesTable,
-      Note,
-      $$NotesTableFilterComposer,
-      $$NotesTableOrderingComposer,
-      $$NotesTableAnnotationComposer,
-      $$NotesTableCreateCompanionBuilder,
-      $$NotesTableUpdateCompanionBuilder,
-      (Note, BaseReferences<_$MyEncryptedDatabase, $NotesTable, Note>),
-      Note,
-      PrefetchHooks Function()
-    >;
-
-class $MyEncryptedDatabaseManager {
-  final _$MyEncryptedDatabase _db;
-  $MyEncryptedDatabaseManager(this._db);
-  $$NotesTableTableManager get notes =>
-      $$NotesTableTableManager(_db, _db.notes);
+  DatabaseSchema get schema => _$schema;
+  static final DatabaseSchema _$schema = DatabaseSchema([$NotesTable()]);
 }

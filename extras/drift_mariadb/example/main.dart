@@ -1,4 +1,4 @@
-import 'package:drift3_preview/drift.dart';
+import 'package:drift/drift.dart';
 import 'package:drift_mariadb/drift_mariadb.dart';
 import 'package:mysql_client_plus/mysql_client_plus.dart' hide ResultSet;
 

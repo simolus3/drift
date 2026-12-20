@@ -2,15 +2,16 @@ import 'package:drift/drift.dart';
 import 'package:test/test.dart';
 
 import '../generated/todos.dart';
-import '../test_utils/test_utils.dart';
+import '../test_utils.dart';
+import '../test_utils/mocks.dart';
 
 void main() {
   late TodoDb db;
-  late MockExecutor executor;
+  late MockSession executor;
 
   setUp(() {
-    executor = MockExecutor();
-    db = TodoDb(executor);
+    executor = MockSession();
+    db = TodoDb(createConnection(executor));
   });
 
   test('aliased tables implement equals correctly', () {
@@ -37,7 +38,7 @@ void main() {
   test('can convert a companion to a row class', () async {
     const companion = SharedTodosCompanion(todo: Value(3), user: Value(4));
 
-    final user = await db.sharedTodos.mapFromCompanion(companion, db);
+    final user = db.sharedTodos.mapFromCompanion(companion, db.dialect);
     expect(user, const SharedTodo(todo: 3, user: 4));
   });
 
@@ -48,8 +49,20 @@ void main() {
       'content': 'do this',
       'target_date': null,
       'category': null,
+      'status': null,
     };
-    final todo = await db.todosTable.mapFromRowOrNull(QueryRow(rowData, db));
+
+    final structure = ResultSetStructure()..addResultSet(db.todosTable);
+    final resultSet = DriftResultSet(
+      structure,
+      RawResultSet.fromRows(
+        columnNames: rowData.keys.toList(),
+        rows: [rowData.values.toList()],
+      ),
+      db.dialect,
+    );
+
+    final todo = resultSet.single.readTable(db.todosTable);
     expect(
       todo,
       const TodoEntry(

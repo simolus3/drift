@@ -64,18 +64,8 @@ targets:
                 - fts5
                 - geopoly
 
-  web_worker:
-    auto_apply_builders: false
-    builders:
-      build_web_compilers:entrypoint:
-        enabled: true
-        generate_for:
-          - "web/drift_worker.dart"
-        options:
-          compiler: dart2js
-
   $default:
-    dependencies: [:drift_regular, :drift_custom, :web_worker]
+    dependencies: [:drift_regular, :drift_custom]
     builders:
       build_test:test_bootstrap:
         enabled: false

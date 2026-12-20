@@ -71,9 +71,7 @@ class StepsGenerationUtil {
     ];
     byVersion.sortBy<num>((s) => s.version);
 
-    if (!cli.project.options.drift3Preview) {
-      writer.leaf().write("import 'package:drift/drift.dart';");
-    }
+    writer.leaf().write("import 'package:drift/drift.dart';");
 
     SchemaVersionWriter(byVersion, writer.child()).write();
 

@@ -1,30 +1,26 @@
 import 'package:drift/drift.dart';
 
-class CustomTextType implements CustomSqlType<String> {
+final class CustomTextType extends PhysicalSqlType<String> {
   const CustomTextType();
 
   @override
-  String mapToSqlLiteral(String dartValue) {
-    final escapedChars = dartValue.replaceAll('\'', '\'\'');
+  String dartValue(Object databaseValue) {
+    return databaseValue.toString();
+  }
+
+  @override
+  String sqlLiteral(String value) {
+    final escapedChars = value.replaceAll('\'', '\'\'');
     return "'$escapedChars'";
   }
 
   @override
-  Object mapToSqlParameter(String dartValue) {
-    return dartValue;
+  Object? sqlParameter(String? value) {
+    return value;
   }
 
   @override
-  String read(Object fromSql) {
-    return fromSql.toString();
-  }
-
-  @override
-  String sqlTypeName(GenerationContext context) {
-    // Still has text column affinity, but can be used to verify that the type
-    // really is used.
-    return 'MY_TEXT';
-  }
+  String get typeName => 'MY_TEXT';
 }
 
 enum SyncType { locallyCreated, locallyUpdated, synchronized }

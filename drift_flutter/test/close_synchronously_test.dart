@@ -1,7 +1,8 @@
 import 'package:drift/drift.dart';
-import 'package:drift/native.dart';
+import 'package:drift_sqlite/drift_sqlite.dart';
 import 'package:material_ui/material_ui.dart' hide Table;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sqlite3/sqlite3.dart';
 
 void main() {
   // Regression test for https://github.com/simolus3/drift/issues/3323
@@ -9,8 +10,9 @@ void main() {
   late _EmptyDatabase db;
   setUp(() {
     db = _EmptyDatabase(
-      DatabaseConnection(
-        NativeDatabase.memory(),
+      DriftConnection(
+        dialect: SqliteDialect.new,
+        openConnection: (_) async => SqliteConnection(sqlite3.openInMemory()),
         closeStreamsSynchronously: true,
       ),
     );
@@ -46,7 +48,7 @@ class _MyAppState extends State<_MyApp> {
             final items = snapshot.data ?? const [];
             return ListView(
               children: items
-                  .map((item) => ListTile(title: Text(item.data.toString())))
+                  .map((item) => ListTile(title: Text(item.row[0].toString())))
                   .toList(),
             );
           },
@@ -56,11 +58,11 @@ class _MyAppState extends State<_MyApp> {
   }
 }
 
-class _EmptyDatabase extends GeneratedDatabase {
+final class _EmptyDatabase extends GeneratedDatabase {
   _EmptyDatabase(super.executor);
 
   @override
-  Iterable<TableInfo<Table, dynamic>> get allTables => const [];
+  DatabaseSchema get schema => const DatabaseSchema([]);
 
   @override
   int get schemaVersion => 1;

@@ -9,6 +9,13 @@ import 'protocol.dart';
 
 /// A [DatabaseController] opening [DriftWorkerDatabase]s.
 final class DriftDatabaseController extends DatabaseController {
+  /// A function invoked for every opened database, used to configure it on the
+  /// worker.
+  final void Function(CommonDatabase)? setup;
+
+  /// @nodoc
+  DriftDatabaseController({this.setup});
+
   @override
   Future<JSAny?> handleCustomRequest(
     ClientConnection connection,
@@ -24,7 +31,10 @@ final class DriftDatabaseController extends DatabaseController {
     String vfs,
     JSAny? additionalData,
   ) async {
-    return DriftWorkerDatabase(sqlite3.open(path, vfs: vfs));
+    final opened = sqlite3.open(path, vfs: vfs);
+    setup?.call(opened);
+
+    return DriftWorkerDatabase(opened);
   }
 }
 

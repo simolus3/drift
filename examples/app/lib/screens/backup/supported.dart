@@ -1,7 +1,7 @@
 import 'dart:io';
 
-import 'package:app/database/connection/native.dart';
-import 'package:app/database/database.dart';
+import 'package:app_drift3/database/connection/native.dart';
+import 'package:app_drift3/database/database.dart';
 import 'package:drift/drift.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -84,7 +84,8 @@ Future<void> createDatabaseBackup(DatabaseConnectionUser database) async {
 
   try {
     final file = p.join(directory.path, 'drift_example_backup.db');
-    await database.customStatement('VACUUM INTO ?', [file]);
+    await database
+        .customStatement('VACUUM INTO ?', [Variable.withString(file)]);
 
     await FilePicker.saveFile(
       fileName: 'drift_example_backup.db',

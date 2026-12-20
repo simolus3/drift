@@ -4,90 +4,69 @@ part of 'main.dart';
 
 // ignore_for_file: type=lint
 class $ExampleTableTable extends ExampleTable
-    with TableInfo<$ExampleTableTable, ExampleTableData> {
+    with ResultSet<ExampleTableData, $ExampleTableTable>
+    implements GeneratedTable<ExampleTableData, $ExampleTableTable> {
   @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $ExampleTableTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  final String? alias;
+  $ExampleTableTable([this.alias]);
   @override
-  late final GeneratedColumn<int> id = GeneratedColumn<int>(
-    'id',
-    aliasedName,
-    false,
-    hasAutoIncrement: true,
-    type: DriftSqlType.int,
+  late final TableColumn<int> id = TableColumn<int>(
+    name: 'id',
+    sqlType: SqlType.int,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'PRIMARY KEY AUTOINCREMENT',
-    ),
-  );
-  static const VerificationMeta _descriptionMeta = const VerificationMeta(
-    'description',
-  );
+    constraints: () => [
+      const ColumnPrimaryKeyConstraint(isAutoIncrementing: true),
+      const ColumnNotNullConstraint(),
+    ],
+  )..owningResultSet = this;
   @override
-  late final GeneratedColumn<String> description = GeneratedColumn<String>(
-    'description',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
+  late final TableColumn<String> description = TableColumn<String>(
+    name: 'description',
+    sqlType: SqlType.text,
     requiredDuringInsert: true,
-  );
+    constraints: () => [const ColumnNotNullConstraint()],
+  )..owningResultSet = this;
   @override
-  List<GeneratedColumn> get $columns => [id, description];
+  List<TableColumn> get columns => [id, description];
   @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
+  String get entityName => $name;
   static const String $name = 'example_table';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<ExampleTableData> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    }
-    if (data.containsKey('description')) {
-      context.handle(
-        _descriptionMeta,
-        description.isAcceptableOrUnknown(
-          data['description']!,
-          _descriptionMeta,
-        ),
+  $ExampleTableTable asSelfType() => this;
+
+  @override
+  Set<TableColumn> get resolvedPrimaryKey => {id};
+  @override
+  ExampleTableData? Function(RawRow) createMapperFromPositions(
+    DriftDialect dialect,
+    List<ColumnPosition> positions,
+  ) {
+    final pos$id = positions[0].index;
+    final type$0 = dialect.intType;
+    final pos$description = positions[1].index;
+    final type$1 = dialect.textType;
+    return (RawRow row) {
+      // Not part of row if non-nullable column "id" is missing
+      if (row[pos$id] == null) {
+        return null;
+      }
+      return ExampleTableData(
+        id: type$0.dartValue(row[pos$id]!),
+        description: type$1.dartValue(row[pos$description]!),
       );
-    } else if (isInserting) {
-      context.missing(_descriptionMeta);
-    }
-    return context;
+    };
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  ExampleTableData map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return ExampleTableData(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}id'],
-      )!,
-      description: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}description'],
-      )!,
-    );
+  $ExampleTableTable withAlias(String alias) {
+    return $ExampleTableTable(alias);
   }
 
   @override
-  $ExampleTableTable createAlias(String alias) {
-    return $ExampleTableTable(attachedDatabase, alias);
-  }
+  List<TableConstraint> get tableConstraints => [];
 }
 
-class ExampleTableData extends DataClass
+class ExampleTableData extends LegacyDataClass
     implements Insertable<ExampleTableData> {
   final int id;
   final String description;
@@ -95,8 +74,8 @@ class ExampleTableData extends DataClass
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    map['id'] = Variable<int>(id);
-    map['description'] = Variable<String>(description);
+    map['id'] = Variable<int>(id, SqlType.int);
+    map['description'] = Variable<String>(description, SqlType.text);
     return map;
   }
 
@@ -190,10 +169,10 @@ class ExampleTableCompanion extends UpdateCompanion<ExampleTableData> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     if (id.present) {
-      map['id'] = Variable<int>(id.value);
+      map['id'] = Variable<int>(id.value, SqlType.int);
     }
     if (description.present) {
-      map['description'] = Variable<String>(description.value);
+      map['description'] = Variable<String>(description.value, SqlType.text);
     }
     return map;
   }
@@ -208,169 +187,20 @@ class ExampleTableCompanion extends UpdateCompanion<ExampleTableData> {
   }
 }
 
-abstract class _$ExampleDatabase extends GeneratedDatabase {
-  _$ExampleDatabase(QueryExecutor e) : super(e);
-  $ExampleDatabaseManager get managers => $ExampleDatabaseManager(this);
-  late final $ExampleTableTable exampleTable = $ExampleTableTable(this);
+abstract base class _$ExampleDatabase extends GeneratedDatabase {
+  _$ExampleDatabase(super.implementation);
+  $ExampleTableTable get exampleTable => $ExampleTableTable();
+  TableOrViewStatements<ExampleTableData, $ExampleTableTable>
+  get exampleTableQueries => this.exampleTable.statements(this);
   @override
-  Iterable<TableInfo<Table, Object?>> get allTables =>
-      allSchemaEntities.whereType<TableInfo<Table, Object?>>();
+  Map<KnownSqlDialect, Object> get dialectOptions => {
+    KnownSqlDialect.sqlite: const SqliteOptions(
+      strictTablesByDefault: true,
+      storeDateTimesAsText: true,
+      useBinaryJsonRepresentation: true,
+    ),
+  };
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [exampleTable];
-}
-
-typedef $$ExampleTableTableCreateCompanionBuilder =
-    ExampleTableCompanion Function({
-      Value<int> id,
-      required String description,
-    });
-typedef $$ExampleTableTableUpdateCompanionBuilder =
-    ExampleTableCompanion Function({Value<int> id, Value<String> description});
-
-class $$ExampleTableTableFilterComposer
-    extends Composer<_$ExampleDatabase, $ExampleTableTable> {
-  $$ExampleTableTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get description => $composableBuilder(
-    column: $table.description,
-    builder: (column) => ColumnFilters(column),
-  );
-}
-
-class $$ExampleTableTableOrderingComposer
-    extends Composer<_$ExampleDatabase, $ExampleTableTable> {
-  $$ExampleTableTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get description => $composableBuilder(
-    column: $table.description,
-    builder: (column) => ColumnOrderings(column),
-  );
-}
-
-class $$ExampleTableTableAnnotationComposer
-    extends Composer<_$ExampleDatabase, $ExampleTableTable> {
-  $$ExampleTableTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<int> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get description => $composableBuilder(
-    column: $table.description,
-    builder: (column) => column,
-  );
-}
-
-class $$ExampleTableTableTableManager
-    extends
-        RootTableManager<
-          _$ExampleDatabase,
-          $ExampleTableTable,
-          ExampleTableData,
-          $$ExampleTableTableFilterComposer,
-          $$ExampleTableTableOrderingComposer,
-          $$ExampleTableTableAnnotationComposer,
-          $$ExampleTableTableCreateCompanionBuilder,
-          $$ExampleTableTableUpdateCompanionBuilder,
-          (
-            ExampleTableData,
-            BaseReferences<
-              _$ExampleDatabase,
-              $ExampleTableTable,
-              ExampleTableData
-            >,
-          ),
-          ExampleTableData,
-          PrefetchHooks Function()
-        > {
-  $$ExampleTableTableTableManager(
-    _$ExampleDatabase db,
-    $ExampleTableTable table,
-  ) : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$ExampleTableTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$ExampleTableTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$ExampleTableTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                Value<String> description = const Value.absent(),
-              }) => ExampleTableCompanion(id: id, description: description),
-          createCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                required String description,
-              }) => ExampleTableCompanion.insert(
-                id: id,
-                description: description,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$ExampleTableTable, ExampleTableData>(table),
-                  BaseReferences<
-                    _$ExampleDatabase,
-                    $ExampleTableTable,
-                    ExampleTableData
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $$ExampleTableTableProcessedTableManager =
-    ProcessedTableManager<
-      _$ExampleDatabase,
-      $ExampleTableTable,
-      ExampleTableData,
-      $$ExampleTableTableFilterComposer,
-      $$ExampleTableTableOrderingComposer,
-      $$ExampleTableTableAnnotationComposer,
-      $$ExampleTableTableCreateCompanionBuilder,
-      $$ExampleTableTableUpdateCompanionBuilder,
-      (
-        ExampleTableData,
-        BaseReferences<_$ExampleDatabase, $ExampleTableTable, ExampleTableData>,
-      ),
-      ExampleTableData,
-      PrefetchHooks Function()
-    >;
-
-class $ExampleDatabaseManager {
-  final _$ExampleDatabase _db;
-  $ExampleDatabaseManager(this._db);
-  $$ExampleTableTableTableManager get exampleTable =>
-      $$ExampleTableTableTableManager(_db, _db.exampleTable);
+  DatabaseSchema get schema => _$schema;
+  static final DatabaseSchema _$schema = DatabaseSchema([$ExampleTableTable()]);
 }

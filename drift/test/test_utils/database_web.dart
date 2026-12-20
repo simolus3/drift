@@ -1,7 +1,7 @@
 import 'dart:js_interop';
 
 import 'package:drift/drift.dart';
-import 'package:drift/wasm.dart';
+import 'package:drift_sqlite/drift_sqlite.dart';
 import 'package:sqlite3/wasm.dart';
 import 'package:test/scaffolding.dart';
 
@@ -33,11 +33,18 @@ Future<WasmSqlite3> get sqlite3 {
   });
 }
 
-DatabaseConnection testInMemoryDatabase() {
-  return DatabaseConnection(
-    LazyDatabase(() async {
-      final sqlite = await sqlite3;
-      return WasmDatabase.inMemory(sqlite);
-    }),
+DriftConnection testInMemoryDatabase([DriftDialectFactory? dialect]) {
+  final resolvedDialect = dialect ?? SqliteDialect.new;
+
+  return DriftConnection(
+    dialect: resolvedDialect,
+    openConnection: openInMemoryDatabase,
   );
+}
+
+Future<DriftSession> openInMemoryDatabase(DriftDialect dialect) async {
+  final sqlite = await sqlite3;
+  sqlite.registerVirtualFileSystem(InMemoryFileSystem(), makeDefault: true);
+
+  return SqliteConnection(sqlite.openInMemory());
 }

@@ -1,106 +1,141 @@
-/// Flutter implementation for the drift database packages.
+/// An `sqflite`-based implementation for the drift database packages.
 ///
-/// The [SqfliteQueryExecutor] class can be used as a drift database
+/// The [SqfliteSession] class can be used as a drift database
 /// implementation based on the `sqflite` package.
 library;
 
 import 'dart:async';
-import 'dart:io';
 
-import 'package:drift/backends.dart';
 import 'package:drift/drift.dart';
-import 'package:path/path.dart';
-import 'package:sqflite/sqflite.dart' as s;
+import 'package:sqflite_common/sqflite.dart' as s;
 
-/// Signature of a function that runs when a database doesn't exist on file.
-/// This can be useful to, for instance, load the database from an asset if it
-/// doesn't exist.
-typedef DatabaseCreator = FutureOr<void> Function(File file);
+/// A [DriftSession] backed by an opened [s.Database].
+///
+/// This will close the database when closed.
+///
+/// ## Example
+///
+/// To build a [DriftConnection] (the class expected by a drift database
+/// constructor) with this, first open the database using `sqflite` and then
+/// construct a [SqfliteSession]:
+///
+/// ```dart
+/// import 'package:drift/drift.dart';
+/// import 'package:drift_sqflite/drift_sqflite.dart';
+/// import 'package:drift_sqlite/drift_sqlite.dart';
+/// import 'package:path/path.dart';
+/// import 'package:sqflite/sqflite.dart';
+///
+/// DriftConnection executorWithSqflite() {
+///   return DriftConnection(
+///     dialect: SqliteDialect.new,
+///     openConnection: (_) async {
+///       final path = join(await getDatabasesPath(), 'app.db');
+///       final db = await openDatabase(path);
+///
+///       return SqfliteSession(db);
+///     },
+///   );
+/// }
+/// ```
+final class SqfliteSession implements DriftSession {
+  final s.Database _db;
+  final Completer<void> _closed = Completer();
 
-class _SqfliteDelegate extends DatabaseDelegate {
-  late s.Database db;
-  bool _isOpen = false;
-
-  final bool inDbFolder;
-  final String path;
-
-  bool singleInstance;
-  final DatabaseCreator? creator;
-
-  _SqfliteDelegate(
-    this.inDbFolder,
-    this.path, {
-    this.singleInstance = true,
-    this.creator,
-  });
+  SqfliteSession(this._db);
 
   @override
-  late final DbVersionDelegate versionDelegate = _SqfliteVersionDelegate(db);
+  DriftTransactionSession? get transaction => null;
 
   @override
-  TransactionDelegate get transactionDelegate => const NoTransactionDelegate();
+  DriftTransactionParent? get transactionParent => null;
 
   @override
-  bool get isOpen => _isOpen;
+  Object? get tag => null;
 
   @override
-  Future<void> open(QueryExecutorUser user) async {
-    String resolvedPath;
-    if (inDbFolder) {
-      resolvedPath = join(await s.getDatabasesPath(), path);
-    } else {
-      resolvedPath = path;
-    }
+  DriftSessionWithInternalLocks? get locks => null;
 
-    final file = File(resolvedPath);
-    if (creator != null && !await file.exists()) {
-      await creator!(file);
-    }
+  @override
+  PersistentSchemaVersion? get persistentSchemaVersion =>
+      _SqfliteVersionDelegate(_db);
 
-    // default value when no migration happened
-    db = await s.openDatabase(resolvedPath, singleInstance: singleInstance);
-    _isOpen = true;
-  }
+  @override
+  bool get isClosed => _closed.isCompleted;
 
   @override
   Future<void> close() {
-    return db.close();
+    if (!_closed.isCompleted) _closed.complete(_db.close());
+    return closed;
   }
 
   @override
-  Future<void> runBatched(BatchedStatements statements) async {
-    final batch = db.batch();
+  Future<void> get closed => _closed.future;
 
-    for (final arg in statements.arguments) {
-      batch.execute(statements.statements[arg.statementIndex], arg.arguments);
+  @override
+  Future<QueryResult> execute(
+    StatementInfo statement, {
+    AbortToken? abort,
+  }) async {
+    if (statement.needsResultSet) {
+      final rows = await _db.rawQuery(statement.sql, statement.variables);
+      return QueryResult(resultSet: _mapResults(rows));
     }
 
-    await batch.apply(noResult: true);
+    int? lastInsertRowId;
+    int? affectedRows;
+
+    switch (statement.expectedWrites.singleOrNull?.kind) {
+      case UpdateKind.insert:
+        lastInsertRowId = await _db.rawInsert(
+          statement.sql,
+          statement.variables,
+        );
+      default:
+        affectedRows = await _db.rawUpdate(statement.sql, statement.variables);
+    }
+
+    return QueryResult(
+      resultSet: null,
+      lastInsertRowId: lastInsertRowId,
+      affectedRows: affectedRows,
+    );
   }
 
   @override
-  Future<void> runCustom(String statement, List<Object?> args) {
-    return db.execute(statement, args);
-  }
+  Future<List<QueryResult>> executeBatch(
+    StatementBatch batch, {
+    AbortToken? abort,
+  }) async {
+    final raw = _db.batch();
+    var needsResult = false;
 
-  @override
-  Future<int> runInsert(String statement, List<Object?> args) {
-    return db.rawInsert(statement, args);
-  }
+    for (final arg in batch.statements) {
+      final sql = arg.info.sql;
+      final variables = arg.info.variables;
 
-  @override
-  Future<QueryResult> runSelect(String statement, List<Object?> args) async {
-    final result = await db.rawQuery(statement, args);
-    return QueryResult.fromRows(result);
-  }
+      if (arg.info.needsResultSet) {
+        raw.rawQuery(sql, variables);
+        needsResult = true;
+      } else {
+        raw.rawUpdate(sql, variables);
+      }
+    }
 
-  @override
-  Future<int> runUpdate(String statement, List<Object?> args) {
-    return db.rawUpdate(statement, args);
+    final results = await raw.apply(noResult: !needsResult);
+    return [
+      for (final (i, stmt) in batch.statements.indexed)
+        if (i < results.length && stmt.info.needsResultSet)
+          QueryResult(
+            resultSet: _mapResults(results[i] as List<Map<String, Object?>>),
+          )
+        else
+          QueryResult(resultSet: null),
+    ];
   }
 }
 
-class _SqfliteVersionDelegate extends DynamicVersionDelegate {
+class _SqfliteVersionDelegate implements PersistentSchemaVersion {
   final s.Database _db;
 
   _SqfliteVersionDelegate(this._db);
@@ -112,83 +147,28 @@ class _SqfliteVersionDelegate extends DynamicVersionDelegate {
   }
 
   @override
-  Future<void> setSchemaVersion(int version) async {
+  Future<void> writeSchemaVersion(int version) async {
     await _db.rawUpdate('PRAGMA user_version = $version;');
   }
 }
 
-/// A query executor that uses sqflite internally.
-class SqfliteQueryExecutor extends DelegatedDatabase {
-  /// A query executor that will store the database in the file declared by
-  /// [path]. If [logStatements] is true, statements sent to the database will
-  /// be [print]ed, which can be handy for debugging. The [singleInstance]
-  /// parameter sets the corresponding parameter on [s.openDatabase].
-  /// The [creator] will be called when the database file doesn't exist. It can
-  /// be used to, for instance, populate default data from an asset. Note that
-  /// migrations might behave differently when populating the database this way.
-  /// For instance, a database created by an [creator] will not receive the
-  /// [MigrationStrategy.onCreate] callback because it hasn't been created by
-  /// drift.
-  SqfliteQueryExecutor({
-    required String path,
-    super.logStatements,
-    bool singleInstance = true,
-    DatabaseCreator? creator,
-  }) : super(
-         _SqfliteDelegate(
-           false,
-           path,
-           singleInstance: singleInstance,
-           creator: creator,
-         ),
-       );
-
-  /// A query executor that will store the database in the file declared by
-  /// [path], which will be resolved relative to [s.getDatabasesPath()].
-  /// If [logStatements] is true, statements sent to the database will
-  /// be [print]ed, which can be handy for debugging. The [singleInstance]
-  /// parameter sets the corresponding parameter on [s.openDatabase].
-  /// The [creator] will be called when the database file doesn't exist. It can
-  /// be used to, for instance, populate default data from an asset. Note that
-  /// migrations might behave differently when populating the database this way.
-  /// For instance, a database created by an [creator] will not receive the
-  /// [MigrationStrategy.onCreate] callback because it hasn't been created by
-  /// drift.
-  SqfliteQueryExecutor.inDatabaseFolder({
-    required String path,
-    super.logStatements,
-    bool singleInstance = true,
-    DatabaseCreator? creator,
-  }) : super(
-         _SqfliteDelegate(
-           true,
-           path,
-           singleInstance: singleInstance,
-           creator: creator,
-         ),
-       );
-
-  /// The underlying sqflite [s.Database] object used by drift to send queries.
-  ///
-  /// Using the sqflite database can cause unexpected behavior in drift. For
-  /// instance, stream queries won't update for updates sent to the [s.Database]
-  /// directly. Further, drift assumes full control over the database for its
-  /// internal connection management.
-  /// For this reason, projects shouldn't use this getter unless they absolutely
-  /// need to. The database is exposed to make migrating from sqflite to drift
-  /// easier.
-  ///
-  /// Note that this returns null until the drifft database has been opened.
-  /// A drift database is opened lazily when the first query runs.
-  s.Database? get sqfliteDb {
-    final sqfliteDelegate = delegate as _SqfliteDelegate;
-    return sqfliteDelegate.isOpen ? sqfliteDelegate.db : null;
+RawResultSet _mapResults(List<Map<String, Object?>> rows) {
+  if (rows.isEmpty) {
+    return RawResultSet.fromRows(columnNames: const [], rows: const []);
   }
 
+  final columnNames = rows[0].keys.toList();
+  return _MapResultSet(columnNames: columnNames, rows: rows);
+}
+
+final class _MapResultSet extends RawResultSet {
+  final List<Map<String, Object?>> rows;
+
+  _MapResultSet({required super.columnNames, required this.rows});
+
   @override
-  // We're not really required to be sequential since sqflite has an internal
-  // lock to bring statements into a sequential order.
-  // Setting isSequential here helps with cancellations in stream queries
-  // though.
-  bool get isSequential => true;
+  int get length => rows.length;
+
+  @override
+  RawRow operator [](int index) => rows[index].values.toList();
 }

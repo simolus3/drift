@@ -51,7 +51,7 @@ DriftOptions _$DriftOptionsFromJson(Map json) => $checkedCreate(
     final val = DriftOptions(
       drift3Preview: $checkedConvert(
         'drift3_preview',
-        (v) => v as bool? ?? false,
+        (v) => v as bool? ?? true,
       ),
       generateFromJsonStringConstructor: $checkedConvert(
         'write_from_json_string_constructor',

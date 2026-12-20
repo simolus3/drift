@@ -2,7 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:test/test.dart';
 
 import '../generated/todos.dart';
-import '../test_utils/test_utils.dart';
+import '../test_utils.dart';
 
 void main() {
   test('regression test for #1232', () async {

@@ -5,13 +5,12 @@ export 'unsupported.dart'
     if (dart.library.js_interop) 'web.dart'
     if (dart.library.ffi) 'native.dart';
 
-export 'package:drift/src/web/wasm_setup/types.dart';
 import 'dart:async';
 import 'dart:typed_data';
 
-// ignore: implementation_imports
-import 'package:drift/src/web/wasm_setup/types.dart';
+import 'package:drift/drift.dart';
 import 'package:sqlite3/common.dart';
+import 'package:sqlite3_web/types.dart';
 
 /// Web-specific options used to open drift databases.
 ///
@@ -20,14 +19,14 @@ final class DriftWebOptions {
   /// A uri pointing to the compiled sqlite3 WebAssembly module.
   ///
   /// If you have placed the module into your `web/` folder, you can simply use
-  /// a relative url: `Uri.parse('sqlite3.wasm')`
-  final Uri sqlite3Wasm;
+  /// a relative url: `sqlite3.wasm`.
+  final String sqlite3Wasm;
 
   /// A uri pointing to the compiled drift worker.
   ///
   /// If you have placed the worker into your `web/` folder, you can simply use
-  /// a relative url: `Uri.parse('drift_worker.js')`
-  final Uri driftWorker;
+  /// a relative url: `drift_worker.js`.
+  final String driftWorker;
 
   /// A method invoked when opening a database on the web, giving you access to
   /// the [WasmDatabaseResult] obtained before opening the database.
@@ -36,10 +35,12 @@ final class DriftWebOptions {
   /// impacted the database implementation (e.g. OPFS, IndexedDB) chosen.
   final void Function(WasmDatabaseResult)? onResult;
 
+  /// A function providing initial database bytes if the database does not
+  /// exist.
   final FutureOr<Uint8List?> Function()? initializeDatabase;
 
   /// Create web-specific drift options.
-  DriftWebOptions({
+  const DriftWebOptions({
     required this.sqlite3Wasm,
     required this.driftWorker,
     this.onResult,
@@ -47,31 +48,40 @@ final class DriftWebOptions {
   });
 }
 
+/// The result of opening a WebAssembly-based SQLite database on the web.
+final class WasmDatabaseResult {
+  /// The opened [DriftSession] that will be used to run queries on the drift
+  /// database.
+  final DriftSession resolvedSession;
+
+  /// An enumeration of missing browser features probed by drift.
+  ///
+  /// The lack of support of features listed here contributed to the
+  /// [databaseImplementation] for the virtual file system used to store
+  /// databases.
+  final FeatureDetectionResult features;
+
+  /// For your reference, the chosen storage implementation.
+  ///
+  /// Depending on the features available in the browser your app runs on, drift
+  /// will use the most reliable implementation in [DatabaseImplementation].
+  ///
+  /// If the implementation can't store data reliably ([DatabaseImplementation.indexedDbUnsafeLocal])
+  /// or not at all ([DatabaseImplementation.inMemoryLocal]), you may want to show
+  /// a warning to the user if persistence is important in your app.
+  final DatabaseImplementation databaseImplementation;
+
+  /// @nodoc
+  WasmDatabaseResult({
+    required this.resolvedSession,
+    required this.features,
+    required this.databaseImplementation,
+  });
+}
+
 /// Options used to open drift databases on native platforms (outside of the
 /// web).
 final class DriftNativeOptions {
-  /// Whether two isolates opening a drift database with the name should be
-  /// connected to a shared database instance.
-  ///
-  /// When using a shared instance, stream queries synchronize across the two
-  /// isolates. Also, drift then manages concurrent access to the database,
-  /// preventing "database is locked" errors due to concurrent transactions.
-  /// Note that this uses an `IsolateNameServer` to discover drift databases, so
-  /// this feature does not work across databases opened by independent Flutter
-  /// engines.
-  ///
-  /// A downside is a minor performance overhead caused by sending table updates
-  /// across isolates.
-  ///
-  /// This option is not enabled by default, but recommended if a drift database
-  /// may be used on multiple isolates.
-  final bool shareAcrossIsolates;
-
-  /// Setting the [isolateDebugLog] is only helpful when debugging drift itself.
-  /// It will print messages exchanged between the drift isolate server and the
-  /// client.
-  final bool isolateDebugLog;
-
   /// An optional callback returning a custom database path to be used by drift.
   ///
   /// By default, drift uses the `getApplicationDocumentsDirectory()` function
@@ -128,24 +138,14 @@ final class DriftNativeOptions {
   /// This function is sent across isolates because that's where connections are
   /// actually opened, so this function must not capture closed variables that
   /// can't be sent over isolates.
-  final void Function(CommonDatabase db)? setup;
-
-  /// An optional callback to be invoked when `drift_flutter` spawns a
-  /// background isolate to host database connections.
-  ///
-  /// This could be used to configure how `libsqlite3` is loaded, or setup state
-  /// that needs to be accessible in the background isolate.
-  final void Function()? isolateSetup;
+  final void Function(CommonDatabase, {required bool isWriter})? setup;
 
   /// Create drift options effective when opening drift databases on native
   /// platforms.
   const DriftNativeOptions({
-    this.shareAcrossIsolates = false,
-    this.isolateDebugLog = false,
     this.databasePath,
     this.databaseDirectory,
     this.tempDirectoryPath,
-    this.isolateSetup,
     this.setup,
   }) : assert(
          databasePath == null || databaseDirectory == null,

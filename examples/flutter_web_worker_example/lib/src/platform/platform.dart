@@ -5,6 +5,6 @@ import 'platform_stub.dart'
     if (dart.library.js_interop) 'platform_web.dart';
 
 class Platform {
-  static QueryExecutor createDatabaseConnection(String databaseName) =>
+  static DriftConnection createDatabaseConnection(String databaseName) =>
       PlatformInterface.createDatabaseConnection(databaseName);
 }

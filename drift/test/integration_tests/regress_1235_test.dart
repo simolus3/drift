@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:test/scaffolding.dart';
 
 import '../generated/todos.dart';
+import '../test_utils.dart';
 
 void main() {
   test('creating a database instance does not schedule async work', () {
@@ -10,6 +11,8 @@ void main() {
     // work without users being aware of it, and no one expects creating an
     // instance to schedule new microtasks.
     noAsync(TodoDb.new);
+
+    noAsync(() => TodoDb(testInMemoryDatabase()).close());
   });
 }
 

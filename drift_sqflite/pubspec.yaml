@@ -18,13 +18,13 @@ environment:
   sdk: '>=3.10.0 <4.0.0'
 
 dependencies:
-  drift: ^2.0.0
-  sqflite: ^2.1.0
+  drift: ^3.0.0-beta.0
+  drift_sqlite: ^0.1.0-beta.0
+  sqflite_common: ^2.0.0
   path: ^1.8.0
-  flutter:
-    sdk: flutter
 
 dev_dependencies:
+  sqflite: ^2.1.0
   integration_test:
     sdk: flutter
   flutter_lints: ^6.0.0
@@ -32,7 +32,3 @@ dev_dependencies:
     sdk: flutter
   drift_testcases:
     path: ../extras/integration_tests/drift_testcases
-
-flutter:
-  assets:
-    - test_asset.db

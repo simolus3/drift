@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:drift3_preview/drift.dart';
-import 'package:drift3_preview/internal/common_dialect.dart';
+import 'package:drift/drift.dart';
+import 'package:drift/internal/common_dialect.dart';
 
 /// A [DriftDialect] implementation for MariaDB and MySQL.
 final class MariaDbDialect extends DriftDialect {

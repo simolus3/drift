@@ -24,8 +24,9 @@ part '../generated/analysis/options.g.dart';
 class DriftOptions {
   static const _defaultSqliteVersion = SqliteVersion.v3(38);
 
-  /// Whether to generate code for the temporary `drift3` packages.
-  @JsonKey(name: 'drift3_preview', defaultValue: false)
+  /// Whether to generate code for drift version 3.
+  // TODO: Remove this
+  @JsonKey(name: 'drift3_preview', defaultValue: true)
   final bool drift3Preview;
 
   /// Whether drift should generate a `fromJsonString` factory for data classes.

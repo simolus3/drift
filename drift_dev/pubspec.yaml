@@ -36,7 +36,7 @@ dependencies:
   io: ^1.0.3
 
   # Drift-specific analysis and apis
-  drift: ">=2.30.0 <2.37.0"
+  drift: ">=2.30.0 <3.1.0"
   sqlite3: ^3.0.0
   sqlparser: ^0.47.0
 

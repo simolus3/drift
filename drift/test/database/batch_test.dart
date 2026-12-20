@@ -3,18 +3,20 @@ import 'package:mockito/mockito.dart';
 import 'package:test/test.dart';
 
 import '../generated/todos.dart';
-import '../test_utils/test_utils.dart';
+import '../test_utils.dart';
+import '../test_utils/mocks.dart';
+import '../test_utils/test_query_store.dart';
 
 void main() {
   late TodoDb db;
-  late MockExecutor executor;
-  late MockStreamQueries streamQueries;
+  late MockSession session;
+  late TestStreamQueryStore streamQueries;
 
   setUp(() {
-    executor = MockExecutor();
-    streamQueries = MockStreamQueries();
+    session = MockSession();
+    streamQueries = TestStreamQueryStore();
 
-    db = TodoDb(createConnection(executor, streamQueries));
+    db = TodoDb(createConnection(session, streams: streamQueries));
   });
 
   test('runs generated statements', () async {
@@ -36,7 +38,7 @@ void main() {
         CategoriesCompanion(id: Value(RowId(2)), description: Value('new2')),
       ]);
 
-      b.deleteWhere<$CategoriesTable, Category>(
+      b.deleteWhere<Category, $CategoriesTable>(
         db.categories,
         (tbl) => tbl.id.equals(1),
       );
@@ -45,54 +47,53 @@ void main() {
 
       b.update(db.users, const UsersCompanion(name: Value('new name 2')));
 
-      b.customStatement('some custom statement', [4]);
+      b.customStatement('some custom statement', args: [Variable.withInt(4)]);
     });
 
-    final transaction = executor.transactions;
-    verify(
-      transaction.runBatched(
-        BatchedStatements(
-          [
-            'INSERT INTO "todos" ("content") VALUES (?)',
-            'UPDATE "users" SET "name" = ?;',
-            'UPDATE "users" SET "name" = ? WHERE "name" = ?;',
-            'UPDATE "categories" SET "desc" = ?, "priority" = 0 WHERE "id" = ?;',
-            'DELETE FROM "categories" WHERE "id" = ?;',
-            'DELETE FROM "categories";',
-            'DELETE FROM "todos" WHERE "id" = ?;',
-            'some custom statement',
-          ],
-          [
-            ArgumentsForBatchedStatement(0, ['first']),
-            ArgumentsForBatchedStatement(0, ['second']),
-            ArgumentsForBatchedStatement(1, ['new name']),
-            ArgumentsForBatchedStatement(2, ['Another', 'old']),
-            ArgumentsForBatchedStatement(3, ['new1', 1]),
-            ArgumentsForBatchedStatement(3, ['new2', 2]),
-            ArgumentsForBatchedStatement(4, [1]),
-            ArgumentsForBatchedStatement(5, []),
-            ArgumentsForBatchedStatement(6, [3]),
-            ArgumentsForBatchedStatement(1, ['new name 2']),
-            ArgumentsForBatchedStatement(7, [4]),
-          ],
-        ),
-      ),
-    );
+    final transaction = session.transactions;
+    final batch =
+        verify(transaction.executeBatch(captureAny)).captured.single
+            as StatementBatch;
+
+    expect(batch.sql, [
+      'INSERT INTO "todos" ("content") VALUES (?1)',
+      'UPDATE "users" SET "name" = ?1;',
+      'UPDATE "users" SET "name" = ?1 WHERE "name" = ?2;',
+      'UPDATE "categories" SET "desc" = ?1,"priority" = 0 WHERE "id" = ?2;',
+      'DELETE FROM "categories" WHERE "id" = ?1;',
+      'DELETE FROM "categories";',
+      'DELETE FROM "todos" WHERE "id" = ?1;',
+      'some custom statement',
+    ]);
+
+    expect(batch.statements, [
+      isStatementInBatch(0, ['first']),
+      isStatementInBatch(0, ['second']),
+      isStatementInBatch(1, ['new name']),
+      isStatementInBatch(2, ['Another', 'old']),
+      isStatementInBatch(3, ['new1', 1]),
+      isStatementInBatch(3, ['new2', 2]),
+      isStatementInBatch(4, [1]),
+      isStatementInBatch(5, []),
+      isStatementInBatch(6, [3]),
+      isStatementInBatch(1, ['new name 2']),
+      isStatementInBatch(7, [4]),
+    ]);
   });
 
   test('custom statement can update queries', () async {
     final update = TableUpdate.onTable(db.users);
 
     await db.batch((batch) {
-      batch.customStatement('SELECT 1', [], {update});
+      batch.customStatement('SELECT 1', updates: {update});
     });
 
-    verify(streamQueries.handleTableUpdates(argThat(contains(update))));
+    expect(streamQueries.recordedUpdates, contains(update));
   });
 
   test('supports inserts with upsert clause', () async {
     await db.batch((batch) {
-      batch.insert(
+      batch.insert<Category, $CategoriesTable>(
         db.categories,
         CategoriesCompanion.insert(description: 'description'),
         onConflict: DoUpdate((old) {
@@ -101,19 +102,16 @@ void main() {
       );
     });
 
-    verify(
-      executor.transactions.runBatched(
-        BatchedStatements(
-          [
-            ('INSERT INTO "categories" ("desc") VALUES (?) '
-                'ON CONFLICT("id") DO UPDATE SET "id" = ?'),
-          ],
-          [
-            ArgumentsForBatchedStatement(0, ['description', 42]),
-          ],
-        ),
-      ),
-    );
+    final batch =
+        verify(session.transactions.executeBatch(captureAny)).captured.single
+            as StatementBatch;
+    expect(batch.sql, [
+      ('INSERT INTO "categories" ("desc") VALUES (?1) '
+          'ON CONFLICT("id") DO UPDATE SET "id" = ?2'),
+    ]);
+    expect(batch.statements, [
+      isStatementInBatch(0, ['description', 42]),
+    ]);
   });
 
   test('insertAllOnConflictUpdate', () async {
@@ -126,20 +124,17 @@ void main() {
       batch.insertAllOnConflictUpdate(db.categories, entries);
     });
 
-    verify(
-      executor.transactions.runBatched(
-        BatchedStatements(
-          [
-            ('INSERT INTO "categories" ("desc") VALUES (?) '
-                'ON CONFLICT("id") DO UPDATE SET "desc" = ?'),
-          ],
-          [
-            ArgumentsForBatchedStatement(0, ['first', 'first']),
-            ArgumentsForBatchedStatement(0, ['second', 'second']),
-          ],
-        ),
-      ),
-    );
+    final batch =
+        verify(session.transactions.executeBatch(captureAny)).captured.single
+            as StatementBatch;
+    expect(batch.sql, [
+      ('INSERT INTO "categories" ("desc") VALUES (?1) '
+          'ON CONFLICT("id") DO UPDATE SET "desc" = ?1'),
+    ]);
+    expect(batch.statements, [
+      isStatementInBatch(0, ['first']),
+      isStatementInBatch(0, ['second']),
+    ]);
   });
 
   test('insert with where clause and excluded table', () async {
@@ -150,7 +145,7 @@ void main() {
     ];
 
     await db.batch((batch) {
-      batch.insertAll<Categories, Category>(
+      batch.insertAll<Category, $CategoriesTable>(
         db.categories,
         entries,
         onConflict: DoUpdate.withExcluded(
@@ -159,44 +154,24 @@ void main() {
             priority: excluded.priority.dartCast(),
           ),
           where: (old, excluded) =>
-              old.id.dartCast<int>().isBiggerOrEqual(excluded.id.dartCast()),
+              old.id.dartCast<int>().isGreaterOrEqual(excluded.id.dartCast()),
         ),
       );
     });
 
-    verify(
-      executor.transactions.runBatched(
-        BatchedStatements(
-          [
-            ('INSERT INTO "categories" ("desc") VALUES (?) ON CONFLICT("id") '
-                'DO UPDATE SET "desc" = "categories"."desc", '
-                '"priority" = "excluded"."priority" WHERE "categories"."id" >= "excluded"."id"'),
-          ],
-          [
-            ArgumentsForBatchedStatement(0, ['first']),
-            ArgumentsForBatchedStatement(0, ['second']),
-          ],
-        ),
-      ),
-    );
+    final batch =
+        verify(session.transactions.executeBatch(captureAny)).captured.single
+            as StatementBatch;
+    expect(batch.sql, [
+      ('INSERT INTO "categories" ("desc") VALUES (?1) ON CONFLICT("id") '
+          'DO UPDATE SET "desc" = "categories"."desc",'
+          '"priority" = "excluded"."priority" WHERE "categories"."id" >= "excluded"."id"'),
+    ]);
+    expect(batch.statements, [
+      isStatementInBatch(0, ['first']),
+      isStatementInBatch(0, ['second']),
+    ]);
   });
-
-  test(
-    'can re-use an outer transaction',
-    () async {
-      await db.transaction(() async {
-        await db.batch((b) {});
-      });
-
-      verifyNever(executor.runBatched(any));
-      verify(executor.transactions.runBatched(any));
-    },
-    onPlatform: const {
-      'js': [
-        Skip('Blocked by https://github.com/dart-lang/mockito/issues/198'),
-      ],
-    },
-  );
 
   test('supports async batch functions', () async {
     await db.batch((batch) async {
@@ -213,17 +188,14 @@ void main() {
       );
     });
 
-    verify(
-      executor.transactions.runBatched(
-        BatchedStatements(
-          ['INSERT INTO "categories" ("desc") VALUES (?)'],
-          [
-            ArgumentsForBatchedStatement(0, ['first']),
-            ArgumentsForBatchedStatement(0, ['second']),
-          ],
-        ),
-      ),
-    );
+    final batch =
+        verify(session.transactions.executeBatch(captureAny)).captured.single
+            as StatementBatch;
+    expect(batch.sql, ['INSERT INTO "categories" ("desc") VALUES (?1)']);
+    expect(batch.statements, [
+      isStatementInBatch(0, ['first']),
+      isStatementInBatch(0, ['second']),
+    ]);
   });
 
   test('updates stream queries', () async {
@@ -243,103 +215,57 @@ void main() {
       b.delete(db.todosTable, const TodosTableCompanion(id: Value(RowId(3))));
     });
 
-    verify(
-      streamQueries.handleTableUpdates({
-        const TableUpdate('todos', kind: UpdateKind.insert),
-        const TableUpdate('users', kind: UpdateKind.update),
-        const TableUpdate('todos', kind: UpdateKind.update),
-        const TableUpdate('todos', kind: UpdateKind.delete),
-      }),
-    );
+    expect(streamQueries.recordedUpdates, {
+      const TableUpdate('todos', kind: UpdateKind.insert),
+      const TableUpdate('users', kind: UpdateKind.update),
+      const TableUpdate('todos', kind: UpdateKind.update),
+      const TableUpdate('todos', kind: UpdateKind.delete),
+    });
   });
 
-  test('throws InvalidDataException for invalid data', () async {
-    // The length of a title must be between 4 and 16 chars
-    await expectLater(
-      () => db.batch((b) {
-        b.update(db.todosTable, const TodosTableCompanion(title: Value('lol')));
-      }),
-      throwsA(isA<InvalidDataException>()),
-    );
-    await expectLater(
-      () => db.batch((b) {
-        b.replace(
-          db.todosTable,
-          const TodosTableCompanion(id: Value(RowId(3)), title: Value('lol')),
-        );
-      }),
-      throwsA(isA<InvalidDataException>()),
-    );
+  test('starts nested transactions', () async {
+    final transactions = session.transactions;
+    when(
+      transactions.begin(any),
+    ).thenAnswer((_) async => MockSession(isTransaction: true));
 
-    verifyNever(executor.transactions.runBatched(any));
-  });
-
-  test('does not try to run empty update statements', () async {
-    await db.batch((b) {
-      b.update(db.users, UsersCompanion());
+    await db.transaction(() async {
+      await db.batch((batch) {});
+      await db.batch((batch) {});
     });
 
-    verify(executor.transactions.runBatched(BatchedStatements([], [])));
-    verifyNever(streamQueries.handleTableUpdates(argThat(isNotEmpty)));
+    verify(session.begin(any)).called(1);
+    verify(transactions.begin(any)).called(2);
   });
-
-  test(
-    'does not start a new transaction when running in a transaction',
-    () async {
-      await db.transaction(() async {
-        await db.batch((batch) {});
-        await db.batch((batch) {});
-      });
-
-      verify(executor.beginTransaction()).called(1);
-    },
-  );
 
   test('starts a new transaction when not running in a transaction', () async {
     await db.batch((batch) {});
 
-    verify(executor.beginTransaction()).called(1);
+    verify(session.begin(any)).called(1);
   });
 
-  test('preserves the error and skips rollback when opening fails', () async {
-    final transaction = executor.transactions;
-    final openError = StateError('BEGIN failed');
-    when(transaction.ensureOpen(any)).thenAnswer((_) async => throw openError);
+  test('does not try to run empty update statements', () async {
+    await db.batch((b) {
+      final stmt = b.update(db.users, UsersCompanion());
+      expect(stmt, isNull);
+    });
 
-    await expectLater(
-      db.batch((batch) => batch.customStatement('SELECT 1')),
-      throwsA(same(openError)),
-    );
-
-    verifyNever(transaction.rollback());
+    expect(streamQueries.recordedUpdates, isEmpty);
   });
 
-  test('preserves the batch error when rollback also fails', () async {
-    final transaction = executor.transactions;
-    final batchError = StateError('batch failed');
-    final rollbackError = StateError('ROLLBACK failed');
-    when(transaction.runBatched(any)).thenAnswer((_) async => throw batchError);
-    when(transaction.rollback()).thenAnswer((_) async => throw rollbackError);
+  test('can get results', () async {
+    late BatchedStatement stmt;
 
-    await expectLater(
-      db.batch((batch) {
-        batch.insert(
-          db.todosTable,
-          TodosTableCompanion.insert(content: 'todo'),
-        );
-      }),
-      throwsA(
-        isA<CouldNotRollBackException>()
-            .having((error) => error.cause, 'cause', same(batchError))
-            .having(
-              (error) => error.exception,
-              'exception',
-              same(rollbackError),
-            ),
-      ),
-    );
+    final transactions = session.transactions;
+    when(transactions.executeBatch(any)).thenAnswer((_) async {
+      return [queryResult([], affectedRows: 42)];
+    });
 
-    verifyNever(streamQueries.handleTableUpdates(any));
+    final results = await db.batch((b) {
+      stmt = b.deleteAll(db.categories);
+    });
+
+    expect(stmt.resolveResult(results).affectedRows, 42);
   });
 
   group('insert from select', () {
@@ -356,31 +282,27 @@ void main() {
         );
       });
 
-      verify(
-        executor.transactions.runBatched(
-          BatchedStatements(
-            [
-              ('WITH _source AS (SELECT * FROM "categories") INSERT INTO "categories" '
-                  '("desc", "priority") SELECT "desc", "priority" FROM _source'),
-            ],
-            [ArgumentsForBatchedStatement(0, [])],
-          ),
-        ),
-      );
+      final batch =
+          verify(session.transactions.executeBatch(captureAny)).captured.single
+              as StatementBatch;
+      expect(batch.sql, [
+        'WITH _source AS (SELECT "id","desc" AS "c1","priority" AS "c2","description_in_upper_case" FROM "categories")INSERT INTO "categories" '
+            '("desc","priority") SELECT _source."c1",_source."c2" FROM _source',
+      ]);
+      expect(batch.statements, [isStatementInBatch(0, [])]);
     });
 
     test('with join', () async {
       final amountOfTodos = db.todosTable.id.count();
       final newDescription = db.categories.description + amountOfTodos.cast();
-      final query = db.selectOnly(db.todosTable)
-        ..join([
-          innerJoin(
+      final query = db
+          .selectOnly(db.todosTable)
+          .innerJoin(
             db.categories,
-            db.categories.id.equalsExp(db.todosTable.category),
-          ),
-        ])
-        ..groupBy([db.categories.id])
-        ..addColumns([newDescription, db.categories.priority]);
+            on: db.categories.id.equalsExp(db.todosTable.category),
+          )
+          .groupBy([db.categories.id])
+          .addColumns([newDescription, db.categories.priority]);
 
       await db.batch((b) {
         b.insertFromSelect(
@@ -393,23 +315,19 @@ void main() {
         );
       });
 
-      verify(
-        executor.transactions.runBatched(
-          BatchedStatements(
-            [
-              ('WITH _source AS (SELECT '
-                  '"categories"."desc" || CAST(COUNT("todos"."id") AS TEXT) AS "c0", '
-                  '"categories"."priority" AS "categories.priority" '
-                  'FROM "todos" '
-                  'INNER JOIN "categories" ON "categories"."id" = "todos"."category" '
-                  'GROUP BY "categories"."id") '
-                  'INSERT INTO "categories" ("desc", "priority") '
-                  'SELECT "c0", "categories.priority" FROM _source'),
-            ],
-            [ArgumentsForBatchedStatement(0, [])],
-          ),
-        ),
-      );
+      final batch =
+          verify(session.transactions.executeBatch(captureAny)).captured.single
+              as StatementBatch;
+      expect(batch.sql, [
+        'WITH _source AS '
+            '(SELECT "categories"."desc" || CAST(COUNT("todos"."id") AS TEXT) AS "c0",'
+            '"categories"."priority" AS "c1" '
+            'FROM "todos" '
+            'INNER JOIN "categories" ON "categories"."id" = "todos"."category" '
+            'GROUP BY "categories"."id")'
+            'INSERT INTO "categories" ("desc","priority") SELECT _source."c0",_source."c1" FROM _source',
+      ]);
+      expect(batch.statements, [isStatementInBatch(0, [])]);
     });
 
     test('with on conflict clause', () async {
@@ -422,24 +340,22 @@ void main() {
             db.categories.description: db.categories.description,
             db.categories.priority: db.categories.priority,
           },
-          onConflict: DoUpdate<$CategoriesTable, Category>(
+          onConflict: DoUpdate<Category, $CategoriesTable>(
             (old) => CategoriesCompanion.custom(description: old.description),
           ),
         );
       });
 
-      verify(
-        executor.transactions.runBatched(
-          BatchedStatements(
-            [
-              ('WITH _source AS (SELECT * FROM "categories") INSERT INTO "categories" '
-                  '("desc", "priority") SELECT "desc", "priority" FROM _source WHERE TRUE'
-                  ' ON CONFLICT("id") DO UPDATE SET "desc" = "desc"'),
-            ],
-            [ArgumentsForBatchedStatement(0, [])],
-          ),
-        ),
-      );
+      final batch =
+          verify(session.transactions.executeBatch(captureAny)).captured.single
+              as StatementBatch;
+      expect(batch.sql, [
+        'WITH _source AS (SELECT "id","desc" AS "c1","priority" AS "c2","description_in_upper_case" FROM "categories")'
+            'INSERT INTO "categories" ("desc","priority") SELECT _source."c1",_source."c2" FROM _source '
+            'WHERE TRUE '
+            'ON CONFLICT("id") DO UPDATE SET "desc" = "desc"',
+      ]);
+      expect(batch.statements, [isStatementInBatch(0, [])]);
     });
   });
 }

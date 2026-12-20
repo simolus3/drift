@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:drift3_preview/drift.dart';
+import 'package:drift/drift.dart';
 import 'package:postgres/postgres.dart' as pg;
 // ignore: implementation_imports
 import 'package:postgres/src/types/text_codec.dart';

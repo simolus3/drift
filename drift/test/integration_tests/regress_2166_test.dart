@@ -1,12 +1,13 @@
 @TestOn('vm')
 library;
 
-import 'dart:isolate';
-
-import 'package:drift/isolate.dart';
-import 'package:drift/native.dart';
 import 'package:drift/drift.dart';
+import 'package:drift_postgres/drift_postgres.dart';
+import 'package:drift_sqlite/drift_sqlite.dart';
+import 'package:sqlite3/sqlite3.dart' show sqlite3;
 import 'package:test/test.dart';
+
+import '../test_utils.dart';
 
 part 'regress_2166_test.g.dart';
 
@@ -29,37 +30,37 @@ void main() {
 
 void _defineTest(
   bool existingListener,
-  bool useIsolate,
+  bool usePool,
   bool useTransaction,
   bool singleClientMode,
 ) {
   final vars =
       'existingListener=$existingListener, '
-      'useIsolate=$useIsolate, '
+      'usePool=$usePool, '
       'useTransaction=$useTransaction, '
       'singleClientMode=$singleClientMode';
 
   test('can read-your-writes ($vars)', () async {
-    final isolate = useIsolate ? await _spawnIsolate() : null;
-
-    final db = useIsolate
-        ? _SomeDb(await isolate!.connect())
-        : _SomeDb(NativeDatabase.memory());
+    final db = usePool
+        ? _SomeDb(
+            DriftConnection(
+              dialect: SqliteDialect.new,
+              openConnection: (_) async =>
+                  SqliteConnection(sqlite3.openInMemory()),
+            ),
+          )
+        : _SomeDb(testInMemoryDatabase());
 
     addTearDown(() async {
       await db.close();
-
-      if (!singleClientMode && useIsolate) {
-        await isolate!.shutdownAll();
-      }
     });
 
-    await db.into(db.someTable).insert(_SomeTableCompanion());
+    await db.into(db.someTable).insert(SomeTableCompanion());
 
-    Stream<_SomeTableData> getRow() => db.select(db.someTable).watchSingle();
+    Stream<SomeTableData> getRow() => db.select(db.someTable).watchSingle();
 
     Future<void> readYourWrite() async {
-      final update = _SomeTableCompanion(name: Value('x'));
+      final update = SomeTableCompanion(name: Value('x'));
       await db.update(db.someTable).write(update);
       // await pumpEventQueue();
       final row = await getRow().first;
@@ -78,29 +79,14 @@ void _defineTest(
   });
 }
 
-Future<DriftIsolate> _spawnIsolate() async {
-  final out = ReceivePort();
-  final args = out.sendPort;
-  await Isolate.spawn(_isolateEntrypoint, args);
-  return (await out.first) as DriftIsolate;
+class SomeTable extends Table {
+  IntColumn get id => integer().autoIncrement();
+
+  TextColumn get name => text().nullable();
 }
 
-void _isolateEntrypoint(SendPort out) {
-  final driftIsolate = DriftIsolate.inCurrent(() {
-    final driver = NativeDatabase.memory();
-    return DatabaseConnection(driver);
-  });
-  out.send(driftIsolate);
-}
-
-class _SomeTable extends Table {
-  IntColumn get id => integer().autoIncrement()();
-
-  TextColumn get name => text().nullable()();
-}
-
-@DriftDatabase(tables: [_SomeTable])
-class _SomeDb extends _$_SomeDb {
+@DriftDatabase(tables: [SomeTable])
+final class _SomeDb extends _$_SomeDb {
   _SomeDb(super.executor);
 
   @override

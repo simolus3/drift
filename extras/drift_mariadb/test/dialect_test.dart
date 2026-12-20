@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:drift3_preview/drift.dart';
+import 'package:drift/drift.dart';
 import 'package:drift_mariadb/drift_mariadb.dart';
 import 'package:test/test.dart';
 

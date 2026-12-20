@@ -96,7 +96,7 @@ class _TodoEditDialogState extends ConsumerState<TodoEditDialog> {
               dueDate: Value(_dueDate),
             );
 
-            ref.read(AppDatabase.provider).todoEntries.replaceOne(entry);
+            ref.read(AppDatabase.provider).todoEntriesQueries.replaceOne(entry);
             Navigator.pop(context);
           },
         ),

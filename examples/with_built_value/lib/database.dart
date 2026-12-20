@@ -1,6 +1,7 @@
 import 'package:built_value/built_value.dart';
+import 'package:drift_sqlite/drift_sqlite.dart';
 import 'package:drift/drift.dart';
-import 'package:drift/native.dart';
+import 'package:sqlite3/sqlite3.dart';
 
 import 'database.drift.dart';
 import 'tables.drift.dart';
@@ -16,8 +17,8 @@ abstract class Foo implements Built<Foo, FooBuilder> {
 }
 
 @DriftDatabase(include: {'tables.drift'})
-class Database extends $Database {
-  Database() : super(NativeDatabase.memory());
+final class Database extends $Database {
+  Database() : super(SqliteConnection.inMemory(sqlite3));
 
   @override
   int get schemaVersion => 1;

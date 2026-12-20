@@ -61,7 +61,10 @@ class TodoCard extends ConsumerWidget {
                 // We delete the entry here. Again, notice how we don't have to
                 // call setState() or inform the parent widget. Drift will take
                 // care of updating the underlying data automatically
-                ref.read(AppDatabase.provider).todoEntries.deleteOne(entry);
+                ref
+                    .read(AppDatabase.provider)
+                    .todoEntriesQueries
+                    .deleteOne(entry);
               },
             )
           ],

@@ -1,4 +1,4 @@
-import 'package:drift3_preview/drift.dart';
+import 'package:drift/drift.dart';
 import 'package:drift_postgres/src/dialect.dart';
 
 import 'package:postgres/postgres.dart';

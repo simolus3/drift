@@ -2,7 +2,18 @@
 
 import 'package:drift/drift.dart';
 import 'package:drift_sqflite/drift_sqflite.dart';
+import 'package:drift_sqlite/drift_sqlite.dart';
+import 'package:path/path.dart';
+import 'package:sqflite/sqflite.dart';
 
-QueryExecutor executorWithSqflite() {
-  return SqfliteQueryExecutor.inDatabaseFolder(path: 'app.db');
+DriftConnection executorWithSqflite() {
+  return DriftConnection(
+    dialect: SqliteDialect.new,
+    openConnection: (_) async {
+      final path = join(await getDatabasesPath(), 'app.db');
+      final db = await openDatabase(path);
+
+      return SqfliteSession(db);
+    },
+  );
 }

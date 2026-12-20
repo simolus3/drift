@@ -300,8 +300,8 @@ final class _DartToDrift3Rewriter extends GeneralizingAstVisitor<void> {
         'extensions/fts5.dart': 'package:drift_sqlite/extensions/fts5.dart',
         'extensions/geopoly.dart':
             'package:drift_sqlite/extensions/geopoly.dart',
-        'backends.dart': 'package:drift3_preview/drift.dart',
-        'drift.dart': 'package:drift3_preview/drift.dart',
+        'backends.dart': 'package:drift/drift.dart',
+        'drift.dart': 'package:drift/drift.dart',
         'isolate.dart': 'package:drift_sqlite/native.dart',
         'wasm.dart': 'package:drift_sqlite/web.dart',
         'web/worker.dart': 'package:drift_sqlite/web.dart',

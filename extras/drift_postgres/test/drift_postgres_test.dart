@@ -2,7 +2,7 @@
 library;
 
 import 'package:drift_postgres/drift_postgres.dart';
-import 'package:drift3_testcases/tests.dart';
+import 'package:drift_testcases/tests.dart';
 import 'package:postgres/postgres.dart' as pg;
 import 'package:test/test.dart';
 

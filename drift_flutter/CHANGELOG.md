@@ -1,3 +1,11 @@
+## 0.4.0-wip
+
+- Support version 3.x of `package:drift`.
+- Use `package:sqlite3_web` types in `DriftWebOptions`.
+- Remove `shareAcrossIsolates`, `isolateDebugLog` and `isolateSetup` functions from `DriftNativeOptions`:
+  - The library now uses a more efficient setup not based on a single server isolate.
+  - The behavior of `shareAcrossIsolates` is now enabled by default.
+
 ## 0.3.1
 
 - Return a `DatabaseConnection` instead of the less specific `QueryExecutor` type from `driftDatabase()`.

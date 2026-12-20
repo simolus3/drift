@@ -1,12 +1,14 @@
+import 'dart:typed_data';
+
 import 'package:async/async.dart';
-import 'package:drift/drift.dart' hide isNull;
+import 'package:drift/drift.dart';
+import 'package:drift_sqlite/drift_sqlite.dart';
 
 import 'package:test/test.dart';
 
 import '../generated/converter.dart';
 import '../generated/custom_tables.dart';
-import '../skips.dart';
-import '../test_utils/test_utils.dart';
+import '../test_utils.dart';
 
 void main() {
   late CustomTablesDb db;
@@ -19,7 +21,7 @@ void main() {
 
   test('can create everything', () async {
     // Good enough if it doesn't throw, we're talking to a real database
-    await db.doWhenOpened((e) => null);
+    await db.initialize();
   });
 
   test('can use nullable columns', () async {
@@ -41,15 +43,18 @@ void main() {
         .insert(ConfigCompanion.insert(configKey: 'my_key'));
 
     final inner = db.selectOnly(db.mytable)..addColumns([db.mytable.sometext]);
-    final stream = db
-        .readDynamic(predicate: (config) => config.configKey.isInQuery(inner))
-        .watch();
+    final stream = StreamQueue(
+      db
+          .readDynamic(predicate: (config) => config.configKey.isInQuery(inner))
+          .watch(),
+    );
 
-    expect(stream, emitsInOrder([isEmpty, hasLength(1)]));
-
+    await expectLater(stream, emits(isEmpty));
     await db
         .into(db.mytable)
         .insert(MytableCompanion.insert(sometext: const Value('my_key')));
+    await expectLater(stream, emits(hasLength(1)));
+    await stream.cancel();
   });
 
   group('views', () {
@@ -68,7 +73,7 @@ void main() {
           );
 
       var rows = await db
-          .readView(where: (v) => v.configKey.length.isBiggerOrEqualValue(3))
+          .readView(where: (v) => v.configKey.length.isGreaterOrEqualValue(3))
           .get();
       expect(rows, isEmpty);
 
@@ -76,7 +81,7 @@ void main() {
           .update(db.config)
           .write(const ConfigCompanion(configKey: Value('key')));
       rows = await db
-          .readView(where: (v) => v.configKey.length.isBiggerOrEqualValue(3))
+          .readView(where: (v) => v.configKey.length.isGreaterOrEqualValue(3))
           .get();
       expect(rows, isNotEmpty);
     });
@@ -125,16 +130,22 @@ void main() {
   });
 
   test('LIST queries integration test', () async {
-    final first = await db.withDefaults.insertReturning(
+    final first = await db.withDefaultsQueries.insertReturning(
       WithDefaultsCompanion.insert(a: const Value('foo'), b: const Value(1)),
     );
-    final second = await db.withDefaults.insertReturning(
+    final second = await db.withDefaultsQueries.insertReturning(
       WithDefaultsCompanion.insert(a: const Value('foo'), b: const Value(2)),
     );
 
-    await db.withConstraints.insertOne(WithConstraintsCompanion.insert(b: 1));
-    await db.withConstraints.insertOne(WithConstraintsCompanion.insert(b: 1));
-    await db.withConstraints.insertOne(WithConstraintsCompanion.insert(b: 2));
+    await db.withConstraintsQueries.insertOne(
+      WithConstraintsCompanion.insert(b: 1),
+    );
+    await db.withConstraintsQueries.insertOne(
+      WithConstraintsCompanion.insert(b: 1),
+    );
+    await db.withConstraintsQueries.insertOne(
+      WithConstraintsCompanion.insert(b: 2),
+    );
 
     final nested = await db.nested('foo').get();
     expect(nested, hasLength(2));
@@ -159,7 +170,7 @@ void main() {
   });
 
   test('insert with explicit rowid', () async {
-    await db.withConstraints.insertOne(
+    await db.withConstraintsQueries.insertOne(
       WithConstraintsCompanion.insert(b: 1, rowid: Value(12)),
     );
     final row = await db.select(db.withConstraints).addColumns([
@@ -192,13 +203,15 @@ void main() {
         ),
       );
     });
-  }, skip: ifOlderThanSqlite335(sqlite3Version));
+  });
 
   test('can run query with custom result set', () async {
-    await db.withConstraints.insertOne(
+    await db.withConstraintsQueries.insertOne(
       WithConstraintsCompanion.insert(b: 1, a: Value('key')),
     );
-    await db.noIds.insertOne(NoIdsCompanion.insert(payload: Uint8List(512)));
+    await db.noIdsQueries.insertOne(
+      NoIdsCompanion.insert(payload: Uint8List(512)),
+    );
 
     final result = await db.customResult().get();
     expect(result, hasLength(1));

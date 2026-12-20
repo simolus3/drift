@@ -4,76 +4,73 @@ part of 'database.dart';
 
 // ignore_for_file: type=lint
 class $KeyValuesTable extends KeyValues
-    with TableInfo<$KeyValuesTable, KeyValue> {
+    with ResultSet<KeyValue, $KeyValuesTable>
+    implements GeneratedTable<KeyValue, $KeyValuesTable> {
   @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $KeyValuesTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  final String? alias;
+  $KeyValuesTable([this.alias]);
   @override
-  late final GeneratedColumn<String> key = GeneratedColumn<String>(
-      'key', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  late final TableColumn<String> key = TableColumn<String>(
+      name: 'key',
+      sqlType: SqlType.text,
+      requiredDuringInsert: true,
+      constraints: () => [const ColumnNotNullConstraint()])
+    ..owningResultSet = this;
   @override
-  late final GeneratedColumn<String> value = GeneratedColumn<String>(
-      'value', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
+  late final TableColumn<String> value = TableColumn<String>(
+      name: 'value',
+      sqlType: SqlType.text,
+      requiredDuringInsert: true,
+      constraints: () => [const ColumnNotNullConstraint()])
+    ..owningResultSet = this;
   @override
-  List<GeneratedColumn> get $columns => [key, value];
+  List<TableColumn> get columns => [key, value];
   @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
+  String get entityName => $name;
   static const String $name = 'key_values';
   @override
-  VerificationContext validateIntegrity(Insertable<KeyValue> instance,
-      {bool isInserting = false}) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('key')) {
-      context.handle(
-          _keyMeta, key.isAcceptableOrUnknown(data['key']!, _keyMeta));
-    } else if (isInserting) {
-      context.missing(_keyMeta);
-    }
-    if (data.containsKey('value')) {
-      context.handle(
-          _valueMeta, value.isAcceptableOrUnknown(data['value']!, _valueMeta));
-    } else if (isInserting) {
-      context.missing(_valueMeta);
-    }
-    return context;
+  $KeyValuesTable asSelfType() => this;
+
+  @override
+  Set<TableColumn> get resolvedPrimaryKey => {key};
+  @override
+  KeyValue? Function(RawRow) createMapperFromPositions(
+      DriftDialect dialect, List<ColumnPosition> positions) {
+    final pos$key = positions[0].index;
+    final type$0 = dialect.textType;
+    final pos$value = positions[1].index;
+    return (RawRow row) {
+      // Not part of row if non-nullable column "key" is missing
+      if (row[pos$key] == null) {
+        return null;
+      }
+      return KeyValue(
+        key: type$0.dartValue(row[pos$key]!),
+        value: type$0.dartValue(row[pos$value]!),
+      );
+    };
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {key};
-  @override
-  KeyValue map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return KeyValue(
-      key: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}key'])!,
-      value: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}value'])!,
-    );
+  $KeyValuesTable withAlias(String alias) {
+    return $KeyValuesTable(alias);
   }
 
   @override
-  $KeyValuesTable createAlias(String alias) {
-    return $KeyValuesTable(attachedDatabase, alias);
-  }
+  List<TableConstraint> get tableConstraints => [
+        TablePrimaryKeyConstraint([key]),
+      ];
 }
 
-class KeyValue extends DataClass implements Insertable<KeyValue> {
+class KeyValue extends LegacyDataClass implements Insertable<KeyValue> {
   final String key;
   final String value;
   const KeyValue({required this.key, required this.value});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    map['key'] = Variable<String>(key);
-    map['value'] = Variable<String>(value);
+    map['key'] = Variable<String>(key, SqlType.text);
+    map['value'] = Variable<String>(value, SqlType.text);
     return map;
   }
 
@@ -169,13 +166,13 @@ class KeyValuesCompanion extends UpdateCompanion<KeyValue> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     if (key.present) {
-      map['key'] = Variable<String>(key.value);
+      map['key'] = Variable<String>(key.value, SqlType.text);
     }
     if (value.present) {
-      map['value'] = Variable<String>(value.value);
+      map['value'] = Variable<String>(value.value, SqlType.text);
     }
     if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
+      map['rowid'] = Variable<int>(rowid.value, SqlType.int);
     }
     return map;
   }
@@ -191,12 +188,22 @@ class KeyValuesCompanion extends UpdateCompanion<KeyValue> {
   }
 }
 
-abstract class _$Database extends GeneratedDatabase {
-  _$Database(QueryExecutor e) : super(e);
-  late final $KeyValuesTable keyValues = $KeyValuesTable(this);
+abstract base class _$Database extends GeneratedDatabase {
+  _$Database(super.implementation);
+  $KeyValuesTable get keyValues => $KeyValuesTable();
+  TableOrViewStatements<KeyValue, $KeyValuesTable> get keyValuesQueries =>
+      this.keyValues.statements(this);
   @override
-  Iterable<TableInfo<Table, Object?>> get allTables =>
-      allSchemaEntities.whereType<TableInfo<Table, Object?>>();
+  Map<KnownSqlDialect, Object> get dialectOptions => {
+        KnownSqlDialect.sqlite: const SqliteOptions(
+          strictTablesByDefault: true,
+          storeDateTimesAsText: true,
+          useBinaryJsonRepresentation: true,
+        ),
+      };
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [keyValues];
+  DatabaseSchema get schema => _$schema;
+  static final DatabaseSchema _$schema = DatabaseSchema([
+    $KeyValuesTable(),
+  ]);
 }

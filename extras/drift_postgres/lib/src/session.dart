@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:collection';
 
 import 'package:collection/collection.dart';
-import 'package:drift3_preview/drift.dart';
+import 'package:drift/drift.dart';
 import 'package:postgres/postgres.dart';
 
 abstract base class _BasePostgresSession implements DriftSession {

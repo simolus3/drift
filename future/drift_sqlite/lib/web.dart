@@ -1,6 +1,7 @@
 export 'src/connection/web/worker.dart';
 
-import 'package:drift3_preview/drift.dart';
+import 'package:drift/drift.dart';
+import 'package:sqlite3/common.dart';
 import 'package:sqlite3_web/sqlite3_web.dart';
 
 import 'src/connection/web/session.dart';
@@ -68,8 +69,10 @@ final class WasmDatabase {
   /// ```
   ///
   /// Compiling such file with `dart compile js` creates a drift worker.
-  static DatabaseController driftDatabaseController() {
-    return DriftDatabaseController();
+  static DatabaseController driftDatabaseController({
+    void Function(CommonDatabase)? setup,
+  }) {
+    return DriftDatabaseController(setup: setup);
   }
 }
 

@@ -1,9 +1,12 @@
 import 'package:drift/drift.dart';
-import 'package:drift/wasm.dart';
+import 'package:drift_sqlite/drift_sqlite.dart';
+import 'package:drift_sqlite/web.dart' hide WasmDatabaseResult;
+import 'package:sqlite3_web/sqlite3_web.dart';
 
 import 'connect.dart';
 
-DatabaseConnection driftDatabase({
+/// A web drift database implementation based on the `sqlite3_web` package.
+DriftConnection driftDatabase({
   required String name,
   DriftWebOptions? web,
   DriftNativeOptions? native,
@@ -14,29 +17,37 @@ DatabaseConnection driftDatabase({
     );
   }
 
-  return DatabaseConnection.delayed(
-    Future(() async {
-      final result = await WasmDatabase.open(
-        databaseName: name,
-        sqlite3Uri: web.sqlite3Wasm,
-        driftWorkerUri: web.driftWorker,
-        initializeDatabase: web.initializeDatabase,
+  return DriftConnection(
+    dialect: SqliteDialect.new,
+    openConnection: (_) async {
+      final sqlite = WebSqlite.open(
+        workers: .defaultWorkers(web.driftWorker.toString()),
+        wasmModule: web.sqlite3Wasm.toString(),
+      );
+      final result = await sqlite.connectToRecommended(name);
+      final resultHandler = web.onResult ?? _defaultResultHandler;
+      final session = WasmDatabase.wrapDatabase(result.database);
+      resultHandler(
+        WasmDatabaseResult(
+          resolvedSession: session,
+          features: result.features,
+          databaseImplementation: result.implementation,
+        ),
       );
 
-      (web.onResult ?? _defaultResultHandler)(result);
-      return result.resolvedExecutor;
-    }),
+      return WasmDatabase.wrapDatabase(result.database);
+    },
   );
 }
 
 void _defaultResultHandler(WasmDatabaseResult result) {
-  if (result.missingFeatures.isNotEmpty) {
+  if (result.features.missingFeatures.isNotEmpty) {
     // Depending how central local persistence is to your app, you may want
     // to show a warning to the user if only unrealiable implemetentations
     // are available.
     print(
-      'Using ${result.chosenImplementation} due to missing browser '
-      'features: ${result.missingFeatures}',
+      'Using ${result.databaseImplementation} due to missing browser '
+      'features: ${result.features.missingFeatures}',
     );
   }
 }

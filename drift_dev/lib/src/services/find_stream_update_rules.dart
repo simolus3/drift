@@ -1,4 +1,4 @@
-import 'package:drift/drift.dart' hide DriftDatabase;
+import 'package:drift/drift.dart' hide DriftDatabase, ReferenceAction;
 import 'package:sqlparser/sqlparser.dart';
 
 import '../analysis/results/file_results.dart';

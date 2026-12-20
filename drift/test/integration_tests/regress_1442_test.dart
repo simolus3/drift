@@ -3,14 +3,15 @@ import 'dart:async';
 import 'package:drift/drift.dart';
 import 'package:test/test.dart';
 
-import '../test_utils/test_utils.dart';
+import '../test_utils.dart';
 
-class _TestDb extends GeneratedDatabase {
+final class _TestDb extends GeneratedDatabase {
   _TestDb() : super(testInMemoryDatabase());
-  @override
-  final List<TableInfo> allTables = const [];
+
   @override
   final int schemaVersion = 1;
+  @override
+  DatabaseSchema get schema => DatabaseSchema.empty;
 }
 
 Future<int> _selectOne(_TestDb db) =>
@@ -35,7 +36,9 @@ void main() {
           isA<StateError>().having(
             (e) => e.message,
             'message',
-            contains("Can't re-open a database after closing it."),
+            contains(
+              "This database or transaction runner has already been closed",
+            ),
           ),
         ),
       );

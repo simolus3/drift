@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:drift3_preview/drift.dart';
+import 'package:drift/drift.dart';
 import 'package:drift3_remote/src/generated/drift.pbgrpc.dart' as gen;
 import 'package:fixnum/fixnum.dart';
 import 'package:grpc/grpc.dart';

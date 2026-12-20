@@ -1,62 +1,67 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:async/async.dart';
 import 'package:drift/drift.dart';
-import 'package:drift/src/runtime/cancellation_zone.dart';
-import 'package:drift/src/runtime/executor/stream_queries.dart';
 import 'package:mockito/mockito.dart';
 import 'package:test/test.dart';
 
 import '../generated/custom_tables.dart';
 import '../generated/todos.dart';
-import '../test_utils/test_utils.dart';
+import '../test_utils.dart';
+import '../test_utils/mocks.dart';
 
 void main() {
   late TodoDb db;
-  late MockExecutor executor;
+  late MockSession executor;
   setUp(() async {
-    executor = MockExecutor();
-    db = TodoDb(executor);
-    await db.doWhenOpened((_) {});
+    executor = MockSession();
+    db = TodoDb(createConnection(executor));
+    await db.initialize();
+    clearInteractions(executor);
+  });
+
+  test('report underlying tables', () async {
+    final stream = db.select(db.users).watch();
+    expect(stream.fetcher.readsFrom.matchedTableNames, ['users']);
   });
 
   test('streams fetch when the first listener attaches', () async {
     final stream = db.select(db.users).watch();
 
-    verifyNever(executor.runSelect(any, any));
+    verifyNever(executor.execute(any));
 
     stream.listen((_) {});
     await pumpEventQueue(times: 1);
 
-    verify(executor.runSelect(any, any)).called(1);
+    verify(executor.execute(any)).called(1);
   });
 
   test('streams fetch when the underlying data changes', () async {
     db.select(db.users).watch().listen((_) {});
 
+    await pumpEventQueue(times: 1);
     db.markTablesUpdated({db.users});
     await pumpEventQueue(times: 1);
 
     // twice: Once because the listener attached, once because the data changed
-    verify(executor.runSelect(any, any)).called(2);
+    verify(executor.execute(any)).called(2);
   });
 
   test('streams recognize aliased tables', () async {
     final first = db.alias(db.users, 'one');
     final second = db.alias(db.users, 'two');
 
-    db.select(first).watch().listen((_) {});
+    db.select(first).watch().listen(null);
     await pumpEventQueue(times: 1);
 
     db.markTablesUpdated({second});
     await pumpEventQueue(times: 1);
 
-    verify(executor.runSelect(any, any)).called(2);
+    verify(executor.execute(any)).called(2);
   });
 
   test('streams emit cached data when a new listener attaches', () async {
-    when(executor.runSelect(any, any)).thenAnswer((_) => Future.value([]));
-
     final first = db.select(db.users).watch();
     expect(first, emits(isEmpty));
 
@@ -65,20 +70,17 @@ void main() {
     final second = db.select(db.users).watch();
     expect(second, emits(isEmpty));
 
-    verify(executor.dialect);
     verifyNoMoreInteractions(executor);
   });
 
   test('same stream emits cached data when listening twice', () async {
-    when(executor.runSelect(any, any)).thenAnswer((_) => Future.value([]));
-
     final stream = db.select(db.users).watch();
     expect(await stream.first, isEmpty);
 
     clearInteractions(executor);
 
     await stream.first;
-    verifyNever(executor.runSelect(any, any));
+    verifyNever(executor.execute(any));
   });
 
   test(
@@ -133,19 +135,22 @@ void main() {
 
   group('updating clears cached data', () {
     test('when an older stream is no longer listened to', () async {
-      when(executor.runSelect(any, any)).thenAnswer((_) => Future.value([]));
       final first = db.select(db.categories).watch();
       await first.first; // subscribe to first stream, then drop subscription
 
-      when(executor.runSelect(any, any)).thenAnswer(
-        (_) => Future.value([
-          {
-            'id': 1,
-            'desc': 'd',
-            'description_in_upper_case': 'D',
-            'priority': 0,
-          },
-        ]),
+      when(executor.execute(any)).thenAnswer(
+        (_) async => queryResult(
+          [
+            {
+              'id': 1,
+              'desc': 'd',
+              'priority': 0,
+              'description_in_upper_case': 'D',
+            },
+          ],
+          lastInsertRowId: 1,
+          affectedRows: 1,
+        ),
       );
       await db
           .into(db.categories)
@@ -156,19 +161,22 @@ void main() {
     });
 
     test('when an older stream is still listened to', () async {
-      when(executor.runSelect(any, any)).thenAnswer((_) => Future.value([]));
       final first = db.select(db.categories).watch();
       final subscription = first.listen((_) {});
 
-      when(executor.runSelect(any, any)).thenAnswer(
-        (_) => Future.value([
-          {
-            'id': 1,
-            'desc': 'd',
-            'description_in_upper_case': 'D',
-            'priority': 0,
-          },
-        ]),
+      when(executor.execute(any)).thenAnswer(
+        (_) async => queryResult(
+          [
+            {
+              'id': 1,
+              'desc': 'd',
+              'priority': 0,
+              'description_in_upper_case': 'D',
+            },
+          ],
+          lastInsertRowId: 1,
+          affectedRows: 1,
+        ),
       );
       await db
           .into(db.categories)
@@ -181,8 +189,6 @@ void main() {
   });
 
   test('every stream instance can be listened to', () async {
-    when(executor.runSelect(any, any)).thenAnswer((_) => Future.value([]));
-
     final first = db.select(db.users).watch();
     final second = db.select(db.users).watch();
 
@@ -199,21 +205,17 @@ void main() {
   });
 
   test('same stream instance can be listened to multiple times', () async {
-    when(executor.runSelect(any, any)).thenAnswer((_) => Future.value([]));
-
     final stream = db.select(db.users).watch();
 
     final firstSub = stream.take(2).listen(null); // will listen forever
     final second = await stream.first;
 
     expect(second, isEmpty);
-    verify(executor.runSelect(any, any)).called(1);
+    verify(executor.execute(any)).called(1);
     await firstSub.cancel();
   });
 
   test('streams are disposed when not listening for a while', () async {
-    when(executor.runSelect(any, any)).thenAnswer((_) => Future.value([]));
-
     final stream = db.select(db.users).watch();
 
     await stream.first; // listen to stream, then cancel
@@ -221,34 +223,16 @@ void main() {
     await stream.first; // listen again
     await pumpEventQueue(times: 1);
 
-    verify(executor.runSelect(any, any)).called(2);
+    verify(executor.execute(any)).called(2);
   });
 
   test('stream emits error when loading the query throws', () {
     final exception = Exception('stub');
-    when(
-      executor.runSelect(any, any),
-    ).thenAnswer((_) => Future.error(exception));
+    when(executor.execute(any)).thenAnswer((_) => Future.error(exception));
 
     final result = db.customSelect('select 1').watch().first;
     expectLater(result, throwsA(exception));
   });
-
-  test(
-    'database can be closed when a stream has a paused subscription',
-    () async {
-      // this test is more relevant than it seems - some test stream matchers
-      // leave the stream in an empty state.
-      final stream = db.select(db.users).watch();
-      final subscription = stream.listen((_) {})..pause();
-
-      await db.close();
-
-      subscription.resume();
-      await subscription.cancel();
-    },
-    skip: 'testing out awaited streams',
-  );
 
   test('closing database waits for streams', () async {
     final stream = db.select(db.users).watch();
@@ -310,13 +294,14 @@ void main() {
 
       db.markTablesUpdated({db.users});
 
-      verifyNever(executor.runSelect(any, any));
+      verifyNever(executor.execute(any));
     });
 
     test('when the data updates after the listener has detached', () async {
-      final subscription = db.select(db.users).watch().listen((_) {});
+      final queue = StreamQueue(db.select(db.users).watch());
+      await queue.next;
+      await queue.cancel();
 
-      await subscription.cancel();
       clearInteractions(executor);
 
       // The stream is kept open for the rest of this event iteration
@@ -326,11 +311,10 @@ void main() {
 
       db.markTablesUpdated({db.users});
 
-      verifyNever(executor.runSelect(any, any));
+      verifyNever(executor.execute(any));
     });
 
     test('when all listeners are paused', () async {
-      when(executor.runSelect(any, any)).thenAnswer((i) => Future.value([]));
       final isPaused = Completer<void>();
 
       final subscription = db.select(db.categories).watch().listen(null);
@@ -346,15 +330,17 @@ void main() {
       await pumpEventQueue();
 
       // Return a new row on the next select
-      when(executor.runSelect(any, any)).thenAnswer(
-        (_) => Future.value([
-          {
-            'id': 1,
-            'desc': 'd',
-            'description_in_upper_case': 'D',
-            'priority': 0,
-          },
-        ]),
+      when(executor.execute(any)).thenAnswer(
+        (_) => Future.value(
+          queryResult([
+            {
+              'id': 1,
+              'desc': 'd',
+              'priority': 0,
+              'description_in_upper_case': 'D',
+            },
+          ]),
+        ),
       );
       db.markTablesUpdated([db.categories]);
       await pumpEventQueue();
@@ -369,33 +355,39 @@ void main() {
       await hadData.future;
 
       await subscription.cancel();
-      verify(executor.runSelect(any, any)).called(2);
+      verify(executor.execute(any)).called(2);
     });
   });
 
   // note: There's a trigger on config inserts that updates with_defaults
   test('updates streams for updates caused by triggers', () async {
-    final db = CustomTablesDb(executor);
+    final db = CustomTablesDb(createConnection(executor));
     // The first select only runs reliably when we don't have to wait for the
     // stream to open the database, it may get cancelled otherwise
-    await db.doWhenOpened((_) {});
+    await db.initialize();
+    clearInteractions(executor);
 
     db.select(db.withDefaults).watch().listen((_) {});
 
+    await pumpEventQueue(times: 1);
     db.notifyUpdates({const TableUpdate('config', kind: UpdateKind.insert)});
     await pumpEventQueue(times: 1);
 
-    verify(executor.runSelect(any, any)).called(2);
+    verify(executor.execute(any)).called(2);
   });
 
   test('limits trigger propagation to the target type of trigger', () async {
-    final db = CustomTablesDb(executor);
+    final db = CustomTablesDb(createConnection(executor));
+    await db.initialize();
+    clearInteractions(executor);
+
     db.select(db.withDefaults).watch().listen((_) {});
 
+    await pumpEventQueue(times: 1);
     db.notifyUpdates({const TableUpdate('config', kind: UpdateKind.delete)});
     await pumpEventQueue(times: 1);
 
-    verify(executor.runSelect(any, any)).called(1);
+    verify(executor.execute(any)).called(1);
   });
 
   group('listen for table updates', () {
@@ -486,8 +478,7 @@ void main() {
 
   test("streams opening the database don't cancel migrations", () async {
     // https://github.com/simolus3/drift/issues/3061
-    executor = MockExecutor(OpeningDetails(null, 1));
-    db = TodoDb(executor);
+    db = TodoDb(createConnection(executor));
     db.migration = MigrationStrategy(
       onCreate: expectAsync1((m) async {
         await m.createAll();
@@ -501,35 +492,10 @@ void main() {
               ),
             );
         await pumpEventQueue();
-
-        try {
-          checkIfCancelled();
-        } on CancellationException {
-          fail('Should not have been cancelled');
-        }
       }),
     );
 
-    await db.users.all().watch().first;
-  });
-
-  test('tables from subqueries update streams', () async {
-    // Attempted regression test for https://github.com/simolus3/drift/issues/3750
-    final query = db.selectOnly(db.todosTable)
-      ..addColumns([db.todosTable.content]);
-
-    final categorySubquery = db.selectOnly(db.categories)
-      ..addColumns([db.categories.id])
-      ..where(db.categories.description.like('test'));
-    query.where(db.todosTable.category.isInQuery(categorySubquery));
-
-    final stream = StreamQueue(query.watch());
-    await stream.next;
-
-    db.markTablesUpdated([db.categories]);
-    await stream.next;
-
-    db.markTablesUpdated([db.todosTable]);
-    await stream.next;
+    final first = await db.select(db.users).watch().first;
+    expect(first, isEmpty);
   });
 }

@@ -1,5 +1,5 @@
-name: app
-description: A cross-platform todo tracker built with drift.
+name: app_drift3
+description: A cross-platform todo tracker built with drift (drift3 preview).
 publish_to: "none"
 resolution: workspace
 
@@ -11,9 +11,11 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  drift: ^2.23.1
-  drift_dev: ^2.23.1
-  drift_flutter: ^0.3.0
+  drift:
+  drift_sqlite:
+  drift_flutter:
+  sqlite3_web: ^0.9.3
+
   file_picker: ^13.0.0
   flutter_colorpicker: ^1.0.3
   flutter_riverpod: ^3.0.0
@@ -37,6 +39,7 @@ dev_dependencies:
   # Either way, using this package with Flutter requires a delicate setup described in
   # `build.yaml`.
   build_web_compilers: ^4.0.0
+  drift_dev: ^2.23.1
   build: '>=3.0.0 <6.0.0'
 
 flutter:

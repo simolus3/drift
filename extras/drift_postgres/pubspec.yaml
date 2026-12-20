@@ -19,7 +19,7 @@ environment:
 
 dependencies:
   collection: ^1.16.0
-  drift3_preview: ^3.0.0-alpha.1
+  drift: ^3.0.0-beta.0
   postgres: ^3.0.0
   meta: ^1.8.0
   uuid: ^4.2.0
@@ -29,4 +29,4 @@ dev_dependencies:
   test: ^1.18.0
   drift_dev:
   build_runner: ^2.4.6
-  drift3_testcases:
+  drift_testcases:

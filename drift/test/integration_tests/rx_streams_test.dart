@@ -1,26 +1,30 @@
+import 'package:drift/drift.dart';
 import 'package:mockito/mockito.dart';
-import 'package:rxdart/rxdart.dart';
+import 'package:rxdart/transformers.dart';
 import 'package:test/test.dart';
 
 import '../generated/todos.dart';
-import '../test_utils/test_utils.dart';
+import '../test_utils.dart';
+import '../test_utils/mocks.dart';
 
 void main() {
   late TodoDb db;
-  late MockExecutor executor;
+  late MockSession executor;
   setUp(() {
-    executor = MockExecutor();
-    db = TodoDb(executor);
+    executor = MockSession();
+    db = TodoDb(createConnection(executor));
   });
 
   test('drift streams can be used with switchMap in rxdart', () async {
     // Regression test for https://github.com/simolus3/drift/issues/500
-    when(executor.runSelect(any, any)).thenAnswer((i) async {
-      final sql = i.positionalArguments.first as String;
+    await db.initialize();
+    when(executor.execute(any)).thenAnswer((i) async {
+      final info = i.positionalArguments.first as StatementInfo;
+      final sql = info.sql;
 
-      return [
+      return queryResult([
         if (sql.contains("'a'")) {'a': 'a'} else {'b': 'b'},
-      ];
+      ]);
     });
 
     final a = db

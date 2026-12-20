@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:drift3_preview/drift.dart';
+import 'package:drift/drift.dart';
 import 'package:mysql_client_plus/mysql_client_plus.dart';
 
 /// A [DriftSession] backed by a [MySQLConnectionPool].

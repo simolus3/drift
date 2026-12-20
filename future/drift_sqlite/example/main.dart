@@ -1,4 +1,4 @@
-import 'package:drift3_preview/drift.dart';
+import 'package:drift/drift.dart';
 import 'package:drift_sqlite/drift_sqlite.dart';
 
 import 'connection_unsupported.dart'

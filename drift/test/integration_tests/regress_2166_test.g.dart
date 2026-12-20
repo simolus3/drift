@@ -3,121 +3,100 @@
 part of 'regress_2166_test.dart';
 
 // ignore_for_file: type=lint
-class $_SomeTableTable extends _SomeTable
-    with TableInfo<$_SomeTableTable, _SomeTableData> {
+class $SomeTableTable extends SomeTable
+    with ResultSet<SomeTableData, $SomeTableTable>
+    implements GeneratedTable<SomeTableData, $SomeTableTable> {
   @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $_SomeTableTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  final String? alias;
+  $SomeTableTable([this.alias]);
   @override
-  late final GeneratedColumn<int> id = GeneratedColumn<int>(
-    'id',
-    aliasedName,
-    false,
-    hasAutoIncrement: true,
-    type: DriftSqlType.int,
+  late final TableColumn<int> id = TableColumn<int>(
+    name: 'id',
+    sqlType: SqlType.int,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'PRIMARY KEY AUTOINCREMENT',
-    ),
-  );
-  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+    constraints: () => [
+      const ColumnPrimaryKeyConstraint(isAutoIncrementing: true),
+      const ColumnNotNullConstraint(),
+    ],
+  )..owningResultSet = this;
   @override
-  late final GeneratedColumn<String> name = GeneratedColumn<String>(
-    'name',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
+  late final TableColumn<String> name = TableColumn<String>(
+    name: 'name',
+    sqlType: SqlType.text,
     requiredDuringInsert: false,
-  );
+  )..owningResultSet = this;
   @override
-  List<GeneratedColumn> get $columns => [id, name];
+  List<TableColumn> get columns => [id, name];
   @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
+  String get entityName => $name;
   static const String $name = 'some_table';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<_SomeTableData> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    }
-    if (data.containsKey('name')) {
-      context.handle(
-        _nameMeta,
-        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+  $SomeTableTable asSelfType() => this;
+
+  @override
+  Set<TableColumn> get resolvedPrimaryKey => {id};
+  @override
+  SomeTableData? Function(RawRow) createMapperFromPositions(
+    DriftDialect dialect,
+    List<ColumnPosition> positions,
+  ) {
+    final pos$id = positions[0].index;
+    final type$0 = dialect.intType;
+    final pos$name = positions[1].index;
+    final type$1 = dialect.textType;
+    return (RawRow row) {
+      // Not part of row if non-nullable column "id" is missing
+      if (row[pos$id] == null) {
+        return null;
+      }
+      return SomeTableData(
+        id: type$0.dartValue(row[pos$id]!),
+        name: type$1.nullableDartValue(row[pos$name]),
       );
-    }
-    return context;
+    };
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  _SomeTableData map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return _SomeTableData(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}id'],
-      )!,
-      name: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}name'],
-      ),
-    );
+  $SomeTableTable withAlias(String alias) {
+    return $SomeTableTable(alias);
   }
 
   @override
-  $_SomeTableTable createAlias(String alias) {
-    return $_SomeTableTable(attachedDatabase, alias);
-  }
+  List<TableConstraint> get tableConstraints => [];
 }
 
-class _SomeTableData extends DataClass implements Insertable<_SomeTableData> {
+class SomeTableData extends LegacyDataClass
+    implements Insertable<SomeTableData> {
   final int id;
   final String? name;
-  const _SomeTableData({required this.id, this.name});
+  const SomeTableData({required this.id, this.name});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    map['id'] = Variable<int>(id);
+    map['id'] = Variable<int>(id, SqlType.int);
     if (!nullToAbsent || name != null) {
-      map['name'] = Variable<String>(name);
+      map['name'] = Variable<String>(name, SqlType.text);
     }
     return map;
   }
 
-  _SomeTableCompanion toCompanion(bool nullToAbsent) {
-    return _SomeTableCompanion(
+  SomeTableCompanion toCompanion(bool nullToAbsent) {
+    return SomeTableCompanion(
       id: Value(id),
       name: name == null && nullToAbsent ? const Value.absent() : Value(name),
     );
   }
 
-  factory _SomeTableData.fromJson(
+  factory SomeTableData.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return _SomeTableData(
+    return SomeTableData(
       id: serializer.fromJson<int>(json['id']),
       name: serializer.fromJson<String?>(json['name']),
     );
   }
-  factory _SomeTableData.fromJsonString(
-    String encodedJson, {
-    ValueSerializer? serializer,
-  }) => _SomeTableData.fromJson(
-    DataClass.parseJson(encodedJson) as Map<String, dynamic>,
-    serializer: serializer,
-  );
   @override
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
@@ -127,15 +106,15 @@ class _SomeTableData extends DataClass implements Insertable<_SomeTableData> {
     };
   }
 
-  _SomeTableData copyWith({
+  SomeTableData copyWith({
     int? id,
     Value<String?> name = const Value.absent(),
-  }) => _SomeTableData(
+  }) => SomeTableData(
     id: id ?? this.id,
     name: name.present ? name.value : this.name,
   );
-  _SomeTableData copyWithCompanion(_SomeTableCompanion data) {
-    return _SomeTableData(
+  SomeTableData copyWithCompanion(SomeTableCompanion data) {
+    return SomeTableData(
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
     );
@@ -143,7 +122,7 @@ class _SomeTableData extends DataClass implements Insertable<_SomeTableData> {
 
   @override
   String toString() {
-    return (StringBuffer('_SomeTableData(')
+    return (StringBuffer('SomeTableData(')
           ..write('id: $id, ')
           ..write('name: $name')
           ..write(')'))
@@ -155,23 +134,23 @@ class _SomeTableData extends DataClass implements Insertable<_SomeTableData> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is _SomeTableData &&
+      (other is SomeTableData &&
           other.id == this.id &&
           other.name == this.name);
 }
 
-class _SomeTableCompanion extends UpdateCompanion<_SomeTableData> {
+class SomeTableCompanion extends UpdateCompanion<SomeTableData> {
   final Value<int> id;
   final Value<String?> name;
-  const _SomeTableCompanion({
+  const SomeTableCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
   });
-  _SomeTableCompanion.insert({
+  SomeTableCompanion.insert({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
   });
-  static Insertable<_SomeTableData> custom({
+  static Insertable<SomeTableData> custom({
     Expression<int>? id,
     Expression<String>? name,
   }) {
@@ -181,25 +160,25 @@ class _SomeTableCompanion extends UpdateCompanion<_SomeTableData> {
     });
   }
 
-  _SomeTableCompanion copyWith({Value<int>? id, Value<String?>? name}) {
-    return _SomeTableCompanion(id: id ?? this.id, name: name ?? this.name);
+  SomeTableCompanion copyWith({Value<int>? id, Value<String?>? name}) {
+    return SomeTableCompanion(id: id ?? this.id, name: name ?? this.name);
   }
 
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     if (id.present) {
-      map['id'] = Variable<int>(id.value);
+      map['id'] = Variable<int>(id.value, SqlType.int);
     }
     if (name.present) {
-      map['name'] = Variable<String>(name.value);
+      map['name'] = Variable<String>(name.value, SqlType.text);
     }
     return map;
   }
 
   @override
   String toString() {
-    return (StringBuffer('_SomeTableCompanion(')
+    return (StringBuffer('SomeTableCompanion(')
           ..write('id: $id, ')
           ..write('name: $name')
           ..write(')'))
@@ -207,155 +186,21 @@ class _SomeTableCompanion extends UpdateCompanion<_SomeTableData> {
   }
 }
 
-abstract class _$_SomeDb extends GeneratedDatabase {
-  _$_SomeDb(QueryExecutor e) : super(e);
-  $_SomeDbManager get managers => $_SomeDbManager(this);
-  late final $_SomeTableTable someTable = $_SomeTableTable(this);
+abstract base class _$_SomeDb extends GeneratedDatabase {
+  _$_SomeDb(super.implementation);
+  $SomeTableTable get someTable => $SomeTableTable();
+  TableOrViewStatements<SomeTableData, $SomeTableTable> get someTableQueries =>
+      this.someTable.statements(this);
   @override
-  Iterable<TableInfo<Table, Object?>> get allTables =>
-      allSchemaEntities.whereType<TableInfo<Table, Object?>>();
+  Map<KnownSqlDialect, Object> get dialectOptions => {
+    KnownSqlDialect.sqlite: const SqliteOptions(
+      strictTablesByDefault: true,
+      storeDateTimesAsText: true,
+      useBinaryJsonRepresentation: true,
+    ),
+    KnownSqlDialect.postgres: const PostgresDialectOptions(useJsonb: true),
+  };
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [someTable];
-}
-
-typedef $$_SomeTableTableCreateCompanionBuilder =
-    _SomeTableCompanion Function({Value<int> id, Value<String?> name});
-typedef $$_SomeTableTableUpdateCompanionBuilder =
-    _SomeTableCompanion Function({Value<int> id, Value<String?> name});
-
-class $$_SomeTableTableFilterComposer
-    extends Composer<_$_SomeDb, $_SomeTableTable> {
-  $$_SomeTableTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get name => $composableBuilder(
-    column: $table.name,
-    builder: (column) => ColumnFilters(column),
-  );
-}
-
-class $$_SomeTableTableOrderingComposer
-    extends Composer<_$_SomeDb, $_SomeTableTable> {
-  $$_SomeTableTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get name => $composableBuilder(
-    column: $table.name,
-    builder: (column) => ColumnOrderings(column),
-  );
-}
-
-class $$_SomeTableTableAnnotationComposer
-    extends Composer<_$_SomeDb, $_SomeTableTable> {
-  $$_SomeTableTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<int> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get name =>
-      $composableBuilder(column: $table.name, builder: (column) => column);
-}
-
-class $$_SomeTableTableTableManager
-    extends
-        RootTableManager<
-          _$_SomeDb,
-          $_SomeTableTable,
-          _SomeTableData,
-          $$_SomeTableTableFilterComposer,
-          $$_SomeTableTableOrderingComposer,
-          $$_SomeTableTableAnnotationComposer,
-          $$_SomeTableTableCreateCompanionBuilder,
-          $$_SomeTableTableUpdateCompanionBuilder,
-          (
-            _SomeTableData,
-            BaseReferences<_$_SomeDb, $_SomeTableTable, _SomeTableData>,
-          ),
-          _SomeTableData,
-          PrefetchHooks Function()
-        > {
-  $$_SomeTableTableTableManager(_$_SomeDb db, $_SomeTableTable table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$_SomeTableTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$_SomeTableTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$_SomeTableTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                Value<String?> name = const Value.absent(),
-              }) => _SomeTableCompanion(id: id, name: name),
-          createCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                Value<String?> name = const Value.absent(),
-              }) => _SomeTableCompanion.insert(id: id, name: name),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$_SomeTableTable, _SomeTableData>(table),
-                  BaseReferences<_$_SomeDb, $_SomeTableTable, _SomeTableData>(
-                    db,
-                    table,
-                    e,
-                  ),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $$_SomeTableTableProcessedTableManager =
-    ProcessedTableManager<
-      _$_SomeDb,
-      $_SomeTableTable,
-      _SomeTableData,
-      $$_SomeTableTableFilterComposer,
-      $$_SomeTableTableOrderingComposer,
-      $$_SomeTableTableAnnotationComposer,
-      $$_SomeTableTableCreateCompanionBuilder,
-      $$_SomeTableTableUpdateCompanionBuilder,
-      (
-        _SomeTableData,
-        BaseReferences<_$_SomeDb, $_SomeTableTable, _SomeTableData>,
-      ),
-      _SomeTableData,
-      PrefetchHooks Function()
-    >;
-
-class $_SomeDbManager {
-  final _$_SomeDb _db;
-  $_SomeDbManager(this._db);
-  $$_SomeTableTableTableManager get someTable =>
-      $$_SomeTableTableTableManager(_db, _db.someTable);
+  DatabaseSchema get schema => _$schema;
+  static final DatabaseSchema _$schema = DatabaseSchema([$SomeTableTable()]);
 }

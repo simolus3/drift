@@ -3,103 +3,100 @@
 part of 'database.dart';
 
 // ignore_for_file: type=lint
-class $UsersTable extends Users with TableInfo<$UsersTable, User> {
+class $UsersTable extends Users
+    with ResultSet<User, $UsersTable>
+    implements GeneratedTable<User, $UsersTable> {
   @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $UsersTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  final String? alias;
+  $UsersTable([this.alias]);
   @override
-  late final GeneratedColumn<int> id = GeneratedColumn<int>(
-      'id', aliasedName, false,
-      hasAutoIncrement: true,
-      type: DriftSqlType.int,
+  late final TableColumn<int> id = TableColumn<int>(
+      name: 'id',
+      sqlType: SqlType.int,
       requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
-  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+      constraints: () => [
+            const ColumnPrimaryKeyConstraint(isAutoIncrementing: true),
+            const ColumnNotNullConstraint()
+          ])
+    ..owningResultSet = this;
   @override
-  late final GeneratedColumn<String> name = GeneratedColumn<String>(
-      'name', aliasedName, false,
-      type: DriftSqlType.string,
+  late final TableColumn<String> name = TableColumn<String>(
+      name: 'name',
+      sqlType: SqlType.text,
       requiredDuringInsert: false,
-      defaultValue: const Constant('name'));
-  static const VerificationMeta _birthdayMeta =
-      const VerificationMeta('birthday');
+      constraints: () => [
+            const ColumnNotNullConstraint(),
+            ColumnDefaultConstraint<String>(const Literal('name'))
+          ])
+    ..owningResultSet = this;
   @override
-  late final GeneratedColumn<DateTime> birthday = GeneratedColumn<DateTime>(
-      'birthday', aliasedName, true,
-      check: () =>
-          ComparableExpr(birthday).isBiggerThan(Constant(DateTime.utc(1900))),
-      type: DriftSqlType.dateTime,
-      requiredDuringInsert: false);
-  static const VerificationMeta _nextUserMeta =
-      const VerificationMeta('nextUser');
-  @override
-  late final GeneratedColumn<int> nextUser = GeneratedColumn<int>(
-      'next_user', aliasedName, true,
-      type: DriftSqlType.int,
+  late final TableColumn<DateTime> birthday = TableColumn<DateTime>(
+      name: 'birthday',
+      sqlType: SqlType.dateTime,
       requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('REFERENCES users (id)'));
+      constraints: () => [
+            ColumnCheckConstraint(ComparableExpr(birthday)
+                .isGreaterThan(Literal(DateTime.utc(1900))))
+          ])
+    ..owningResultSet = this;
   @override
-  List<GeneratedColumn> get $columns => [id, name, birthday, nextUser];
+  late final TableColumn<int> nextUser = TableColumn<int>(
+      name: 'next_user',
+      sqlType: SqlType.int,
+      requiredDuringInsert: false,
+      constraints: () => [
+            const ColumnForeignKeyConstraint(
+              otherTableName: 'users',
+              otherColumnName: 'id',
+            )
+          ])
+    ..owningResultSet = this;
   @override
-  String get aliasedName => _alias ?? actualTableName;
+  List<TableColumn> get columns => [id, name, birthday, nextUser];
   @override
-  String get actualTableName => $name;
+  String get entityName => $name;
   static const String $name = 'users';
   @override
-  VerificationContext validateIntegrity(Insertable<User> instance,
-      {bool isInserting = false}) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    }
-    if (data.containsKey('name')) {
-      context.handle(
-          _nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
-    }
-    if (data.containsKey('birthday')) {
-      context.handle(_birthdayMeta,
-          birthday.isAcceptableOrUnknown(data['birthday']!, _birthdayMeta));
-    }
-    if (data.containsKey('next_user')) {
-      context.handle(_nextUserMeta,
-          nextUser.isAcceptableOrUnknown(data['next_user']!, _nextUserMeta));
-    }
-    return context;
+  $UsersTable asSelfType() => this;
+
+  @override
+  Set<TableColumn> get resolvedPrimaryKey => {id};
+  @override
+  User? Function(RawRow) createMapperFromPositions(
+      DriftDialect dialect, List<ColumnPosition> positions) {
+    final pos$id = positions[0].index;
+    final type$0 = dialect.intType;
+    final pos$name = positions[1].index;
+    final type$1 = dialect.textType;
+    final pos$birthday = positions[2].index;
+    final type$2 = dialect.dateTimeType;
+    final pos$nextUser = positions[3].index;
+    return (RawRow row) {
+      // Not part of row if non-nullable column "id" is missing
+      if (row[pos$id] == null) {
+        return null;
+      }
+      return User(
+        id: type$0.dartValue(row[pos$id]!),
+        name: type$1.dartValue(row[pos$name]!),
+        birthday: type$2.nullableDartValue(row[pos$birthday]),
+        nextUser: type$0.nullableDartValue(row[pos$nextUser]),
+      );
+    };
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {id};
+  $UsersTable withAlias(String alias) {
+    return $UsersTable(alias);
+  }
+
   @override
-  List<Set<GeneratedColumn>> get uniqueKeys => [
-        {name, birthday},
+  List<TableConstraint> get tableConstraints => [
+        TableUniqueKeyConstraint([name, birthday]),
       ];
-  @override
-  User map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return User(
-      id: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
-      name: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
-      birthday: attachedDatabase.typeMapping
-          .read(DriftSqlType.dateTime, data['${effectivePrefix}birthday']),
-      nextUser: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}next_user']),
-    );
-  }
-
-  @override
-  $UsersTable createAlias(String alias) {
-    return $UsersTable(attachedDatabase, alias);
-  }
 }
 
-class User extends DataClass implements Insertable<User> {
+class User extends LegacyDataClass implements Insertable<User> {
   final int id;
   final String name;
   final DateTime? birthday;
@@ -109,13 +106,13 @@ class User extends DataClass implements Insertable<User> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    map['id'] = Variable<int>(id);
-    map['name'] = Variable<String>(name);
+    map['id'] = Variable<int>(id, SqlType.int);
+    map['name'] = Variable<String>(name, SqlType.text);
     if (!nullToAbsent || birthday != null) {
-      map['birthday'] = Variable<DateTime>(birthday);
+      map['birthday'] = Variable<DateTime>(birthday, SqlType.dateTime);
     }
     if (!nullToAbsent || nextUser != null) {
-      map['next_user'] = Variable<int>(nextUser);
+      map['next_user'] = Variable<int>(nextUser, SqlType.int);
     }
     return map;
   }
@@ -245,16 +242,16 @@ class UsersCompanion extends UpdateCompanion<User> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     if (id.present) {
-      map['id'] = Variable<int>(id.value);
+      map['id'] = Variable<int>(id.value, SqlType.int);
     }
     if (name.present) {
-      map['name'] = Variable<String>(name.value);
+      map['name'] = Variable<String>(name.value, SqlType.text);
     }
     if (birthday.present) {
-      map['birthday'] = Variable<DateTime>(birthday.value);
+      map['birthday'] = Variable<DateTime>(birthday.value, SqlType.dateTime);
     }
     if (nextUser.present) {
-      map['next_user'] = Variable<int>(nextUser.value);
+      map['next_user'] = Variable<int>(nextUser.value, SqlType.int);
     }
     return map;
   }
@@ -271,100 +268,83 @@ class UsersCompanion extends UpdateCompanion<User> {
   }
 }
 
-class Groups extends Table with TableInfo<Groups, Group> {
+class Groups extends Table
+    with ResultSet<Group, Groups>
+    implements GeneratedTable<Group, Groups> {
   @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  Groups(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
-  late final GeneratedColumn<int> id = GeneratedColumn<int>(
-      'id', aliasedName, false,
-      type: DriftSqlType.int,
+  final String? alias;
+  Groups([this.alias]);
+  late final TableColumn<int> id = TableColumn<int>(
+      name: 'id',
+      sqlType: SqlType.int,
       requiredDuringInsert: false,
-      $customConstraints: 'NOT NULL');
-  static const VerificationMeta _titleMeta = const VerificationMeta('title');
-  late final GeneratedColumn<String> title = GeneratedColumn<String>(
-      'title', aliasedName, false,
-      type: DriftSqlType.string,
+      constraints: () => [ColumnConstraint.customSql('NOT NULL')])
+    ..owningResultSet = this;
+  late final TableColumn<String> title = TableColumn<String>(
+      name: 'title',
+      sqlType: SqlType.text,
       requiredDuringInsert: true,
-      $customConstraints: 'NOT NULL');
-  static const VerificationMeta _deletedMeta =
-      const VerificationMeta('deleted');
-  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
-      'deleted', aliasedName, true,
-      type: DriftSqlType.bool,
+      constraints: () => [ColumnConstraint.customSql('NOT NULL')])
+    ..owningResultSet = this;
+  late final TableColumn<bool> deleted = TableColumn<bool>(
+      name: 'deleted',
+      sqlType: SqlType.bool,
       requiredDuringInsert: false,
-      $customConstraints: 'NULL DEFAULT FALSE',
-      defaultValue: const CustomExpression('FALSE'));
-  static const VerificationMeta _ownerMeta = const VerificationMeta('owner');
-  late final GeneratedColumn<int> owner = GeneratedColumn<int>(
-      'owner', aliasedName, false,
-      type: DriftSqlType.int,
+      constraints: () => [ColumnConstraint.customSql('NULL DEFAULT FALSE')])
+    ..owningResultSet = this;
+  late final TableColumn<int> owner = TableColumn<int>(
+      name: 'owner',
+      sqlType: SqlType.int,
       requiredDuringInsert: true,
-      $customConstraints: 'NOT NULL REFERENCES users(id)');
+      constraints: () =>
+          [ColumnConstraint.customSql('NOT NULL REFERENCES users(id)')])
+    ..owningResultSet = this;
   @override
-  List<GeneratedColumn> get $columns => [id, title, deleted, owner];
+  List<TableColumn> get columns => [id, title, deleted, owner];
   @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
+  String get entityName => $name;
   static const String $name = 'groups';
   @override
-  VerificationContext validateIntegrity(Insertable<Group> instance,
-      {bool isInserting = false}) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    }
-    if (data.containsKey('title')) {
-      context.handle(
-          _titleMeta, title.isAcceptableOrUnknown(data['title']!, _titleMeta));
-    } else if (isInserting) {
-      context.missing(_titleMeta);
-    }
-    if (data.containsKey('deleted')) {
-      context.handle(_deletedMeta,
-          deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta));
-    }
-    if (data.containsKey('owner')) {
-      context.handle(
-          _ownerMeta, owner.isAcceptableOrUnknown(data['owner']!, _ownerMeta));
-    } else if (isInserting) {
-      context.missing(_ownerMeta);
-    }
-    return context;
+  Groups asSelfType() => this;
+
+  @override
+  Set<TableColumn> get resolvedPrimaryKey => {id};
+  @override
+  Group? Function(RawRow) createMapperFromPositions(
+      DriftDialect dialect, List<ColumnPosition> positions) {
+    final pos$id = positions[0].index;
+    final type$0 = dialect.intType;
+    final pos$title = positions[1].index;
+    final type$1 = dialect.textType;
+    final pos$deleted = positions[2].index;
+    final type$2 = dialect.boolType;
+    final pos$owner = positions[3].index;
+    return (RawRow row) {
+      // Not part of row if non-nullable column "id" is missing
+      if (row[pos$id] == null) {
+        return null;
+      }
+      return Group(
+        id: type$0.dartValue(row[pos$id]!),
+        title: type$1.dartValue(row[pos$title]!),
+        deleted: type$2.nullableDartValue(row[pos$deleted]),
+        owner: type$0.dartValue(row[pos$owner]!),
+      );
+    };
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  Group map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return Group(
-      id: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
-      title: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}title'])!,
-      deleted: attachedDatabase.typeMapping
-          .read(DriftSqlType.bool, data['${effectivePrefix}deleted']),
-      owner: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}owner'])!,
-    );
-  }
-
-  @override
-  Groups createAlias(String alias) {
-    return Groups(attachedDatabase, alias);
+  Groups withAlias(String alias) {
+    return Groups(alias);
   }
 
   @override
   List<String> get customConstraints => const ['PRIMARY KEY (id)'];
   @override
-  bool get dontWriteConstraints => true;
+  List<TableConstraint> get tableConstraints => [];
 }
 
-class Group extends DataClass implements Insertable<Group> {
+class Group extends LegacyDataClass implements Insertable<Group> {
   final int id;
   final String title;
   final bool? deleted;
@@ -377,12 +357,12 @@ class Group extends DataClass implements Insertable<Group> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    map['id'] = Variable<int>(id);
-    map['title'] = Variable<String>(title);
+    map['id'] = Variable<int>(id, SqlType.int);
+    map['title'] = Variable<String>(title, SqlType.text);
     if (!nullToAbsent || deleted != null) {
-      map['deleted'] = Variable<bool>(deleted);
+      map['deleted'] = Variable<bool>(deleted, SqlType.bool);
     }
-    map['owner'] = Variable<int>(owner);
+    map['owner'] = Variable<int>(owner, SqlType.int);
     return map;
   }
 
@@ -510,16 +490,16 @@ class GroupsCompanion extends UpdateCompanion<Group> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     if (id.present) {
-      map['id'] = Variable<int>(id.value);
+      map['id'] = Variable<int>(id.value, SqlType.int);
     }
     if (title.present) {
-      map['title'] = Variable<String>(title.value);
+      map['title'] = Variable<String>(title.value, SqlType.text);
     }
     if (deleted.present) {
-      map['deleted'] = Variable<bool>(deleted.value);
+      map['deleted'] = Variable<bool>(deleted.value, SqlType.bool);
     }
     if (owner.present) {
-      map['owner'] = Variable<int>(owner.value);
+      map['owner'] = Variable<int>(owner.value, SqlType.int);
     }
     return map;
   }
@@ -537,94 +517,72 @@ class GroupsCompanion extends UpdateCompanion<Group> {
 }
 
 class Notes extends Table
-    with TableInfo<Notes, Note>, VirtualTableInfo<Notes, Note> {
+    with ResultSet<Note, Notes>
+    implements GeneratedTable<Note, Notes>, VirtualTableInfo<Note, Notes> {
   @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  Notes(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _titleMeta = const VerificationMeta('title');
-  late final GeneratedColumn<String> title = GeneratedColumn<String>(
-      'title', aliasedName, false,
-      type: DriftSqlType.string,
+  final String? alias;
+  Notes([this.alias]);
+  late final TableColumn<String> title = TableColumn<String>(
+      name: 'title',
+      sqlType: SqlType.text,
       requiredDuringInsert: true,
-      $customConstraints: '');
-  static const VerificationMeta _contentMeta =
-      const VerificationMeta('content');
-  late final GeneratedColumn<String> content = GeneratedColumn<String>(
-      'content', aliasedName, false,
-      type: DriftSqlType.string,
+      constraints: () => [const ColumnNotNullConstraint()])
+    ..owningResultSet = this;
+  late final TableColumn<String> content = TableColumn<String>(
+      name: 'content',
+      sqlType: SqlType.text,
       requiredDuringInsert: true,
-      $customConstraints: '');
-  static const VerificationMeta _searchTermsMeta =
-      const VerificationMeta('searchTerms');
-  late final GeneratedColumn<String> searchTerms = GeneratedColumn<String>(
-      'search_terms', aliasedName, false,
-      type: DriftSqlType.string,
+      constraints: () => [const ColumnNotNullConstraint()])
+    ..owningResultSet = this;
+  late final TableColumn<String> searchTerms = TableColumn<String>(
+      name: 'search_terms',
+      sqlType: SqlType.text,
       requiredDuringInsert: true,
-      $customConstraints: '');
+      constraints: () => [const ColumnNotNullConstraint()])
+    ..owningResultSet = this;
   @override
-  List<GeneratedColumn> get $columns => [title, content, searchTerms];
+  List<TableColumn> get columns => [title, content, searchTerms];
   @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
+  String get entityName => $name;
   static const String $name = 'notes';
   @override
-  VerificationContext validateIntegrity(Insertable<Note> instance,
-      {bool isInserting = false}) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('title')) {
-      context.handle(
-          _titleMeta, title.isAcceptableOrUnknown(data['title']!, _titleMeta));
-    } else if (isInserting) {
-      context.missing(_titleMeta);
-    }
-    if (data.containsKey('content')) {
-      context.handle(_contentMeta,
-          content.isAcceptableOrUnknown(data['content']!, _contentMeta));
-    } else if (isInserting) {
-      context.missing(_contentMeta);
-    }
-    if (data.containsKey('search_terms')) {
-      context.handle(
-          _searchTermsMeta,
-          searchTerms.isAcceptableOrUnknown(
-              data['search_terms']!, _searchTermsMeta));
-    } else if (isInserting) {
-      context.missing(_searchTermsMeta);
-    }
-    return context;
+  Notes asSelfType() => this;
+
+  @override
+  Set<TableColumn> get resolvedPrimaryKey => const {};
+  @override
+  Note? Function(RawRow) createMapperFromPositions(
+      DriftDialect dialect, List<ColumnPosition> positions) {
+    final pos$title = positions[0].index;
+    final type$0 = dialect.textType;
+    final pos$content = positions[1].index;
+    final pos$searchTerms = positions[2].index;
+    return (RawRow row) {
+      // Not part of row if non-nullable column "title" is missing
+      if (row[pos$title] == null) {
+        return null;
+      }
+      return Note(
+        title: type$0.dartValue(row[pos$title]!),
+        content: type$0.dartValue(row[pos$content]!),
+        searchTerms: type$0.dartValue(row[pos$searchTerms]!),
+      );
+    };
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => const {};
-  @override
-  Note map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return Note(
-      title: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}title'])!,
-      content: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}content'])!,
-      searchTerms: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}search_terms'])!,
-    );
+  Notes withAlias(String alias) {
+    return Notes(alias);
   }
 
   @override
-  Notes createAlias(String alias) {
-    return Notes(attachedDatabase, alias);
-  }
-
-  @override
-  bool get dontWriteConstraints => true;
+  List<TableConstraint> get tableConstraints => [];
   @override
   String get moduleAndArgs =>
       'fts5(title, content, search_terms, tokenize = "unicode61 tokenchars \'.\'")';
 }
 
-class Note extends DataClass implements Insertable<Note> {
+class Note extends LegacyDataClass implements Insertable<Note> {
   final String title;
   final String content;
   final String searchTerms;
@@ -633,9 +591,9 @@ class Note extends DataClass implements Insertable<Note> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    map['title'] = Variable<String>(title);
-    map['content'] = Variable<String>(content);
-    map['search_terms'] = Variable<String>(searchTerms);
+    map['title'] = Variable<String>(title, SqlType.text);
+    map['content'] = Variable<String>(content, SqlType.text);
+    map['search_terms'] = Variable<String>(searchTerms, SqlType.text);
     return map;
   }
 
@@ -751,16 +709,16 @@ class NotesCompanion extends UpdateCompanion<Note> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     if (title.present) {
-      map['title'] = Variable<String>(title.value);
+      map['title'] = Variable<String>(title.value, SqlType.text);
     }
     if (content.present) {
-      map['content'] = Variable<String>(content.value);
+      map['content'] = Variable<String>(content.value, SqlType.text);
     }
     if (searchTerms.present) {
-      map['search_terms'] = Variable<String>(searchTerms.value);
+      map['search_terms'] = Variable<String>(searchTerms.value, SqlType.text);
     }
     if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
+      map['rowid'] = Variable<int>(rowid.value, SqlType.int);
     }
     return map;
   }
@@ -777,10 +735,10 @@ class NotesCompanion extends UpdateCompanion<Note> {
   }
 }
 
-class GroupCountData extends DataClass {
+class GroupCountData extends LegacyDataClass {
   final int id;
   final String name;
-  final DateTime? birthday;
+  final String? birthday;
   final int? nextUser;
   final int groupCount;
   const GroupCountData(
@@ -795,7 +753,7 @@ class GroupCountData extends DataClass {
     return GroupCountData(
       id: serializer.fromJson<int>(json['id']),
       name: serializer.fromJson<String>(json['name']),
-      birthday: serializer.fromJson<DateTime?>(json['birthday']),
+      birthday: serializer.fromJson<String?>(json['birthday']),
       nextUser: serializer.fromJson<int?>(json['next_user']),
       groupCount: serializer.fromJson<int>(json['group_count']),
     );
@@ -806,7 +764,7 @@ class GroupCountData extends DataClass {
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'name': serializer.toJson<String>(name),
-      'birthday': serializer.toJson<DateTime?>(birthday),
+      'birthday': serializer.toJson<String?>(birthday),
       'next_user': serializer.toJson<int?>(nextUser),
       'group_count': serializer.toJson<int>(groupCount),
     };
@@ -815,7 +773,7 @@ class GroupCountData extends DataClass {
   GroupCountData copyWith(
           {int? id,
           String? name,
-          Value<DateTime?> birthday = const Value.absent(),
+          Value<String?> birthday = const Value.absent(),
           Value<int?> nextUser = const Value.absent(),
           int? groupCount}) =>
       GroupCountData(
@@ -850,790 +808,105 @@ class GroupCountData extends DataClass {
           other.groupCount == this.groupCount);
 }
 
-class GroupCount extends ViewInfo<GroupCount, GroupCountData>
-    implements HasResultSet {
-  final String? _alias;
+class GroupCount
+    with ResultSet<GroupCountData, GroupCount>
+    implements GeneratedView<GroupCountData, GroupCount> {
   @override
-  final _$Database attachedDatabase;
-  GroupCount(this.attachedDatabase, [this._alias]);
+  final String? alias;
+  GroupCount([this.alias]);
   @override
-  List<GeneratedColumn> get $columns =>
-      [id, name, birthday, nextUser, groupCount];
-  @override
-  String get aliasedName => _alias ?? entityName;
+  List<SchemaColumn> get columns => [id, name, birthday, nextUser, groupCount];
   @override
   String get entityName => 'group_count';
   @override
-  Map<SqlDialect, String> get createViewStatements => {
-        SqlDialect.sqlite:
-            'CREATE VIEW group_count AS SELECT users.*, (SELECT COUNT(*) FROM "groups" WHERE owner = users.id) AS group_count FROM users',
+  CustomComponent? get sqlDefinition => CustomComponent(
+      'CREATE VIEW group_count AS SELECT users.*, (SELECT COUNT(*) FROM "groups" WHERE owner = users.id) AS group_count FROM users');
+  @override
+  GroupCount asSelfType() => this;
+
+  @override
+  GroupCountData? Function(RawRow) createMapperFromPositions(
+      DriftDialect dialect, List<ColumnPosition> positions) {
+    final pos$id = positions[0].index;
+    final type$0 = dialect.intType;
+    final pos$name = positions[1].index;
+    final type$1 = dialect.textType;
+    final pos$birthday = positions[2].index;
+    final pos$nextUser = positions[3].index;
+    final pos$groupCount = positions[4].index;
+    return (RawRow row) {
+      // Not part of row if non-nullable column "id" is missing
+      if (row[pos$id] == null) {
+        return null;
+      }
+      return GroupCountData(
+        id: type$0.dartValue(row[pos$id]!),
+        name: type$1.dartValue(row[pos$name]!),
+        birthday: type$1.nullableDartValue(row[pos$birthday]),
+        nextUser: type$0.nullableDartValue(row[pos$nextUser]),
+        groupCount: type$0.dartValue(row[pos$groupCount]!),
+      );
+    };
+  }
+
+  late final ViewColumn<int> id =
+      ViewColumn<int>.forDriftFile(name: 'id', sqlType: SqlType.int)
+        ..owningResultSet = this;
+  late final ViewColumn<String> name =
+      ViewColumn<String>.forDriftFile(name: 'name', sqlType: SqlType.text)
+        ..owningResultSet = this;
+  late final ViewColumn<String> birthday =
+      ViewColumn<String>.forDriftFile(name: 'birthday', sqlType: SqlType.text)
+        ..owningResultSet = this;
+  late final ViewColumn<int> nextUser =
+      ViewColumn<int>.forDriftFile(name: 'next_user', sqlType: SqlType.int)
+        ..owningResultSet = this;
+  late final ViewColumn<int> groupCount =
+      ViewColumn<int>.forDriftFile(name: 'group_count', sqlType: SqlType.int)
+        ..owningResultSet = this;
+  @override
+  GroupCount withAlias(String alias) {
+    return GroupCount(alias);
+  }
+
+  @override
+  SelectStatement? get query => null;
+  @override
+  Set<String> get readsFrom => const {'users', 'groups'};
+}
+
+abstract base class _$Database extends GeneratedDatabase {
+  _$Database(super.implementation);
+  $UsersTable get users => $UsersTable();
+  Groups get groups => Groups();
+  Notes get notes => Notes();
+  GroupCount get groupCount => GroupCount();
+  Index get userName => _$userName;
+  TableOrViewStatements<User, $UsersTable> get usersQueries =>
+      this.users.statements(this);
+  TableOrViewStatements<Group, Groups> get groupsQueries =>
+      this.groups.statements(this);
+  TableOrViewStatements<Note, Notes> get notesQueries =>
+      this.notes.statements(this);
+  TableOrViewStatements<GroupCountData, GroupCount> get groupCountQueries =>
+      this.groupCount.statements(this);
+  @override
+  Map<KnownSqlDialect, Object> get dialectOptions => {
+        KnownSqlDialect.sqlite: const SqliteOptions(
+          strictTablesByDefault: true,
+          storeDateTimesAsText: true,
+          useBinaryJsonRepresentation: true,
+        ),
       };
   @override
-  GroupCount get asDslTable => this;
-  @override
-  GroupCountData map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return GroupCountData(
-      id: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
-      name: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
-      birthday: attachedDatabase.typeMapping
-          .read(DriftSqlType.dateTime, data['${effectivePrefix}birthday']),
-      nextUser: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}next_user']),
-      groupCount: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}group_count'])!,
-    );
-  }
-
-  late final GeneratedColumn<int> id =
-      GeneratedColumn<int>('id', aliasedName, false, type: DriftSqlType.int);
-  late final GeneratedColumn<String> name = GeneratedColumn<String>(
-      'name', aliasedName, false,
-      type: DriftSqlType.string);
-  late final GeneratedColumn<DateTime> birthday = GeneratedColumn<DateTime>(
-      'birthday', aliasedName, true,
-      type: DriftSqlType.dateTime);
-  late final GeneratedColumn<int> nextUser = GeneratedColumn<int>(
-      'next_user', aliasedName, true,
-      type: DriftSqlType.int);
-  late final GeneratedColumn<int> groupCount = GeneratedColumn<int>(
-      'group_count', aliasedName, false,
-      type: DriftSqlType.int);
-  @override
-  GroupCount createAlias(String alias) {
-    return GroupCount(attachedDatabase, alias);
-  }
-
-  @override
-  Query? get query => null;
-  @override
-  Set<String> get readTables => const {'users', 'groups'};
-}
-
-abstract class _$Database extends GeneratedDatabase {
-  _$Database(QueryExecutor e) : super(e);
-  $DatabaseManager get managers => $DatabaseManager(this);
-  late final $UsersTable users = $UsersTable(this);
-  late final Groups groups = Groups(this);
-  late final Notes notes = Notes(this);
-  late final GroupCount groupCount = GroupCount(this);
-  late final Index userName =
-      Index('user_name', 'CREATE INDEX user_name ON users (name)');
-  @override
-  Iterable<TableInfo<Table, Object?>> get allTables =>
-      allSchemaEntities.whereType<TableInfo<Table, Object?>>();
-  @override
-  List<DatabaseSchemaEntity> get allSchemaEntities =>
-      [users, groups, notes, groupCount, userName];
-  @override
-  DriftDatabaseOptions get options =>
-      const DriftDatabaseOptions(storeDateTimeAsText: true);
-}
-
-typedef $$UsersTableCreateCompanionBuilder = UsersCompanion Function({
-  Value<int> id,
-  Value<String> name,
-  Value<DateTime?> birthday,
-  Value<int?> nextUser,
-});
-typedef $$UsersTableUpdateCompanionBuilder = UsersCompanion Function({
-  Value<int> id,
-  Value<String> name,
-  Value<DateTime?> birthday,
-  Value<int?> nextUser,
-});
-
-final class $$UsersTableReferences
-    extends BaseReferences<_$Database, $UsersTable, User> {
-  $$UsersTableReferences(super.$_db, super.$_table, super.$_typedResult);
-
-  static $UsersTable _nextUserTable(_$Database db) =>
-      db.users.createAlias('users__next_user__users__id');
-
-  $$UsersTableProcessedTableManager? get nextUser {
-    final $_column = $_itemColumn<int>('next_user');
-    if ($_column == null) return null;
-    final manager = $$UsersTableTableManager($_db, $_db.users)
-        .filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_nextUserTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: [item]));
-  }
-
-  static MultiTypedResultKey<Groups, List<Group>> _groupsRefsTable(
-          _$Database db) =>
-      MultiTypedResultKey.fromTable(db.groups,
-          aliasName: 'users__id__groups__owner');
-
-  $GroupsProcessedTableManager get groupsRefs {
-    final manager = $GroupsTableManager($_db, $_db.groups)
-        .filter((f) => f.owner.id.sqlEquals($_itemColumn<int>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_groupsRefsTable($_db));
-    return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: cache));
-  }
-}
-
-class $$UsersTableFilterComposer extends Composer<_$Database, $UsersTable> {
-  $$UsersTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get name => $composableBuilder(
-      column: $table.name, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<DateTime> get birthday => $composableBuilder(
-      column: $table.birthday, builder: (column) => ColumnFilters(column));
-
-  $$UsersTableFilterComposer get nextUser {
-    final $$UsersTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.nextUser,
-        referencedTable: $db.users,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$UsersTableFilterComposer(
-              $db: $db,
-              $table: $db.users,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-
-  Expression<bool> groupsRefs(
-      Expression<bool> Function($GroupsFilterComposer f) f) {
-    final $GroupsFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.groups,
-        getReferencedColumn: (t) => t.owner,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $GroupsFilterComposer(
-              $db: $db,
-              $table: $db.groups,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return f(composer);
-  }
-}
-
-class $$UsersTableOrderingComposer extends Composer<_$Database, $UsersTable> {
-  $$UsersTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get name => $composableBuilder(
-      column: $table.name, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get birthday => $composableBuilder(
-      column: $table.birthday, builder: (column) => ColumnOrderings(column));
-
-  $$UsersTableOrderingComposer get nextUser {
-    final $$UsersTableOrderingComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.nextUser,
-        referencedTable: $db.users,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$UsersTableOrderingComposer(
-              $db: $db,
-              $table: $db.users,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-}
-
-class $$UsersTableAnnotationComposer extends Composer<_$Database, $UsersTable> {
-  $$UsersTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<int> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get name =>
-      $composableBuilder(column: $table.name, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get birthday =>
-      $composableBuilder(column: $table.birthday, builder: (column) => column);
-
-  $$UsersTableAnnotationComposer get nextUser {
-    final $$UsersTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.nextUser,
-        referencedTable: $db.users,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$UsersTableAnnotationComposer(
-              $db: $db,
-              $table: $db.users,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-
-  Expression<T> groupsRefs<T extends Object>(
-      Expression<T> Function($GroupsAnnotationComposer a) f) {
-    final $GroupsAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.groups,
-        getReferencedColumn: (t) => t.owner,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $GroupsAnnotationComposer(
-              $db: $db,
-              $table: $db.groups,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return f(composer);
-  }
-}
-
-class $$UsersTableTableManager extends RootTableManager<
-    _$Database,
-    $UsersTable,
-    User,
-    $$UsersTableFilterComposer,
-    $$UsersTableOrderingComposer,
-    $$UsersTableAnnotationComposer,
-    $$UsersTableCreateCompanionBuilder,
-    $$UsersTableUpdateCompanionBuilder,
-    (User, $$UsersTableReferences),
-    User,
-    PrefetchHooks Function({bool nextUser, bool groupsRefs})> {
-  $$UsersTableTableManager(_$Database db, $UsersTable table)
-      : super(TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$UsersTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$UsersTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$UsersTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<String> name = const Value.absent(),
-            Value<DateTime?> birthday = const Value.absent(),
-            Value<int?> nextUser = const Value.absent(),
-          }) =>
-              UsersCompanion(
-            id: id,
-            name: name,
-            birthday: birthday,
-            nextUser: nextUser,
-          ),
-          createCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<String> name = const Value.absent(),
-            Value<DateTime?> birthday = const Value.absent(),
-            Value<int?> nextUser = const Value.absent(),
-          }) =>
-              UsersCompanion.insert(
-            id: id,
-            name: name,
-            birthday: birthday,
-            nextUser: nextUser,
-          ),
-          withReferenceMapper: (p0) => p0
-              .map((e) => (
-                    e.readTable<$UsersTable, User>(table),
-                    $$UsersTableReferences(db, table, e)
-                  ))
-              .toList(),
-          prefetchHooksCallback: ({nextUser = false, groupsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (groupsRefs) db.groups],
-              addJoins: <
-                  T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic>>(state) {
-                if (nextUser) {
-                  state = state.withJoin(
-                    currentTable: table,
-                    currentColumn: table.nextUser,
-                    referencedTable: $$UsersTableReferences._nextUserTable(db),
-                    referencedColumn:
-                        $$UsersTableReferences._nextUserTable(db).id,
-                  ) as T;
-                }
-
-                return state;
-              },
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (groupsRefs)
-                    await $_getPrefetchedDataByColumns<User, $UsersTable, Group,
-                            Groups>(
-                        currentTable: table,
-                        referencedTable:
-                            $$UsersTableReferences._groupsRefsTable(db),
-                        managerFromTypedResult: (p0) =>
-                            $$UsersTableReferences(db, table, p0).groupsRefs,
-                        currentColumn: 'id',
-                        referencedColumn: 'owner',
-                        typedResults: items)
-                ];
-              },
-            );
-          },
-        ));
-}
-
-typedef $$UsersTableProcessedTableManager = ProcessedTableManager<
-    _$Database,
-    $UsersTable,
-    User,
-    $$UsersTableFilterComposer,
-    $$UsersTableOrderingComposer,
-    $$UsersTableAnnotationComposer,
-    $$UsersTableCreateCompanionBuilder,
-    $$UsersTableUpdateCompanionBuilder,
-    (User, $$UsersTableReferences),
-    User,
-    PrefetchHooks Function({bool nextUser, bool groupsRefs})>;
-typedef $GroupsCreateCompanionBuilder = GroupsCompanion Function({
-  Value<int> id,
-  required String title,
-  Value<bool?> deleted,
-  required int owner,
-});
-typedef $GroupsUpdateCompanionBuilder = GroupsCompanion Function({
-  Value<int> id,
-  Value<String> title,
-  Value<bool?> deleted,
-  Value<int> owner,
-});
-
-final class $GroupsReferences
-    extends BaseReferences<_$Database, Groups, Group> {
-  $GroupsReferences(super.$_db, super.$_table, super.$_typedResult);
-
-  static $UsersTable _ownerTable(_$Database db) =>
-      db.users.createAlias('groups__owner__users__id');
-
-  $$UsersTableProcessedTableManager get owner {
-    final $_column = $_itemColumn<int>('owner')!;
-
-    final manager = $$UsersTableTableManager($_db, $_db.users)
-        .filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_ownerTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: [item]));
-  }
-}
-
-class $GroupsFilterComposer extends Composer<_$Database, Groups> {
-  $GroupsFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get title => $composableBuilder(
-      column: $table.title, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<bool> get deleted => $composableBuilder(
-      column: $table.deleted, builder: (column) => ColumnFilters(column));
-
-  $$UsersTableFilterComposer get owner {
-    final $$UsersTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.owner,
-        referencedTable: $db.users,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$UsersTableFilterComposer(
-              $db: $db,
-              $table: $db.users,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-}
-
-class $GroupsOrderingComposer extends Composer<_$Database, Groups> {
-  $GroupsOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get title => $composableBuilder(
-      column: $table.title, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<bool> get deleted => $composableBuilder(
-      column: $table.deleted, builder: (column) => ColumnOrderings(column));
-
-  $$UsersTableOrderingComposer get owner {
-    final $$UsersTableOrderingComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.owner,
-        referencedTable: $db.users,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$UsersTableOrderingComposer(
-              $db: $db,
-              $table: $db.users,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-}
-
-class $GroupsAnnotationComposer extends Composer<_$Database, Groups> {
-  $GroupsAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<int> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get title =>
-      $composableBuilder(column: $table.title, builder: (column) => column);
-
-  GeneratedColumn<bool> get deleted =>
-      $composableBuilder(column: $table.deleted, builder: (column) => column);
-
-  $$UsersTableAnnotationComposer get owner {
-    final $$UsersTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.owner,
-        referencedTable: $db.users,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$UsersTableAnnotationComposer(
-              $db: $db,
-              $table: $db.users,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-}
-
-class $GroupsTableManager extends RootTableManager<
-    _$Database,
-    Groups,
-    Group,
-    $GroupsFilterComposer,
-    $GroupsOrderingComposer,
-    $GroupsAnnotationComposer,
-    $GroupsCreateCompanionBuilder,
-    $GroupsUpdateCompanionBuilder,
-    (Group, $GroupsReferences),
-    Group,
-    PrefetchHooks Function({bool owner})> {
-  $GroupsTableManager(_$Database db, Groups table)
-      : super(TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $GroupsFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $GroupsOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $GroupsAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<String> title = const Value.absent(),
-            Value<bool?> deleted = const Value.absent(),
-            Value<int> owner = const Value.absent(),
-          }) =>
-              GroupsCompanion(
-            id: id,
-            title: title,
-            deleted: deleted,
-            owner: owner,
-          ),
-          createCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            required String title,
-            Value<bool?> deleted = const Value.absent(),
-            required int owner,
-          }) =>
-              GroupsCompanion.insert(
-            id: id,
-            title: title,
-            deleted: deleted,
-            owner: owner,
-          ),
-          withReferenceMapper: (p0) => p0
-              .map((e) => (
-                    e.readTable<Groups, Group>(table),
-                    $GroupsReferences(db, table, e)
-                  ))
-              .toList(),
-          prefetchHooksCallback: ({owner = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins: <
-                  T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic>>(state) {
-                if (owner) {
-                  state = state.withJoin(
-                    currentTable: table,
-                    currentColumn: table.owner,
-                    referencedTable: $GroupsReferences._ownerTable(db),
-                    referencedColumn: $GroupsReferences._ownerTable(db).id,
-                  ) as T;
-                }
-
-                return state;
-              },
-              getPrefetchedDataCallback: (items) async {
-                return [];
-              },
-            );
-          },
-        ));
-}
-
-typedef $GroupsProcessedTableManager = ProcessedTableManager<
-    _$Database,
-    Groups,
-    Group,
-    $GroupsFilterComposer,
-    $GroupsOrderingComposer,
-    $GroupsAnnotationComposer,
-    $GroupsCreateCompanionBuilder,
-    $GroupsUpdateCompanionBuilder,
-    (Group, $GroupsReferences),
-    Group,
-    PrefetchHooks Function({bool owner})>;
-typedef $NotesCreateCompanionBuilder = NotesCompanion Function({
-  required String title,
-  required String content,
-  required String searchTerms,
-  Value<int> rowid,
-});
-typedef $NotesUpdateCompanionBuilder = NotesCompanion Function({
-  Value<String> title,
-  Value<String> content,
-  Value<String> searchTerms,
-  Value<int> rowid,
-});
-
-class $NotesFilterComposer extends Composer<_$Database, Notes> {
-  $NotesFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get title => $composableBuilder(
-      column: $table.title, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get content => $composableBuilder(
-      column: $table.content, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get searchTerms => $composableBuilder(
-      column: $table.searchTerms, builder: (column) => ColumnFilters(column));
-}
-
-class $NotesOrderingComposer extends Composer<_$Database, Notes> {
-  $NotesOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get title => $composableBuilder(
-      column: $table.title, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get content => $composableBuilder(
-      column: $table.content, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get searchTerms => $composableBuilder(
-      column: $table.searchTerms, builder: (column) => ColumnOrderings(column));
-}
-
-class $NotesAnnotationComposer extends Composer<_$Database, Notes> {
-  $NotesAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get title =>
-      $composableBuilder(column: $table.title, builder: (column) => column);
-
-  GeneratedColumn<String> get content =>
-      $composableBuilder(column: $table.content, builder: (column) => column);
-
-  GeneratedColumn<String> get searchTerms => $composableBuilder(
-      column: $table.searchTerms, builder: (column) => column);
-}
-
-class $NotesTableManager extends RootTableManager<
-    _$Database,
-    Notes,
-    Note,
-    $NotesFilterComposer,
-    $NotesOrderingComposer,
-    $NotesAnnotationComposer,
-    $NotesCreateCompanionBuilder,
-    $NotesUpdateCompanionBuilder,
-    (Note, BaseReferences<_$Database, Notes, Note>),
-    Note,
-    PrefetchHooks Function()> {
-  $NotesTableManager(_$Database db, Notes table)
-      : super(TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $NotesFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $NotesOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $NotesAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<String> title = const Value.absent(),
-            Value<String> content = const Value.absent(),
-            Value<String> searchTerms = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
-          }) =>
-              NotesCompanion(
-            title: title,
-            content: content,
-            searchTerms: searchTerms,
-            rowid: rowid,
-          ),
-          createCompanionCallback: ({
-            required String title,
-            required String content,
-            required String searchTerms,
-            Value<int> rowid = const Value.absent(),
-          }) =>
-              NotesCompanion.insert(
-            title: title,
-            content: content,
-            searchTerms: searchTerms,
-            rowid: rowid,
-          ),
-          withReferenceMapper: (p0) => p0
-              .map((e) => (
-                    e.readTable<Notes, Note>(table),
-                    BaseReferences<_$Database, Notes, Note>(db, table, e)
-                  ))
-              .toList(),
-          prefetchHooksCallback: null,
-        ));
-}
-
-typedef $NotesProcessedTableManager = ProcessedTableManager<
-    _$Database,
-    Notes,
-    Note,
-    $NotesFilterComposer,
-    $NotesOrderingComposer,
-    $NotesAnnotationComposer,
-    $NotesCreateCompanionBuilder,
-    $NotesUpdateCompanionBuilder,
-    (Note, BaseReferences<_$Database, Notes, Note>),
-    Note,
-    PrefetchHooks Function()>;
-
-class $DatabaseManager {
-  final _$Database _db;
-  $DatabaseManager(this._db);
-  $$UsersTableTableManager get users =>
-      $$UsersTableTableManager(_db, _db.users);
-  $GroupsTableManager get groups => $GroupsTableManager(_db, _db.groups);
-  $NotesTableManager get notes => $NotesTableManager(_db, _db.notes);
+  DatabaseSchema get schema => _$schema;
+  static final _$userName = Index(
+      'user_name', CustomComponent('CREATE INDEX user_name ON users (name)'));
+  static final DatabaseSchema _$schema = DatabaseSchema([
+    $UsersTable(),
+    Groups(),
+    Notes(),
+    GroupCount(),
+    _$userName,
+  ]);
 }

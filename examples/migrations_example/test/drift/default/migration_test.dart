@@ -1,8 +1,9 @@
 // ignore_for_file: unused_local_variable, unused_import
 import 'package:drift/drift.dart';
-import 'package:drift/native.dart';
-import 'package:drift_dev/api/migrations_native.dart';
+import 'package:drift_sqlite/drift_sqlite.dart';
+import 'package:drift_sqlite/schema_verifier.dart';
 import 'package:migrations_example/database.dart';
+import 'package:sqlite3/sqlite3.dart' hide Database;
 import 'package:test/test.dart';
 import 'generated/schema.dart';
 
@@ -16,7 +17,8 @@ void main() {
   late SchemaVerifier verifier;
 
   setUpAll(() {
-    verifier = SchemaVerifier(GeneratedHelper());
+    verifier = SchemaVerifier(
+        helper: GeneratedHelper(), openDatabase: () => sqlite3.openInMemory());
   });
 
   group('simple database migrations', () {
@@ -81,7 +83,11 @@ void main() {
         .insert(v5.UsersCompanion.insert(nextUser: Value(1)));
 
     // Deleting the first user should now fail due to the constraint
-    await expectLater(migratedDb.users.deleteWhere((tbl) => tbl.id.equals(1)),
+    await expectLater(
+        migratedDb
+            .delete(migratedDb.users)
+            .where((tbl) => tbl.id.equals(1))
+            .go(),
         throwsA(isA<SqliteException>()));
   });
 
@@ -125,6 +131,8 @@ void main() {
     final db = Database(schema.newConnection());
 
     await db.validateDatabaseSchema(
-        options: ValidationOptions(validateDropped: true));
+      connection: SqliteConnection.inMemory(sqlite3),
+      options: ValidationOptions(validateDropped: true),
+    );
   });
 }

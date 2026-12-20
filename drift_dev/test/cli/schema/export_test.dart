@@ -44,7 +44,7 @@ class MyDatabase {}
 
       final exported = await project.collectSchema(
         'lib/test.dart',
-        dialect: SqlDialect.postgres,
+        dialect: KnownSqlDialect.postgres,
       );
 
       expect(
@@ -95,7 +95,7 @@ class MyDatabase {}
 extension on TestDriftProject {
   Future<List<String>> collectSchema(
     String source, {
-    SqlDialect? dialect,
+    KnownSqlDialect? dialect,
   }) async {
     final printStatements = <String>[];
     await runZoned(

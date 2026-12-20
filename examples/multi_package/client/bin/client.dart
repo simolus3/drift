@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:client/database.dart';
-import 'package:drift3_preview/drift.dart';
+import 'package:drift/drift.dart';
 import 'package:http/http.dart' as http;
 import 'package:drift_sqlite/drift_sqlite.dart';
 import 'package:shared/tables.dart';

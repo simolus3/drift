@@ -1,9 +1,10 @@
 @TestOn('vm')
 library;
 
-import 'package:drift/native.dart';
 import 'package:drift/drift.dart';
 import 'package:test/test.dart';
+
+import '../test_utils.dart';
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -30,10 +31,11 @@ void main() {
   }
 }
 
-class TestDb extends GeneratedDatabase {
-  TestDb() : super(NativeDatabase.memory());
-  @override
-  final List<TableInfo> allTables = const [];
+final class TestDb extends GeneratedDatabase {
+  TestDb() : super(testInMemoryDatabase());
+
   @override
   final int schemaVersion = 1;
+  @override
+  DatabaseSchema get schema => DatabaseSchema.empty;
 }

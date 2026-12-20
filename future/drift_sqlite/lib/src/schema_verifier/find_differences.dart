@@ -1,7 +1,7 @@
 @internal
 library;
 
-import 'package:drift3_preview/drift.dart' as drift;
+import 'package:drift/drift.dart' as drift;
 import 'package:meta/meta.dart';
 import 'package:sqlite3/common.dart';
 import 'package:sqlparser/sqlparser.dart';
@@ -92,6 +92,7 @@ FROM sqlite_schema s
 WHERE (s.type != 'table' or info.type != 'shadow')
   AND s.sql IS NOT NULL
   AND s.name != 'android_metadata'
+  AND s.name != 'sqlite_sequence'
 ''';
 }
 

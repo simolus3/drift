@@ -7,7 +7,7 @@ environment:
 
 # Add regular dependencies here.
 dependencies:
-  drift3_preview:
+  drift:
   # it is important that drift_dev is a regular dependency here.
   drift_dev: ^2.15.0
 

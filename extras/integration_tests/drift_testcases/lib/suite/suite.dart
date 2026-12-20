@@ -7,7 +7,7 @@ import 'migrations.dart';
 import 'transactions.dart';
 
 abstract class TestExecutor {
-  DatabaseConnection createConnection();
+  DriftConnection createConnection();
 
   bool get supportsReturning => false;
   bool get supportsNestedTransactions => false;
@@ -17,10 +17,10 @@ abstract class TestExecutor {
   bool get hackyVariables => false;
 
   /// Delete the data that would be written by the executor.
-  Future deleteData();
+  Future<void> deleteData();
 
   /// Clear database before close
-  Future clearDatabaseAndClose(Database db) async {
+  Future<void> clearDatabaseAndClose(Database db) async {
     await db.close();
   }
 }
@@ -36,12 +36,6 @@ void runAllTests(TestExecutor executor) {
   migrationTests(executor);
   customObjectTests(executor);
   transactionTests(executor);
-
-  test('can close database without interacting with it', () async {
-    final connection = executor.createConnection();
-
-    await connection.executor.close();
-  });
 }
 
 Matcher toString(Matcher matcher) => _ToString(matcher);

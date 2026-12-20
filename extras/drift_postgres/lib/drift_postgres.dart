@@ -6,7 +6,7 @@ library;
 
 // ignore_for_file: experimental_member_use
 
-import 'package:drift3_preview/drift.dart';
+import 'package:drift/drift.dart';
 import 'package:postgres/postgres.dart' as pg;
 import 'package:uuid/uuid.dart';
 

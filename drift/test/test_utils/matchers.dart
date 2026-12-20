@@ -1,39 +1,37 @@
 import 'package:drift/drift.dart';
+import 'package:drift_sqlite/drift_sqlite.dart';
 import 'package:test/test.dart';
 
-import 'test_utils.dart';
+const defaultDialect = SqliteDialect.withOptions();
 
-void expectEquals(dynamic a, dynamic expected) {
-  expect(a, equals(expected));
-  expect(a.hashCode, equals(expected.hashCode));
+void expectEquals(Object? actual, Object? expected) {
+  expect(actual, equals(expected));
+  expect(actual.hashCode, equals(expected.hashCode));
 }
 
-void expectNotEquals(dynamic a, dynamic expected) {
-  expect(a, isNot(equals(expected)));
-  expect(a.hashCode, isNot(equals(expected.hashCode)));
+void expectNotEquals(Object? actual, Object? expected) {
+  expect(actual, isNot(equals(expected)));
+  expect(actual.hashCode, isNot(equals(expected.hashCode)));
 }
 
 /// Matcher for [Component]-subclasses. Expect that a component generates the
 /// matching [sql] and, optionally, the matching [variables].
 Matcher generates(dynamic sql, [dynamic variables = isEmpty]) {
-  return _GeneratesSqlMatcher(
-    wrapMatcher(sql),
-    wrapMatcher(variables),
-    const DriftDatabaseOptions(),
-    SqlDialect.sqlite,
+  return generatesWithDialect(
+    sql,
+    variables: variables,
+    dialect: defaultDialect,
   );
 }
 
-Matcher generatesWithOptions(
+Matcher generatesWithDialect(
   dynamic sql, {
   dynamic variables = isEmpty,
-  DriftDatabaseOptions options = const DriftDatabaseOptions(),
-  SqlDialect dialect = SqlDialect.sqlite,
+  required DriftDialect dialect,
 }) {
   return _GeneratesSqlMatcher(
     wrapMatcher(sql),
     wrapMatcher(variables),
-    options,
     dialect,
   );
 }
@@ -42,15 +40,9 @@ class _GeneratesSqlMatcher extends Matcher {
   final Matcher _matchSql;
   final Matcher? _matchVariables;
 
-  final DriftDatabaseOptions options;
-  final SqlDialect dialect;
+  final DriftDialect dialect;
 
-  _GeneratesSqlMatcher(
-    this._matchSql,
-    this._matchVariables,
-    this.options,
-    this.dialect,
-  );
+  _GeneratesSqlMatcher(this._matchSql, this._matchVariables, this.dialect);
 
   @override
   Description describe(Description description) {
@@ -68,7 +60,7 @@ class _GeneratesSqlMatcher extends Matcher {
   Description describeMismatch(
     dynamic item,
     Description mismatchDescription,
-    Map matchState,
+    Map<Object?, Object?> matchState,
     bool verbose,
   ) {
     if (matchState.containsKey('wrong_type')) {
@@ -102,32 +94,37 @@ class _GeneratesSqlMatcher extends Matcher {
   }
 
   @override
-  bool matches(dynamic item, Map matchState) {
-    if (item is! Component) {
+  bool matches(dynamic item, Map<Object?, Object?> matchState) {
+    if (item is! SqlComponent) {
       matchState['wrong_type'] = true;
       return false;
     }
 
-    final ctx = stubContext(options: options, dialect: dialect);
-    item.writeInto(ctx);
+    final result = dialect.compile(item);
 
     var matches = true;
 
     final sqlMatchState = <String, Object?>{};
-    if (!_matchSql.matches(ctx.sql, sqlMatchState)) {
-      matchState['sql'] = ctx.sql;
+    if (!_matchSql.matches(result.sql, sqlMatchState)) {
+      matchState['sql'] = result.sql;
       matchState['sql_match'] = sqlMatchState;
       matches = false;
     }
 
     final argsMatchState = <Object?, Object?>{};
     if (_matchVariables != null &&
-        !_matchVariables.matches(ctx.boundVariables, argsMatchState)) {
-      matchState['vars'] = ctx.boundVariables;
+        !_matchVariables.matches(result.variables, argsMatchState)) {
+      matchState['vars'] = result.variables;
       matchState['vars_match'] = argsMatchState;
       matches = false;
     }
 
     return matches;
   }
+}
+
+Matcher isStatementInBatch(int sqlIndex, List<Object?> variables) {
+  return isA<StatementInBatch>()
+      .having((e) => e.sqlIndex, 'sqlIndex', sqlIndex)
+      .having((e) => e.info.variables, 'variables', variables);
 }

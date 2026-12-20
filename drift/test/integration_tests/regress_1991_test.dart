@@ -1,8 +1,8 @@
-import 'package:drift/drift.dart' hide isNotNull, isNull;
+import 'package:drift/drift.dart';
 import 'package:test/test.dart';
 
 import '../generated/todos.dart';
-import '../test_utils/test_utils.dart';
+import '../test_utils.dart';
 
 // Regression test for https://github.com/simolus3/drift/issues/1991
 
@@ -12,7 +12,7 @@ Future<int?> _getCategoryIdByDescription(
 ) async {
   const q = "SELECT id FROM categories WHERE desc = ?";
   final row = await appDatabase
-      .customSelect(q, variables: [Variable<String>(description)])
+      .customSelect(q, variables: [.withString(description)])
       .getSingleOrNull();
   return row?.read("id");
 }
@@ -25,14 +25,22 @@ void main() {
     final categoryDescription = 'category description';
     expect(await _getCategoryIdByDescription(db, categoryDescription), isNull);
 
-    await db.categories.insertOne(
+    await db.categoriesQueries.insertOne(
       CategoriesCompanion.insert(description: categoryDescription),
     );
 
-    // Search the category we just inserted
+    // This worked in drift 2, but we'd have to mark read() as nullable to fix
+    // this which is also annoying. At least we have a decent error message for
+    // this now.
     expect(
-      await _getCategoryIdByDescription(db, categoryDescription),
-      isNotNull,
+      () => _getCategoryIdByDescription(db, categoryDescription),
+      throwsA(
+        isA<ArgumentError>().having(
+          (e) => e.message,
+          'message',
+          contains('Tried to call read() with an unknown type (Never)'),
+        ),
+      ),
     );
   });
 }

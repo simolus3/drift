@@ -476,7 +476,7 @@ CREATE TABLE uuid_of_contacts (
     final options = DriftOptions.defaults(drift3Preview: true);
     final backend = await TestBackend.inTest({
       'a|lib/main.dart': '''
-import 'package:drift3_preview/drift.dart';
+import 'package:drift/drift.dart';
 
 class Users extends Table {
   IntColumn get id => integer().autoIncrement();
@@ -571,7 +571,7 @@ class Database {}
     const options = DriftOptions.defaults(drift3Preview: true);
     final backend = await TestBackend.inTest({
       'a|lib/main.dart': '''
-import 'package:drift3_preview/drift.dart';
+import 'package:drift/drift.dart';
 
 class Users extends Table {
   IntColumn get id => integer().autoIncrement();
@@ -622,9 +622,7 @@ class Database {}
           const {},
           options: options,
         );
-        final helper = await dartBackend.readDart(
-          drift3 ? KnownDriftTypes.drift3Uri : KnownDriftTypes.drift2Uri,
-        );
+        final helper = await dartBackend.readDart(KnownDriftTypes.driftUri);
         final memberNames = {
           for (final name in ['Table', drift3 ? 'ResultSet' : 'TableInfo'])
             ..._instanceMemberNames(

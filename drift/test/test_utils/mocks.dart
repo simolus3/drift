@@ -1,132 +1,189 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart';
 import 'package:mockito/mockito.dart';
+import 'package:test/test.dart';
 
-class MockExecutor extends Mock implements QueryExecutor {
-  late final MockTransactionExecutor transactions = MockTransactionExecutor();
-  late final MockExecutor exclusive = this;
-  final OpeningDetails? openingDetails;
-  bool opened = false;
+QueryResult queryResult(
+  List<Map<String, Object?>>? rows, {
+  int? affectedRows,
+  int? lastInsertRowId,
+}) {
+  return QueryResult(
+    resultSet: switch (rows) {
+      null => null,
+      _ => RawResultSet.fromRows(
+        rows: [for (final row in rows) row.values.toList()],
+        columnNames: rows.isEmpty ? const [] : rows[0].keys.toList(),
+      ),
+    },
+    affectedRows: affectedRows,
+    lastInsertRowId: lastInsertRowId,
+  );
+}
 
-  MockExecutor([this.openingDetails]) {
-    when(dialect).thenReturn(SqlDialect.sqlite);
-    when(runSelect(any, any)).thenAnswer((_) {
-      assert(opened);
-      return Future.value([]);
-    });
-    when(runUpdate(any, any)).thenAnswer((_) {
-      assert(opened);
-      return Future.value(0);
-    });
-    when(runDelete(any, any)).thenAnswer((_) {
-      assert(opened);
-      return Future.value(0);
-    });
-    when(runInsert(any, any)).thenAnswer((_) {
-      assert(opened);
-      return Future.value(0);
-    });
-    when(runCustom(any, any)).thenAnswer((_) {
-      assert(opened);
-      return Future.value();
-    });
-    when(runBatched(any)).thenAnswer((_) {
-      assert(opened);
-      return Future.value();
-    });
+final class MockSession extends Mock
+    implements
+        DriftSession,
+        PersistentSchemaVersion,
+        DriftTransactionParent,
+        DriftTransactionSession,
+        DriftSessionWithInternalLocks {
+  late final MockSession transactions = MockSession(isTransaction: true);
+  late final MockSession exclusiveExecutor = this;
 
-    when(ensureOpen(any)).thenAnswer((i) async {
-      if (!opened && openingDetails != null) {
-        opened = true;
-        await (i.positionalArguments.single as QueryExecutorUser).beforeOpen(
-          this,
-          openingDetails!,
+  var open = true;
+  final Completer<void> closedCompleter = Completer();
+
+  MockSession({bool isTransaction = false}) {
+    when(persistentSchemaVersion).thenReturn(this);
+    when(transaction).thenReturn(isTransaction ? this : null);
+    when(transactionParent).thenReturn(this);
+    when(locks).thenReturn(this);
+
+    when(execute(any)).thenAnswer((i) async {
+      assert(open);
+      final statement = i.positionalArguments[0] as StatementInfo;
+      if (statement.needsResultSet) {
+        return QueryResult(
+          resultSet: RawResultSet.fromRows(
+            columnNames: const [],
+            rows: const [],
+          ),
+          affectedRows: 0,
+          lastInsertRowId: 0,
+        );
+      } else {
+        return QueryResult(
+          resultSet: null,
+          affectedRows: 0,
+          lastInsertRowId: 0,
         );
       }
+    });
+    when(executeBatch(any)).thenAnswer((i) async {
+      assert(open);
+      return const [];
+    });
+    when(close()).thenAnswer((_) async {
+      assert(open);
 
-      opened = true;
+      open = false;
+      closedCompleter.complete();
+    });
+    when(closed).thenAnswer((_) => closedCompleter.future);
+    when(isClosed).thenAnswer((_) => !open);
 
-      return true;
+    when(schemaVersion).thenAnswer((i) async {
+      assert(open);
+      return 0;
+    });
+    when(writeSchemaVersion(any)).thenAnswer((i) async {
+      assert(open);
+    });
+    when(exclusive()).thenAnswer((i) async {
+      assert(open);
+      return exclusiveExecutor;
+    });
+    when(begin(any)).thenAnswer((i) async {
+      assert(open);
+      return transactions;
     });
 
-    when(close()).thenAnswer((_) async {
-      opened = false;
+    when(commit()).thenAnswer((_) async {
+      closedCompleter.complete();
+    });
+    when(rollback()).thenAnswer((_) async {
+      closedCompleter.complete();
     });
   }
 
   @override
-  SqlDialect get dialect =>
-      _nsm(Invocation.getter(#dialect), SqlDialect.sqlite);
+  PersistentSchemaVersion? get persistentSchemaVersion =>
+      _nsm(Invocation.getter(#persistentSchemaVersion), this);
 
   @override
-  Future<bool> ensureOpen(QueryExecutorUser? user) =>
-      _nsm(Invocation.method(#ensureOpen, [user]), Future.value(true));
+  DriftTransactionSession? get transaction =>
+      _nsm(Invocation.getter(#transaction), this);
 
   @override
-  Future<List<Map<String, Object?>>> runSelect(
-    String? statement,
-    List<Object?>? args,
-  ) => _nsm(
-    Invocation.method(#runSelect, [statement, args]),
-    Future.value(<Map<String, Object?>>[]),
+  DriftTransactionParent? get transactionParent =>
+      _nsm(Invocation.getter(#transactionParent), this);
+
+  @override
+  DriftSessionWithInternalLocks? get locks =>
+      _nsm(Invocation.getter(#locks), this);
+
+  @override
+  Future<QueryResult> execute(StatementInfo? statement, {AbortToken? abort}) =>
+      _nsm(
+        Invocation.method(#execute, [statement]),
+        Future.value(QueryResult(resultSet: null)),
+      );
+
+  @override
+  Future<List<QueryResult>> executeBatch(
+    StatementBatch? statement, {
+    AbortToken? abort,
+  }) => _nsm(
+    Invocation.method(#executeBatch, [statement]),
+    Future.value(const <QueryResult>[]),
   );
-
-  @override
-  Future<int> runInsert(String? statement, List<Object?>? args) =>
-      _nsm(Invocation.method(#runInsert, [statement, args]), Future.value(0));
-
-  @override
-  Future<int> runUpdate(String? statement, List<Object?>? args) =>
-      _nsm(Invocation.method(#runUpdate, [statement, args]), Future.value(0));
-
-  @override
-  Future<int> runDelete(String? statement, List<Object?>? args) =>
-      _nsm(Invocation.method(#runDelete, [statement, args]), Future.value(0));
-
-  @override
-  Future<void> runCustom(String? statement, [List<Object?>? args]) => _nsm(
-    Invocation.method(#runCustom, [statement, args]),
-    Future.value(null),
-  );
-
-  @override
-  Future<void> runBatched(BatchedStatements? statements) =>
-      _nsm(Invocation.method(#runBatched, [statements]), Future.value(null));
-
-  @override
-  TransactionExecutor beginTransaction() =>
-      _nsm(Invocation.method(#beginTransaction, []), transactions) ??
-      transactions;
-
-  @override
-  QueryExecutor beginExclusive() =>
-      _nsm(Invocation.method(#beginExclusive, []), exclusive) ?? exclusive;
 
   @override
   Future<void> close() =>
-      _nsm(Invocation.method(#close, []), Future.value(null));
-}
-
-class MockTransactionExecutor extends MockExecutor
-    implements TransactionExecutor {
-  MockTransactionExecutor() {
-    when(supportsNestedTransactions).thenReturn(true);
-    when(send()).thenAnswer((_) => Future.value(null));
-    when(rollback()).thenAnswer((_) => Future.value(null));
-  }
+      _nsm(Invocation.method(#close, []), Future<void>.value());
 
   @override
-  bool get supportsNestedTransactions {
-    return _nsm(Invocation.getter(#supportsNestedTransactions), true);
-  }
+  Future<void> get closed =>
+      _nsm(Invocation.getter(#closed), Future<void>.value());
 
   @override
-  Future<void> send() {
-    return _nsm(Invocation.method(#send, []), Future.value(null));
+  bool get isClosed => _nsm(Invocation.getter(#isClosed), false);
+
+  @override
+  Future<int> get schemaVersion =>
+      _nsm(Invocation.getter(#schemaVersion), Future.value(0));
+
+  @override
+  Future<void> writeSchemaVersion(int? version) => _nsm(
+    Invocation.method(#writeSchemaVersion, [version]),
+    Future<void>.value(),
+  );
+
+  @override
+  Future<DriftSession> exclusive({AbortToken? abort}) =>
+      _nsm(Invocation.method(#exclusive, []), _neverComplete<DriftSession>());
+
+  @override
+  Future<DriftSession> begin(
+    TransactionOptions? options, {
+    AbortToken? abort,
+  }) => _nsm(
+    Invocation.method(#begin, [options]),
+    _neverComplete<DriftSession>(),
+  );
+
+  @override
+  Future<void> commit() {
+    return _nsm(Invocation.method(#commit, []), Future.value(null));
   }
 
   @override
   Future<void> rollback() =>
       _nsm(Invocation.method(#rollback, []), Future.value(null));
+
+  /// Utility for asserting that a given SQL statement was executed.
+  Future<QueryResult> executeSql(Object? sql, [Object? variables = isEmpty]) =>
+      execute(
+        argThat(
+          isA<StatementInfo>()
+              .having((e) => e.sql, 'sql', sql)
+              .having((e) => e.variables, 'variables', variables),
+        ),
+      );
+
+  static Future<T> _neverComplete<T>() => Completer<T>().future;
 }
 
 extension on Mock {

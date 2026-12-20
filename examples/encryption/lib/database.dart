@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:drift_sqlite/drift_sqlite.dart';
 
 part 'database.g.dart';
 
@@ -11,12 +12,12 @@ part 'database.g.dart';
 const _encryptionPassword = 'drift.example.unsafe_password';
 
 class Notes extends Table {
-  IntColumn get id => integer().autoIncrement()();
-  TextColumn get content => text()();
+  IntColumn get id => integer().autoIncrement();
+  TextColumn get content => text();
 }
 
 @DriftDatabase(tables: [Notes])
-class MyEncryptedDatabase extends _$MyEncryptedDatabase {
+final class MyEncryptedDatabase extends _$MyEncryptedDatabase {
   MyEncryptedDatabase() : super(_openDatabase());
 
   @override
@@ -28,11 +29,11 @@ class MyEncryptedDatabase extends _$MyEncryptedDatabase {
   }
 }
 
-QueryExecutor _openDatabase() {
+DriftConnection _openDatabase() {
   return driftDatabase(
     name: 'encrypted_database',
     native: DriftNativeOptions(
-      setup: (db) {
+      setup: (db, {required bool isWriter}) {
         final result = db.select('pragma cipher');
         if (result.isEmpty) {
           throw UnsupportedError(

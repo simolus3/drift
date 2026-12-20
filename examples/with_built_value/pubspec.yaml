@@ -7,7 +7,7 @@ environment:
   sdk: ^3.5.0
 
 dependencies:
-  drift: ^2.11.0
+  drift:
   built_value: ^8.0.0
 
 dev_dependencies:

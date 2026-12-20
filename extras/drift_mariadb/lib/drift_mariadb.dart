@@ -2,7 +2,7 @@
 @experimental
 library;
 
-import 'package:drift3_preview/drift.dart';
+import 'package:drift/drift.dart';
 import 'package:drift_mariadb/src/dialect.dart';
 import 'package:drift_mariadb/src/session.dart';
 import 'package:meta/meta.dart';

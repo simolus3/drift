@@ -1,10 +1,13 @@
+import 'dart:typed_data';
+
 import 'package:async/async.dart';
-import 'package:drift/drift.dart' hide isNull;
+import 'package:drift/drift.dart';
+import 'package:drift/internal/versioned_schema.dart';
+import 'package:drift_sqlite/drift_sqlite.dart';
 import 'package:test/test.dart';
 
 import '../generated/todos.dart';
-import '../skips.dart';
-import '../test_utils/test_utils.dart';
+import '../test_utils.dart';
 
 void main() {
   late TodoDb db;
@@ -56,13 +59,26 @@ void main() {
           onConflict: DoUpdate.withExcluded(
             (old, excluded) => CategoriesCompanion.custom(
               description:
-                  old.description + const Constant(' ') + excluded.description,
+                  old.description + const Literal(' ') + excluded.description,
             ),
           ),
         );
 
     row = await db.select(db.categories).getSingle();
     expect(row.description, 'original description new description');
+  });
+
+  test('upsert writes null columns from row object', () async {
+    // Regression test for https://github.com/simolus3/drift/issues/2998
+    final department = await db
+        .into(db.department)
+        .insertReturning(DepartmentCompanion.insert(name: Value('name')));
+    final withoutName = department.copyWith(name: Value(null));
+
+    await db.into(db.department).insertOnConflictUpdate(withoutName);
+
+    final resultingDepartment = await db.departmentQueries.all().getSingle();
+    expect(resultingDepartment.name, isNull);
   });
 
   test(
@@ -87,12 +103,10 @@ void main() {
             onConflict: DoUpdate.withExcluded(
               (old, excluded) => CategoriesCompanion.custom(
                 description:
-                    old.description +
-                    const Constant(' ') +
-                    excluded.description,
+                    old.description + const Literal(' ') + excluded.description,
               ),
               where: (old, excluded) =>
-                  excluded.priority.isBiggerOrEqual(old.priority),
+                  excluded.priority.isGreaterOrEqual(old.priority),
             ),
           );
 
@@ -126,12 +140,10 @@ void main() {
             onConflict: DoUpdate.withExcluded(
               (old, excluded) => CategoriesCompanion.custom(
                 description:
-                    old.description +
-                    const Constant(' ') +
-                    excluded.description,
+                    old.description + const Literal(' ') + excluded.description,
               ),
               where: (old, excluded) =>
-                  excluded.priority.isBiggerOrEqual(old.priority),
+                  excluded.priority.isGreaterOrEqual(old.priority),
             ),
           );
 
@@ -173,12 +185,12 @@ void main() {
       await expectLater(
         db
             .into(db.categories)
+            .mode(InsertMode.insertOrIgnore)
             .insertReturning(
               CategoriesCompanion.insert(
                 id: Value(entry.id),
                 description: 'Attempted overwrie',
               ),
-              mode: InsertMode.insertOrIgnore,
             ),
         throwsA(
           isStateError.having(
@@ -192,30 +204,19 @@ void main() {
       await expectLater(
         db
             .into(db.categories)
+            .mode(InsertMode.insertOrIgnore)
             .insertReturningOrNull(
               CategoriesCompanion.insert(
                 id: Value(entry.id),
                 description: 'Attempted overwrie',
               ),
-              mode: InsertMode.insertOrIgnore,
             ),
-        completion(isNull),
-      );
-
-      await expectLater(
-        db.categories.insertReturningOrNull(
-          CategoriesCompanion.insert(
-            id: Value(entry.id),
-            description: 'Attempted overwrie',
-          ),
-          mode: InsertMode.insertOrIgnore,
-        ),
         completion(isNull),
       );
 
       await updates.cancel(immediate: true);
     });
-  }, skip: ifOlderThanSqlite335(sqlite3Version));
+  });
 
   test('generates working check constraints', () async {
     // creationTime has a constraint ensuring that the value must be larger than
@@ -264,34 +265,41 @@ void main() {
   });
 
   group('insertAll', () {
-    late CustomTable table;
+    late VersionedTable table;
 
     setUp(() async {
-      table = CustomTable('tbl', db, [
-        GeneratedColumn(
-          'id',
-          'tbl',
-          false,
-          type: DriftSqlType.int,
-          defaultConstraints: GeneratedColumn.constraintIsAlways('PRIMARY KEY'),
-        ),
-        GeneratedColumn(
-          'parent',
-          'tbl',
-          true,
-          type: DriftSqlType.int,
-          defaultConstraints: GeneratedColumn.constraintIsAlways(
-            'REFERENCES tbl (id)',
+      table = VersionedTable(
+        entityName: 'tbl',
+        columns: [
+          () => TableColumn(
+            name: 'id',
+            sqlType: .int,
+            constraints: () => [
+              ColumnPrimaryKeyConstraint(isAutoIncrementing: false),
+            ],
           ),
-        ),
-      ]);
+          () => TableColumn(
+            name: 'parent',
+            sqlType: .int,
+            constraints: () => [
+              ColumnForeignKeyConstraint(
+                otherTableName: 'tbl',
+                otherColumnName: 'id',
+              ),
+            ],
+          ),
+        ],
+        tableConstraints: const [],
+        isStrict: false,
+        withoutRowId: false,
+      );
 
       await db.customStatement('pragma foreign_keys = on;');
       await db.createMigrator().create(table);
     });
 
     test('does not require foreign keys to be ordered', () async {
-      await table.insertAll([
+      await table.statements(db).insertAll([
         RawValuesInsertable({'id': Variable(3), 'parent': Variable(4)}),
         RawValuesInsertable({'id': Variable(4), 'parent': Variable(null)}),
       ]);
@@ -301,13 +309,13 @@ void main() {
               .read<bool>('defer_foreign_keys');
       expect(stillEnabled, isFalse);
 
-      final rows = await table.select().get();
+      final rows = await table.statements(db).select().get();
       expect(rows, hasLength(2));
     });
 
     test('throws an exception if foreign keys are not met', () async {
       await expectLater(
-        table.insertAll([
+        table.statements(db).insertAll([
           RawValuesInsertable({'id': Variable(3), 'parent': Variable(4)}),
           RawValuesInsertable({'id': Variable(44), 'parent': Variable(null)}),
         ]),
@@ -318,7 +326,7 @@ void main() {
 
   group('insert from select', () {
     test('simple', () async {
-      await db.todosTable.insertOne(
+      await db.todosTableQueries.insertOne(
         TodosTableCompanion.insert(content: 'my content'),
       );
 
@@ -330,18 +338,18 @@ void main() {
             columns: {db.todosTable.content: db.todosTable.content},
           );
 
-      final entries = await db.todosTable.all().get();
+      final entries = await db.todosTableQueries.all().get();
       expect(entries, hasLength(2));
     });
 
     test('join', () async {
-      await db.categories.insertOne(
+      await db.categoriesQueries.insertOne(
         CategoriesCompanion.insert(description: 'without entry'),
       );
-      final id = await db.categories.insertOne(
+      final id = await db.categoriesQueries.insertOne(
         CategoriesCompanion.insert(description: 'with entry'),
       );
-      await db.todosTable.insertOne(
+      await db.todosTableQueries.insertOne(
         TodosTableCompanion.insert(
           content: 'my content',
           category: Value(RowId(id)),
@@ -352,15 +360,15 @@ void main() {
         filter: db.todosTable.id.isNotNull(),
       );
       final newDescription = db.categories.description + amountOfTodos.cast();
-      final query = db.selectOnly(db.categories)
-        ..join([
-          leftOuterJoin(
-            db.todosTable,
-            db.categories.id.equalsExp(db.todosTable.category),
-          ),
-        ])
-        ..groupBy([db.categories.id])
-        ..addColumns([newDescription, db.categories.priority]);
+      final query =
+          db
+              .selectOnly(db.categories)
+              .leftOuterJoin(
+                db.todosTable,
+                on: db.categories.id.equalsExp(db.todosTable.category),
+              )
+            ..groupBy([db.categories.id])
+            ..addColumns([newDescription, db.categories.priority]);
 
       await db
           .into(db.categories)
@@ -372,7 +380,7 @@ void main() {
             },
           );
 
-      final categeories = await db.categories.all().get();
+      final categeories = await db.categoriesQueries.all().get();
       expect(categeories.map((e) => e.description), [
         'without entry',
         'with entry',
@@ -382,24 +390,24 @@ void main() {
     });
 
     test('upsert', () async {
-      final originalCategory = await db.categories.insertReturning(
+      final originalCategory = await db.categoriesQueries.insertReturning(
         CategoriesCompanion.insert(description: 'original'),
       );
 
       await db
           .into(db.categories)
           .insertFromSelect(
-            db.categories.select(),
+            db.categoriesQueries.select(),
             columns: {
               db.categories.id: db.categories.id,
               db.categories.description: db.categories.description,
             },
-            onConflict: DoUpdate(
+            onConflict: .doUpdate(
               (row) => CategoriesCompanion(description: Value('updated')),
             ),
           );
 
-      final category = await db.categories.all().get();
+      final category = await db.categoriesQueries.all().get();
       expect(category, [
         originalCategory.copyWith(
           description: 'updated',

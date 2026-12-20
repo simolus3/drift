@@ -1,4 +1,4 @@
-import 'package:drift/drift.dart' hide DriftView;
+import 'package:drift/drift.dart' hide DriftView, CreateTriggerStatement;
 import 'package:sqlparser/sqlparser.dart';
 
 import '../options.dart';

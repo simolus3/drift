@@ -1,4 +1,4 @@
-import 'package:drift3_preview/drift.dart';
+import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 
 /// A row storing parsed result sets and computed expressions for the manager

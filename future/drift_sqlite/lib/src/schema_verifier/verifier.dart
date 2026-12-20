@@ -1,6 +1,6 @@
-import 'package:drift3_preview/drift.dart';
+import 'package:drift/drift.dart';
 // ignore: implementation_imports
-import 'package:drift/src/drift3_preview/src/database/db_base.dart';
+import 'package:drift/src/database/db_base.dart';
 import 'package:sqlite3/common.dart';
 
 import '../connection/connection.dart';

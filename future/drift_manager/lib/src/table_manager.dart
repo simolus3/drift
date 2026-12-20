@@ -1,17 +1,17 @@
 import 'dart:async';
 
 import 'package:collection/collection.dart';
-import 'package:drift3_preview/drift.dart';
+import 'package:drift/drift.dart';
 import 'package:drift_sqlite/drift_sqlite.dart';
-// ignore: depend_on_referenced_packages, implementation_imports
-import 'package:drift/src/drift3_preview/src/utils/single_transformer.dart';
-// ignore: depend_on_referenced_packages, implementation_imports
-import 'package:drift/src/drift3_preview/src/database/connection_user.dart'
+// ignore: implementation_imports
+import 'package:drift/src/utils/single_transformer.dart';
+// ignore: implementation_imports
+import 'package:drift/src/database/connection_user.dart'
     show
         // ignore: invalid_use_of_internal_member
         InternalConnectionUser;
-// ignore: depend_on_referenced_packages, implementation_imports
-import 'package:drift/src/drift3_preview/src/connection/streams/store.dart';
+// ignore: implementation_imports
+import 'package:drift/src/connection/streams/store.dart';
 import 'package:meta/meta.dart';
 
 import 'composer.dart';

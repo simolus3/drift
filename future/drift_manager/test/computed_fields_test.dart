@@ -2,7 +2,7 @@
 
 import 'dart:typed_data';
 
-import 'package:drift3_preview/drift.dart';
+import 'package:drift/drift.dart';
 import 'package:test/test.dart';
 
 import 'database.dart';

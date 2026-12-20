@@ -1,4 +1,4 @@
-import 'package:drift3_preview/drift.dart';
+import 'package:drift/drift.dart';
 import 'package:drift3_remote/src/client.dart';
 import 'package:drift3_remote/src/generated/drift.pbgrpc.dart' as gen;
 import 'package:drift_sqlite/drift_sqlite.dart';

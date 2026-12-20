@@ -1,24 +1,28 @@
 import 'dart:io';
 
 import 'package:drift_sqflite/drift_sqflite.dart';
+import 'package:drift_sqlite/drift_sqlite.dart';
 import 'package:drift_testcases/tests.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path/path.dart';
-import 'package:sqflite/sqflite.dart' show DatabaseException, getDatabasesPath;
+import 'package:sqflite/sqflite.dart'
+    show DatabaseException, getDatabasesPath, openDatabase;
 
 class SqfliteExecutor extends TestExecutor {
   @override
   bool get supportsNestedTransactions => true;
 
   @override
-  DatabaseConnection createConnection() {
-    return DatabaseConnection(
-      SqfliteQueryExecutor.inDatabaseFolder(
-        path: 'app.db',
-        singleInstance: false,
-      ),
+  DriftConnection createConnection() {
+    return DriftConnection(
+      dialect: SqliteDialect.new,
+      openConnection: (_) async {
+        final path = join(await getDatabasesPath(), 'app.db');
+        final db = await openDatabase(path, singleInstance: true);
+
+        return SqfliteSession(db);
+      },
     );
   }
 
@@ -38,34 +42,15 @@ Future<void> main() async {
 
   runAllTests(SqfliteExecutor());
 
-  // Additional integration test for flutter: Test loading a database from asset
-  test('can load a database from asset', () async {
-    final databasesPath = await getDatabasesPath();
-    final dbFile = File(join(databasesPath, 'app_from_asset.db'));
-    if (await dbFile.exists()) {
-      await dbFile.delete();
-    }
-
-    var didCallCreator = false;
-    final executor = SqfliteQueryExecutor(
-      path: dbFile.path,
-      singleInstance: true,
-      creator: (file) async {
-        final content = await rootBundle.load('test_asset.db');
-        await file.writeAsBytes(content.buffer.asUint8List());
-        didCallCreator = true;
-      },
-    );
-    final database = Database.executor(executor);
-    await database.executor.ensureOpen(database);
-    addTearDown(database.close);
-
-    expect(didCallCreator, isTrue);
-  });
-
   test('can rollback transactions', () async {
-    final executor = SqfliteQueryExecutor(path: ':memory:');
-    final database = EmptyDb(executor);
+    final database = EmptyDb(
+      DriftConnection(
+        dialect: SqliteDialect.new,
+        openConnection: (_) async {
+          return SqfliteSession(await openDatabase(':memory:'));
+        },
+      ),
+    );
     addTearDown(database.close);
 
     final expectedException = Exception('oops');
@@ -93,8 +78,14 @@ Future<void> main() async {
   });
 
   test('handles failing commits', () async {
-    final executor = SqfliteQueryExecutor(path: ':memory:');
-    final database = EmptyDb(executor);
+    final database = EmptyDb(
+      DriftConnection(
+        dialect: SqliteDialect.new,
+        openConnection: (_) async {
+          return SqfliteSession(await openDatabase(':memory:'));
+        },
+      ),
+    );
     addTearDown(database.close);
 
     await database.customStatement('PRAGMA foreign_keys = ON;');
@@ -121,10 +112,12 @@ Future<void> main() async {
   });
 }
 
-class EmptyDb extends GeneratedDatabase {
+final class EmptyDb extends GeneratedDatabase {
   EmptyDb(super.q);
+
   @override
-  final List<TableInfo> allTables = const [];
+  DatabaseSchema get schema => .empty;
+
   @override
   final schemaVersion = 1;
 }

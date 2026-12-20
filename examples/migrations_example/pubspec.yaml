@@ -9,6 +9,8 @@ environment:
 dependencies:
   drift:
   drift_dev:
+  drift_sqlite:
+  sqlite3:
 
 dev_dependencies:
   lints: any # resolved by workspace, updated globally

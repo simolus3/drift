@@ -1,7 +1,9 @@
 import 'package:drift/drift.dart';
 import 'package:drift/internal/versioned_schema.dart';
-import 'package:drift_dev/api/migrations_native.dart';
+import 'package:drift_sqlite/drift_sqlite.dart';
+import 'package:drift_sqlite/schema_verifier.dart';
 import 'package:migrations_example/database.steps.dart';
+import 'package:sqlite3/sqlite3.dart' show sqlite3;
 
 import 'tables.dart';
 
@@ -15,7 +17,7 @@ const kDebugMode = true;
   tables: [Users],
   include: {'tables.drift'},
 )
-class Database extends _$Database {
+final class Database extends _$Database {
   @override
   int get schemaVersion => 11;
 
@@ -49,7 +51,8 @@ class Database extends _$Database {
       beforeOpen: (details) async {
         // For Flutter apps, this should be wrapped in an if (kDebugMode) as
         // suggested here: https://drift.simonbinder.eu/Migrations/tests/#verifying-a-database-schema-at-runtime
-        await validateDatabaseSchema();
+        await validateDatabaseSchema(
+            connection: SqliteConnection.inMemory(sqlite3));
       },
     );
   }
@@ -63,7 +66,7 @@ class Database extends _$Database {
         TableMigration(
           schema.users,
           columnTransformer: {
-            schema.users.name: const Constant<String>('no name'),
+            schema.users.name: const Literal<String>('no name'),
           },
           newColumns: [schema.users.name],
         ),

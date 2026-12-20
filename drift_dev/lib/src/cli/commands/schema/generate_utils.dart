@@ -210,15 +210,14 @@ class GenerateUtils {
   ) async {
     final isDrift3 = cli.project.options.drift3Preview;
 
-    final buffer = StringBuffer()..writeln(generatedHeader);
+    final buffer = StringBuffer()
+      ..writeln(generatedHeader)
+      ..writeln("import 'package:drift/drift.dart';");
+
     if (isDrift3) {
-      buffer
-        ..writeln("import 'package:drift3_preview/drift.dart';")
-        ..writeln("import 'package:drift_sqlite/schema_verifier.dart';");
+      buffer.writeln("import 'package:drift_sqlite/schema_verifier.dart';");
     } else {
-      buffer
-        ..writeln("import 'package:drift/drift.dart';")
-        ..writeln("import 'package:drift/internal/migrations.dart';");
+      buffer.writeln("import 'package:drift/internal/migrations.dart';");
     }
 
     for (final version in versions) {

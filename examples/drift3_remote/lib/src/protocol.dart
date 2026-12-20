@@ -4,7 +4,7 @@ library;
 
 import 'dart:typed_data';
 
-import 'package:drift3_preview/drift.dart';
+import 'package:drift/drift.dart';
 import 'package:fixnum/fixnum.dart';
 
 import 'generated/drift.pb.dart' as gen;

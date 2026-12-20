@@ -94,9 +94,7 @@ class LibraryImportManager implements ImportManager {
 
   bool get _isDrift3 => emitter?.writer.options.drift3Preview ?? false;
 
-  String get driftUri => _isDrift3
-      ? 'package:drift3_preview/drift.dart'
-      : 'package:drift/drift.dart';
+  String get driftUri => 'package:drift/drift.dart';
 
   void enforceAlias(Uri uri, String? alias) {
     _importAliases[uri] ??= alias;
@@ -133,7 +131,7 @@ class LibraryImportManager implements ImportManager {
           definitionUri.path,
           from: 'drift/',
         );
-        importLiteral = 'package:drift3_preview/$originalLibrary';
+        importLiteral = 'package:drift/$originalLibrary';
       } else {
         importLiteral = definitionUri.toString();
       }

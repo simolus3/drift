@@ -564,7 +564,7 @@ class Preferences extends Table {
   test('recognizes json columns', () async {
     final backend = await TestBackend.inTest({
       'a|lib/main.dart': '''
-import 'package:drift3_preview/drift.dart';
+import 'package:drift/drift.dart';
 
 class Preferences extends Table {
   TextColumn get key => text()();

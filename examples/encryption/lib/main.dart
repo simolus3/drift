@@ -44,7 +44,7 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Encrypted drift example')),
       body: StreamBuilder<List<Note>>(
-        stream: _database.notes.select().watch(),
+        stream: _database.notesQueries.select().watch(),
         builder: (context, state) {
           if (state.hasError) {
             debugPrintStack(
@@ -103,7 +103,7 @@ class _AddEntryDialogState extends State<_AddEntryDialog> {
       actions: [
         TextButton(
           onPressed: () {
-            widget.database.notes.insertOne(
+            widget.database.notesQueries.insertOne(
               NotesCompanion.insert(content: _controller.text),
             );
             Navigator.of(context).pop();

@@ -1,4 +1,4 @@
-import 'package:drift3_preview/drift.dart';
+import 'package:drift/drift.dart';
 
 import 'common.dart';
 import 'find_differences.dart';

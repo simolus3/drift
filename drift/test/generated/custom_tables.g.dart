@@ -3,63 +3,47 @@
 part of 'custom_tables.dart';
 
 // ignore_for_file: type=lint
-class NoIds extends Table with TableInfo<NoIds, NoIdRow> {
+class NoIds extends Table
+    with ResultSet<NoIdRow, NoIds>
+    implements GeneratedTable<NoIdRow, NoIds> {
   @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  NoIds(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _payloadMeta = const VerificationMeta(
-    'payload',
-  );
-  late final GeneratedColumn<Uint8List> payload = GeneratedColumn<Uint8List>(
-    'payload',
-    aliasedName,
-    false,
-    type: DriftSqlType.blob,
+  final String? alias;
+  NoIds([this.alias]);
+  late final TableColumn<Uint8List> payload = TableColumn<Uint8List>(
+    name: 'payload',
+    sqlType: SqlType.byteArray,
     requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL PRIMARY KEY',
-  );
+    constraints: () => [ColumnConstraint.customSql('NOT NULL PRIMARY KEY')],
+  )..owningResultSet = this;
   @override
-  List<GeneratedColumn> get $columns => [payload];
+  List<TableColumn> get columns => [payload];
   @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
+  String get entityName => $name;
   static const String $name = 'no_ids';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<NoIdRow> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('payload')) {
-      context.handle(
-        _payloadMeta,
-        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_payloadMeta);
-    }
-    return context;
+  NoIds asSelfType() => this;
+
+  @override
+  Set<TableColumn> get resolvedPrimaryKey => {payload};
+  @override
+  NoIdRow? Function(RawRow) createMapperFromPositions(
+    DriftDialect dialect,
+    List<ColumnPosition> positions,
+  ) {
+    final pos$payload = positions[0].index;
+    final type$0 = dialect.byteArrayType;
+    return (RawRow row) {
+      // Not part of row if non-nullable column "payload" is missing
+      if (row[pos$payload] == null) {
+        return null;
+      }
+      return NoIdRow(type$0.dartValue(row[pos$payload]!));
+    };
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {payload};
-  @override
-  NoIdRow map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return NoIdRow(
-      attachedDatabase.typeMapping.read(
-        DriftSqlType.blob,
-        data['${effectivePrefix}payload'],
-      )!,
-    );
-  }
-
-  @override
-  NoIds createAlias(String alias) {
-    return NoIds(attachedDatabase, alias);
+  NoIds withAlias(String alias) {
+    return NoIds(alias);
   }
 
   @override
@@ -67,7 +51,7 @@ class NoIds extends Table with TableInfo<NoIds, NoIdRow> {
   @override
   bool get isStrict => true;
   @override
-  bool get dontWriteConstraints => true;
+  List<TableConstraint> get tableConstraints => [];
 }
 
 class NoIdsCompanion extends UpdateCompanion<NoIdRow> {
@@ -87,7 +71,7 @@ class NoIdsCompanion extends UpdateCompanion<NoIdRow> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     if (payload.present) {
-      map['payload'] = Variable<Uint8List>(payload.value);
+      map['payload'] = Variable<Uint8List>(payload.value, SqlType.byteArray);
     }
     return map;
   }
@@ -101,80 +85,61 @@ class NoIdsCompanion extends UpdateCompanion<NoIdRow> {
   }
 }
 
-class WithDefaults extends Table with TableInfo<WithDefaults, WithDefault> {
+class WithDefaults extends Table
+    with ResultSet<WithDefault, WithDefaults>
+    implements GeneratedTable<WithDefault, WithDefaults> {
   @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  WithDefaults(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _aMeta = const VerificationMeta('a');
-  late final GeneratedColumn<String> a = GeneratedColumn<String>(
-    'a',
-    aliasedName,
-    true,
-    type: const CustomTextType(),
+  final String? alias;
+  WithDefaults([this.alias]);
+  late final TableColumn<String> a = TableColumn<String>(
+    name: 'a',
+    sqlType: const CustomTextType(),
     requiredDuringInsert: false,
-    $customConstraints: 'DEFAULT \'something\'',
-    defaultValue: const CustomExpression('\'something\''),
-  );
-  static const VerificationMeta _bMeta = const VerificationMeta('b');
-  late final GeneratedColumn<int> b = GeneratedColumn<int>(
-    'b',
-    aliasedName,
-    true,
-    type: DriftSqlType.int,
+    constraints: () => [ColumnConstraint.customSql('DEFAULT \'something\'')],
+  )..owningResultSet = this;
+  late final TableColumn<int> b = TableColumn<int>(
+    name: 'b',
+    sqlType: SqlType.int,
     requiredDuringInsert: false,
-    $customConstraints: 'UNIQUE NULL',
-  );
+    constraints: () => [ColumnConstraint.customSql('UNIQUE NULL')],
+  )..owningResultSet = this;
   @override
-  List<GeneratedColumn> get $columns => [a, b];
+  List<TableColumn> get columns => [a, b];
   @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
+  String get entityName => $name;
   static const String $name = 'with_defaults';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<WithDefault> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('a')) {
-      context.handle(_aMeta, a.isAcceptableOrUnknown(data['a']!, _aMeta));
-    }
-    if (data.containsKey('b')) {
-      context.handle(_bMeta, b.isAcceptableOrUnknown(data['b']!, _bMeta));
-    }
-    return context;
+  WithDefaults asSelfType() => this;
+
+  @override
+  Set<TableColumn> get resolvedPrimaryKey => const {};
+  @override
+  WithDefault? Function(RawRow) createMapperFromPositions(
+    DriftDialect dialect,
+    List<ColumnPosition> positions,
+  ) {
+    final pos$a = positions[0].index;
+    final type$0 = const CustomTextType().resolveIn(dialect);
+    final pos$b = positions[1].index;
+    final type$1 = dialect.intType;
+    return (RawRow row) {
+      return WithDefault(
+        a: type$0.nullableDartValue(row[pos$a]),
+        b: type$1.nullableDartValue(row[pos$b]),
+      );
+    };
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => const {};
-  @override
-  WithDefault map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return WithDefault(
-      a: attachedDatabase.typeMapping.read(
-        const CustomTextType(),
-        data['${effectivePrefix}a'],
-      ),
-      b: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}b'],
-      ),
-    );
+  WithDefaults withAlias(String alias) {
+    return WithDefaults(alias);
   }
 
   @override
-  WithDefaults createAlias(String alias) {
-    return WithDefaults(attachedDatabase, alias);
-  }
-
-  @override
-  bool get dontWriteConstraints => true;
+  List<TableConstraint> get tableConstraints => [];
 }
 
-class WithDefault extends DataClass implements Insertable<WithDefault> {
+class WithDefault extends LegacyDataClass implements Insertable<WithDefault> {
   final String? a;
   final int? b;
   const WithDefault({this.a, this.b});
@@ -185,7 +150,7 @@ class WithDefault extends DataClass implements Insertable<WithDefault> {
       map['a'] = Variable<String>(a, const CustomTextType());
     }
     if (!nullToAbsent || b != null) {
-      map['b'] = Variable<int>(b);
+      map['b'] = Variable<int>(b, SqlType.int);
     }
     return map;
   }
@@ -207,13 +172,6 @@ class WithDefault extends DataClass implements Insertable<WithDefault> {
       b: serializer.fromJson<int?>(json['b']),
     );
   }
-  factory WithDefault.fromJsonString(
-    String encodedJson, {
-    ValueSerializer? serializer,
-  }) => WithDefault.fromJson(
-    DataClass.parseJson(encodedJson) as Map<String, dynamic>,
-    serializer: serializer,
-  );
   @override
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
@@ -299,10 +257,10 @@ class WithDefaultsCompanion extends UpdateCompanion<WithDefault> {
       map['a'] = Variable<String>(a.value, const CustomTextType());
     }
     if (b.present) {
-      map['b'] = Variable<int>(b.value);
+      map['b'] = Variable<int>(b.value, SqlType.int);
     }
     if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
+      map['rowid'] = Variable<int>(rowid.value, SqlType.int);
     }
     return map;
   }
@@ -319,90 +277,64 @@ class WithDefaultsCompanion extends UpdateCompanion<WithDefault> {
 }
 
 class WithConstraints extends Table
-    with TableInfo<WithConstraints, WithConstraint> {
+    with ResultSet<WithConstraint, WithConstraints>
+    implements GeneratedTable<WithConstraint, WithConstraints> {
   @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  WithConstraints(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _aMeta = const VerificationMeta('a');
-  late final GeneratedColumn<String> a = GeneratedColumn<String>(
-    'a',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
+  final String? alias;
+  WithConstraints([this.alias]);
+  late final TableColumn<String> a = TableColumn<String>(
+    name: 'a',
+    sqlType: SqlType.text,
     requiredDuringInsert: false,
-    $customConstraints: '',
-  );
-  static const VerificationMeta _bMeta = const VerificationMeta('b');
-  late final GeneratedColumn<int> b = GeneratedColumn<int>(
-    'b',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
+  )..owningResultSet = this;
+  late final TableColumn<int> b = TableColumn<int>(
+    name: 'b',
+    sqlType: SqlType.int,
     requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _cMeta = const VerificationMeta('c');
-  late final GeneratedColumn<double> c = GeneratedColumn<double>(
-    'c',
-    aliasedName,
-    true,
-    type: DriftSqlType.double,
+    constraints: () => [ColumnConstraint.customSql('NOT NULL')],
+  )..owningResultSet = this;
+  late final TableColumn<double> c = TableColumn<double>(
+    name: 'c',
+    sqlType: SqlType.double,
     requiredDuringInsert: false,
-    $customConstraints: '',
-  );
+  )..owningResultSet = this;
   @override
-  List<GeneratedColumn> get $columns => [a, b, c];
+  List<TableColumn> get columns => [a, b, c];
   @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
+  String get entityName => $name;
   static const String $name = 'with_constraints';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<WithConstraint> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('a')) {
-      context.handle(_aMeta, a.isAcceptableOrUnknown(data['a']!, _aMeta));
-    }
-    if (data.containsKey('b')) {
-      context.handle(_bMeta, b.isAcceptableOrUnknown(data['b']!, _bMeta));
-    } else if (isInserting) {
-      context.missing(_bMeta);
-    }
-    if (data.containsKey('c')) {
-      context.handle(_cMeta, c.isAcceptableOrUnknown(data['c']!, _cMeta));
-    }
-    return context;
+  WithConstraints asSelfType() => this;
+
+  @override
+  Set<TableColumn> get resolvedPrimaryKey => const {};
+  @override
+  WithConstraint? Function(RawRow) createMapperFromPositions(
+    DriftDialect dialect,
+    List<ColumnPosition> positions,
+  ) {
+    final pos$a = positions[0].index;
+    final type$0 = dialect.textType;
+    final pos$b = positions[1].index;
+    final type$1 = dialect.intType;
+    final pos$c = positions[2].index;
+    final type$2 = dialect.doubleType;
+    return (RawRow row) {
+      // Not part of row if non-nullable column "b" is missing
+      if (row[pos$b] == null) {
+        return null;
+      }
+      return WithConstraint(
+        a: type$0.nullableDartValue(row[pos$a]),
+        b: type$1.dartValue(row[pos$b]!),
+        c: type$2.nullableDartValue(row[pos$c]),
+      );
+    };
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => const {};
-  @override
-  WithConstraint map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return WithConstraint(
-      a: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}a'],
-      ),
-      b: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}b'],
-      )!,
-      c: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}c'],
-      ),
-    );
-  }
-
-  @override
-  WithConstraints createAlias(String alias) {
-    return WithConstraints(attachedDatabase, alias);
+  WithConstraints withAlias(String alias) {
+    return WithConstraints(alias);
   }
 
   @override
@@ -410,10 +342,11 @@ class WithConstraints extends Table
     'FOREIGN KEY (a, b) REFERENCES with_defaults(a, b)',
   ];
   @override
-  bool get dontWriteConstraints => true;
+  List<TableConstraint> get tableConstraints => [];
 }
 
-class WithConstraint extends DataClass implements Insertable<WithConstraint> {
+class WithConstraint extends LegacyDataClass
+    implements Insertable<WithConstraint> {
   final String? a;
   final int b;
   final double? c;
@@ -422,11 +355,11 @@ class WithConstraint extends DataClass implements Insertable<WithConstraint> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     if (!nullToAbsent || a != null) {
-      map['a'] = Variable<String>(a);
+      map['a'] = Variable<String>(a, SqlType.text);
     }
-    map['b'] = Variable<int>(b);
+    map['b'] = Variable<int>(b, SqlType.int);
     if (!nullToAbsent || c != null) {
-      map['c'] = Variable<double>(c);
+      map['c'] = Variable<double>(c, SqlType.double);
     }
     return map;
   }
@@ -450,13 +383,6 @@ class WithConstraint extends DataClass implements Insertable<WithConstraint> {
       c: serializer.fromJson<double?>(json['c']),
     );
   }
-  factory WithConstraint.fromJsonString(
-    String encodedJson, {
-    ValueSerializer? serializer,
-  }) => WithConstraint.fromJson(
-    DataClass.parseJson(encodedJson) as Map<String, dynamic>,
-    serializer: serializer,
-  );
   @override
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
@@ -554,16 +480,16 @@ class WithConstraintsCompanion extends UpdateCompanion<WithConstraint> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     if (a.present) {
-      map['a'] = Variable<String>(a.value);
+      map['a'] = Variable<String>(a.value, SqlType.text);
     }
     if (b.present) {
-      map['b'] = Variable<int>(b.value);
+      map['b'] = Variable<int>(b.value, SqlType.int);
     }
     if (c.present) {
-      map['c'] = Variable<double>(c.value);
+      map['c'] = Variable<double>(c.value, SqlType.double);
     }
     if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
+      map['rowid'] = Variable<int>(rowid.value, SqlType.int);
     }
     return map;
   }
@@ -580,122 +506,85 @@ class WithConstraintsCompanion extends UpdateCompanion<WithConstraint> {
   }
 }
 
-class ConfigTable extends Table with TableInfo<ConfigTable, Config> {
+class ConfigTable extends Table
+    with ResultSet<Config, ConfigTable>
+    implements GeneratedTable<Config, ConfigTable> {
   @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  ConfigTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _configKeyMeta = const VerificationMeta(
-    'configKey',
-  );
-  late final GeneratedColumn<String> configKey = GeneratedColumn<String>(
-    'config_key',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
+  final String? alias;
+  ConfigTable([this.alias]);
+  late final TableColumn<String> configKey = TableColumn<String>(
+    name: 'config_key',
+    sqlType: SqlType.text,
     requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL PRIMARY KEY',
-  );
-  static const VerificationMeta _configValueMeta = const VerificationMeta(
-    'configValue',
-  );
-  late final GeneratedColumn<DriftAny> configValue = GeneratedColumn<DriftAny>(
-    'config_value',
-    aliasedName,
-    true,
-    type: DriftSqlType.any,
+    constraints: () => [ColumnConstraint.customSql('NOT NULL PRIMARY KEY')],
+  )..owningResultSet = this;
+  late final TableColumn<DriftAny> configValue = TableColumn<DriftAny>(
+    name: 'config_value',
+    sqlType: const AnyType(),
     requiredDuringInsert: false,
-    $customConstraints: '',
-  );
-  late final GeneratedColumnWithTypeConverter<SyncType?, int> syncState =
-      GeneratedColumn<int>(
-        'sync_state',
-        aliasedName,
-        true,
-        type: DriftSqlType.int,
-        requiredDuringInsert: false,
-        $customConstraints: '',
-      ).withConverter<SyncType?>(ConfigTable.$convertersyncStaten);
-  late final GeneratedColumnWithTypeConverter<SyncType?, int>
-  syncStateImplicit = GeneratedColumn<int>(
-    'sync_state_implicit',
-    aliasedName,
-    true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    $customConstraints: '',
-  ).withConverter<SyncType?>(ConfigTable.$convertersyncStateImplicitn);
+  )..owningResultSet = this;
+  late final TableColumnWithTypeConverter<SyncType?, int> syncState =
+      TableColumn<int>(
+          name: 'sync_state',
+          sqlType: SqlType.int,
+          requiredDuringInsert: false,
+        ).withConverter<SyncType?>(ConfigTable.$convertersyncStaten)
+        ..owningResultSet = this;
+  late final TableColumnWithTypeConverter<SyncType?, int> syncStateImplicit =
+      TableColumn<int>(
+          name: 'sync_state_implicit',
+          sqlType: SqlType.int,
+          requiredDuringInsert: false,
+        ).withConverter<SyncType?>(ConfigTable.$convertersyncStateImplicitn)
+        ..owningResultSet = this;
   @override
-  List<GeneratedColumn> get $columns => [
+  List<TableColumn> get columns => [
     configKey,
     configValue,
     syncState,
     syncStateImplicit,
   ];
   @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
+  String get entityName => $name;
   static const String $name = 'config';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<Config> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('config_key')) {
-      context.handle(
-        _configKeyMeta,
-        configKey.isAcceptableOrUnknown(data['config_key']!, _configKeyMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_configKeyMeta);
-    }
-    if (data.containsKey('config_value')) {
-      context.handle(
-        _configValueMeta,
-        configValue.isAcceptableOrUnknown(
-          data['config_value']!,
-          _configValueMeta,
+  ConfigTable asSelfType() => this;
+
+  @override
+  Set<TableColumn> get resolvedPrimaryKey => {configKey};
+  @override
+  Config? Function(RawRow) createMapperFromPositions(
+    DriftDialect dialect,
+    List<ColumnPosition> positions,
+  ) {
+    final pos$configKey = positions[0].index;
+    final type$0 = dialect.textType;
+    final pos$configValue = positions[1].index;
+    final type$1 = const AnyType().resolveIn(dialect);
+    final pos$syncState = positions[2].index;
+    final type$2 = dialect.intType;
+    final pos$syncStateImplicit = positions[3].index;
+    return (RawRow row) {
+      // Not part of row if non-nullable column "configKey" is missing
+      if (row[pos$configKey] == null) {
+        return null;
+      }
+      return Config(
+        configKey: type$0.dartValue(row[pos$configKey]!),
+        configValue: type$1.nullableDartValue(row[pos$configValue]),
+        syncState: ConfigTable.$convertersyncStaten.fromSql(
+          type$2.nullableDartValue(row[pos$syncState]),
+        ),
+        syncStateImplicit: ConfigTable.$convertersyncStateImplicitn.fromSql(
+          type$2.nullableDartValue(row[pos$syncStateImplicit]),
         ),
       );
-    }
-    return context;
+    };
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {configKey};
-  @override
-  Config map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return Config(
-      configKey: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}config_key'],
-      )!,
-      configValue: attachedDatabase.typeMapping.read(
-        DriftSqlType.any,
-        data['${effectivePrefix}config_value'],
-      ),
-      syncState: ConfigTable.$convertersyncStaten.fromSql(
-        attachedDatabase.typeMapping.read(
-          DriftSqlType.int,
-          data['${effectivePrefix}sync_state'],
-        ),
-      ),
-      syncStateImplicit: ConfigTable.$convertersyncStateImplicitn.fromSql(
-        attachedDatabase.typeMapping.read(
-          DriftSqlType.int,
-          data['${effectivePrefix}sync_state_implicit'],
-        ),
-      ),
-    );
-  }
-
-  @override
-  ConfigTable createAlias(String alias) {
-    return ConfigTable(attachedDatabase, alias);
+  ConfigTable withAlias(String alias) {
+    return ConfigTable(alias);
   }
 
   static TypeConverter<SyncType, int> $convertersyncState =
@@ -711,10 +600,10 @@ class ConfigTable extends Table with TableInfo<ConfigTable, Config> {
   @override
   bool get isStrict => true;
   @override
-  bool get dontWriteConstraints => true;
+  List<TableConstraint> get tableConstraints => [];
 }
 
-class Config extends DataClass implements Insertable<Config> {
+class Config extends LegacyDataClass implements Insertable<Config> {
   final String configKey;
 
   /// The current value associated with the [configKey]
@@ -730,18 +619,20 @@ class Config extends DataClass implements Insertable<Config> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    map['config_key'] = Variable<String>(configKey);
+    map['config_key'] = Variable<String>(configKey, SqlType.text);
     if (!nullToAbsent || configValue != null) {
-      map['config_value'] = Variable<DriftAny>(configValue);
+      map['config_value'] = Variable<DriftAny>(configValue, const AnyType());
     }
     if (!nullToAbsent || syncState != null) {
       map['sync_state'] = Variable<int>(
         ConfigTable.$convertersyncStaten.toSql(syncState),
+        SqlType.int,
       );
     }
     if (!nullToAbsent || syncStateImplicit != null) {
       map['sync_state_implicit'] = Variable<int>(
         ConfigTable.$convertersyncStateImplicitn.toSql(syncStateImplicit),
+        SqlType.int,
       );
     }
     return map;
@@ -776,13 +667,6 @@ class Config extends DataClass implements Insertable<Config> {
       ),
     );
   }
-  factory Config.fromJsonString(
-    String encodedJson, {
-    ValueSerializer? serializer,
-  }) => Config.fromJson(
-    DataClass.parseJson(encodedJson) as Map<String, dynamic>,
-    serializer: serializer,
-  );
   @override
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
@@ -902,23 +786,28 @@ class ConfigCompanion extends UpdateCompanion<Config> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     if (configKey.present) {
-      map['config_key'] = Variable<String>(configKey.value);
+      map['config_key'] = Variable<String>(configKey.value, SqlType.text);
     }
     if (configValue.present) {
-      map['config_value'] = Variable<DriftAny>(configValue.value);
+      map['config_value'] = Variable<DriftAny>(
+        configValue.value,
+        const AnyType(),
+      );
     }
     if (syncState.present) {
       map['sync_state'] = Variable<int>(
         ConfigTable.$convertersyncStaten.toSql(syncState.value),
+        SqlType.int,
       );
     }
     if (syncStateImplicit.present) {
       map['sync_state_implicit'] = Variable<int>(
         ConfigTable.$convertersyncStateImplicitn.toSql(syncStateImplicit.value),
+        SqlType.int,
       );
     }
     if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
+      map['rowid'] = Variable<int>(rowid.value, SqlType.int);
     }
     return map;
   }
@@ -936,134 +825,73 @@ class ConfigCompanion extends UpdateCompanion<Config> {
   }
 }
 
-class Mytable extends Table with TableInfo<Mytable, MytableData> {
+class Mytable extends Table
+    with ResultSet<MytableData, Mytable>
+    implements GeneratedTable<MytableData, Mytable> {
   @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  Mytable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _someidMeta = const VerificationMeta('someid');
-  late final GeneratedColumn<int> someid = GeneratedColumn<int>(
-    'someid',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
+  final String? alias;
+  Mytable([this.alias]);
+  late final TableColumn<int> someid = TableColumn<int>(
+    name: 'someid',
+    sqlType: SqlType.int,
     requiredDuringInsert: false,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _sometextMeta = const VerificationMeta(
-    'sometext',
-  );
-  late final GeneratedColumn<String> sometext = GeneratedColumn<String>(
-    'sometext',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
+    constraints: () => [ColumnConstraint.customSql('NOT NULL')],
+  )..owningResultSet = this;
+  late final TableColumn<String> sometext = TableColumn<String>(
+    name: 'sometext',
+    sqlType: SqlType.text,
     requiredDuringInsert: false,
-    $customConstraints: '',
-  );
-  static const VerificationMeta _isInsertingMeta = const VerificationMeta(
-    'isInserting',
-  );
-  late final GeneratedColumn<bool> isInserting = GeneratedColumn<bool>(
-    'is_inserting',
-    aliasedName,
-    true,
-    type: DriftSqlType.bool,
+  )..owningResultSet = this;
+  late final TableColumn<bool> isInserting = TableColumn<bool>(
+    name: 'is_inserting',
+    sqlType: SqlType.bool,
     requiredDuringInsert: false,
-    $customConstraints: '',
-  );
-  static const VerificationMeta _somedateMeta = const VerificationMeta(
-    'somedate',
-  );
-  late final GeneratedColumn<DateTime> somedate = GeneratedColumn<DateTime>(
-    'somedate',
-    aliasedName,
-    true,
-    type: DriftSqlType.dateTime,
+  )..owningResultSet = this;
+  late final TableColumn<DateTime> somedate = TableColumn<DateTime>(
+    name: 'somedate',
+    sqlType: SqlType.dateTime,
     requiredDuringInsert: false,
-    $customConstraints: '',
-  );
+  )..owningResultSet = this;
   @override
-  List<GeneratedColumn> get $columns => [
-    someid,
-    sometext,
-    isInserting,
-    somedate,
-  ];
+  List<TableColumn> get columns => [someid, sometext, isInserting, somedate];
   @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
+  String get entityName => $name;
   static const String $name = 'mytable';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<MytableData> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('someid')) {
-      context.handle(
-        _someidMeta,
-        someid.isAcceptableOrUnknown(data['someid']!, _someidMeta),
+  Mytable asSelfType() => this;
+
+  @override
+  Set<TableColumn> get resolvedPrimaryKey => {someid};
+  @override
+  MytableData? Function(RawRow) createMapperFromPositions(
+    DriftDialect dialect,
+    List<ColumnPosition> positions,
+  ) {
+    final pos$someid = positions[0].index;
+    final type$0 = dialect.intType;
+    final pos$sometext = positions[1].index;
+    final type$1 = dialect.textType;
+    final pos$isInserting = positions[2].index;
+    final type$2 = dialect.boolType;
+    final pos$somedate = positions[3].index;
+    final type$3 = dialect.dateTimeType;
+    return (RawRow row) {
+      // Not part of row if non-nullable column "someid" is missing
+      if (row[pos$someid] == null) {
+        return null;
+      }
+      return MytableData(
+        someid: type$0.dartValue(row[pos$someid]!),
+        sometext: type$1.nullableDartValue(row[pos$sometext]),
+        isInserting: type$2.nullableDartValue(row[pos$isInserting]),
+        somedate: type$3.nullableDartValue(row[pos$somedate]),
       );
-    }
-    if (data.containsKey('sometext')) {
-      context.handle(
-        _sometextMeta,
-        sometext.isAcceptableOrUnknown(data['sometext']!, _sometextMeta),
-      );
-    }
-    if (data.containsKey('is_inserting')) {
-      context.handle(
-        _isInsertingMeta,
-        this.isInserting.isAcceptableOrUnknown(
-          data['is_inserting']!,
-          _isInsertingMeta,
-        ),
-      );
-    }
-    if (data.containsKey('somedate')) {
-      context.handle(
-        _somedateMeta,
-        somedate.isAcceptableOrUnknown(data['somedate']!, _somedateMeta),
-      );
-    }
-    return context;
+    };
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {someid};
-  @override
-  List<Set<GeneratedColumn>> get uniqueKeys => [
-    {sometext, isInserting},
-  ];
-  @override
-  MytableData map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return MytableData(
-      someid: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}someid'],
-      )!,
-      sometext: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}sometext'],
-      ),
-      isInserting: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}is_inserting'],
-      ),
-      somedate: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}somedate'],
-      ),
-    );
-  }
-
-  @override
-  Mytable createAlias(String alias) {
-    return Mytable(attachedDatabase, alias);
+  Mytable withAlias(String alias) {
+    return Mytable(alias);
   }
 
   @override
@@ -1072,10 +900,10 @@ class Mytable extends Table with TableInfo<Mytable, MytableData> {
     'UNIQUE (sometext, is_inserting)',
   ];
   @override
-  bool get dontWriteConstraints => true;
+  List<TableConstraint> get tableConstraints => [];
 }
 
-class MytableData extends DataClass implements Insertable<MytableData> {
+class MytableData extends LegacyDataClass implements Insertable<MytableData> {
   final int someid;
   final String? sometext;
   final bool? isInserting;
@@ -1089,15 +917,15 @@ class MytableData extends DataClass implements Insertable<MytableData> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    map['someid'] = Variable<int>(someid);
+    map['someid'] = Variable<int>(someid, SqlType.int);
     if (!nullToAbsent || sometext != null) {
-      map['sometext'] = Variable<String>(sometext);
+      map['sometext'] = Variable<String>(sometext, SqlType.text);
     }
     if (!nullToAbsent || isInserting != null) {
-      map['is_inserting'] = Variable<bool>(isInserting);
+      map['is_inserting'] = Variable<bool>(isInserting, SqlType.bool);
     }
     if (!nullToAbsent || somedate != null) {
-      map['somedate'] = Variable<DateTime>(somedate);
+      map['somedate'] = Variable<DateTime>(somedate, SqlType.dateTime);
     }
     return map;
   }
@@ -1129,13 +957,6 @@ class MytableData extends DataClass implements Insertable<MytableData> {
       somedate: serializer.fromJson<DateTime?>(json['somedate']),
     );
   }
-  factory MytableData.fromJsonString(
-    String encodedJson, {
-    ValueSerializer? serializer,
-  }) => MytableData.fromJson(
-    DataClass.parseJson(encodedJson) as Map<String, dynamic>,
-    serializer: serializer,
-  );
   @override
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
@@ -1241,16 +1062,16 @@ class MytableCompanion extends UpdateCompanion<MytableData> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     if (someid.present) {
-      map['someid'] = Variable<int>(someid.value);
+      map['someid'] = Variable<int>(someid.value, SqlType.int);
     }
     if (sometext.present) {
-      map['sometext'] = Variable<String>(sometext.value);
+      map['sometext'] = Variable<String>(sometext.value, SqlType.text);
     }
     if (isInserting.present) {
-      map['is_inserting'] = Variable<bool>(isInserting.value);
+      map['is_inserting'] = Variable<bool>(isInserting.value, SqlType.bool);
     }
     if (somedate.present) {
-      map['somedate'] = Variable<DateTime>(somedate.value);
+      map['somedate'] = Variable<DateTime>(somedate.value, SqlType.dateTime);
     }
     return map;
   }
@@ -1268,112 +1089,73 @@ class MytableCompanion extends UpdateCompanion<MytableData> {
 }
 
 class Email extends Table
-    with TableInfo<Email, EMail>, VirtualTableInfo<Email, EMail> {
+    with ResultSet<EMail, Email>
+    implements GeneratedTable<EMail, Email>, VirtualTableInfo<EMail, Email> {
   @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  Email(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _senderMeta = const VerificationMeta('sender');
-  late final GeneratedColumn<String> sender = GeneratedColumn<String>(
-    'sender',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
+  final String? alias;
+  Email([this.alias]);
+  late final TableColumn<String> sender = TableColumn<String>(
+    name: 'sender',
+    sqlType: SqlType.text,
     requiredDuringInsert: true,
-    $customConstraints: '',
-  );
-  static const VerificationMeta _titleMeta = const VerificationMeta('title');
-  late final GeneratedColumn<String> title = GeneratedColumn<String>(
-    'title',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
+    constraints: () => [const ColumnNotNullConstraint()],
+  )..owningResultSet = this;
+  late final TableColumn<String> title = TableColumn<String>(
+    name: 'title',
+    sqlType: SqlType.text,
     requiredDuringInsert: true,
-    $customConstraints: '',
-  );
-  static const VerificationMeta _bodyMeta = const VerificationMeta('body');
-  late final GeneratedColumn<String> body = GeneratedColumn<String>(
-    'body',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
+    constraints: () => [const ColumnNotNullConstraint()],
+  )..owningResultSet = this;
+  late final TableColumn<String> body = TableColumn<String>(
+    name: 'body',
+    sqlType: SqlType.text,
     requiredDuringInsert: true,
-    $customConstraints: '',
-  );
+    constraints: () => [const ColumnNotNullConstraint()],
+  )..owningResultSet = this;
   @override
-  List<GeneratedColumn> get $columns => [sender, title, body];
+  List<TableColumn> get columns => [sender, title, body];
   @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
+  String get entityName => $name;
   static const String $name = 'email';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<EMail> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('sender')) {
-      context.handle(
-        _senderMeta,
-        sender.isAcceptableOrUnknown(data['sender']!, _senderMeta),
+  Email asSelfType() => this;
+
+  @override
+  Set<TableColumn> get resolvedPrimaryKey => const {};
+  @override
+  EMail? Function(RawRow) createMapperFromPositions(
+    DriftDialect dialect,
+    List<ColumnPosition> positions,
+  ) {
+    final pos$sender = positions[0].index;
+    final type$0 = dialect.textType;
+    final pos$title = positions[1].index;
+    final pos$body = positions[2].index;
+    return (RawRow row) {
+      // Not part of row if non-nullable column "sender" is missing
+      if (row[pos$sender] == null) {
+        return null;
+      }
+      return EMail(
+        sender: type$0.dartValue(row[pos$sender]!),
+        title: type$0.dartValue(row[pos$title]!),
+        body: type$0.dartValue(row[pos$body]!),
       );
-    } else if (isInserting) {
-      context.missing(_senderMeta);
-    }
-    if (data.containsKey('title')) {
-      context.handle(
-        _titleMeta,
-        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_titleMeta);
-    }
-    if (data.containsKey('body')) {
-      context.handle(
-        _bodyMeta,
-        body.isAcceptableOrUnknown(data['body']!, _bodyMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_bodyMeta);
-    }
-    return context;
+    };
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => const {};
-  @override
-  EMail map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return EMail(
-      sender: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}sender'],
-      )!,
-      title: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}title'],
-      )!,
-      body: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}body'],
-      )!,
-    );
+  Email withAlias(String alias) {
+    return Email(alias);
   }
 
   @override
-  Email createAlias(String alias) {
-    return Email(attachedDatabase, alias);
-  }
-
-  @override
-  bool get dontWriteConstraints => true;
+  List<TableConstraint> get tableConstraints => [];
   @override
   String get moduleAndArgs => 'fts5(sender, title, body)';
 }
 
-class EMail extends DataClass implements Insertable<EMail> {
+class EMail extends LegacyDataClass implements Insertable<EMail> {
   final String sender;
   final String title;
   final String body;
@@ -1381,9 +1163,9 @@ class EMail extends DataClass implements Insertable<EMail> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    map['sender'] = Variable<String>(sender);
-    map['title'] = Variable<String>(title);
-    map['body'] = Variable<String>(body);
+    map['sender'] = Variable<String>(sender, SqlType.text);
+    map['title'] = Variable<String>(title, SqlType.text);
+    map['body'] = Variable<String>(body, SqlType.text);
     return map;
   }
 
@@ -1406,13 +1188,6 @@ class EMail extends DataClass implements Insertable<EMail> {
       body: serializer.fromJson<String>(json['body']),
     );
   }
-  factory EMail.fromJsonString(
-    String encodedJson, {
-    ValueSerializer? serializer,
-  }) => EMail.fromJson(
-    DataClass.parseJson(encodedJson) as Map<String, dynamic>,
-    serializer: serializer,
-  );
   @override
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
@@ -1508,16 +1283,16 @@ class EmailCompanion extends UpdateCompanion<EMail> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     if (sender.present) {
-      map['sender'] = Variable<String>(sender.value);
+      map['sender'] = Variable<String>(sender.value, SqlType.text);
     }
     if (title.present) {
-      map['title'] = Variable<String>(title.value);
+      map['title'] = Variable<String>(title.value, SqlType.text);
     }
     if (body.present) {
-      map['body'] = Variable<String>(body.value);
+      map['body'] = Variable<String>(body.value, SqlType.text);
     }
     if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
+      map['rowid'] = Variable<int>(rowid.value, SqlType.int);
     }
     return map;
   }
@@ -1534,101 +1309,73 @@ class EmailCompanion extends UpdateCompanion<EMail> {
   }
 }
 
-class WeirdTable extends Table with TableInfo<WeirdTable, WeirdData> {
+class WeirdTable extends Table
+    with ResultSet<WeirdData, WeirdTable>
+    implements GeneratedTable<WeirdData, WeirdTable> {
   @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  WeirdTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _sqlClassMeta = const VerificationMeta(
-    'sqlClass',
-  );
-  late final GeneratedColumn<int> sqlClass = GeneratedColumn<int>(
-    'class',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
+  final String? alias;
+  WeirdTable([this.alias]);
+  late final TableColumn<int> sqlClass = TableColumn<int>(
+    name: 'class',
+    sqlType: SqlType.int,
     requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _textColumnMeta = const VerificationMeta(
-    'textColumn',
-  );
-  late final GeneratedColumn<String> textColumn = GeneratedColumn<String>(
-    'text',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
+    constraints: () => [ColumnConstraint.customSql('NOT NULL')],
+  )..owningResultSet = this;
+  late final TableColumn<String> textColumn = TableColumn<String>(
+    name: 'text',
+    sqlType: SqlType.text,
     requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
+    constraints: () => [ColumnConstraint.customSql('NOT NULL')],
+  )..owningResultSet = this;
   @override
-  List<GeneratedColumn> get $columns => [sqlClass, textColumn];
+  List<TableColumn> get columns => [sqlClass, textColumn];
   @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
+  String get entityName => $name;
   static const String $name = 'Expression';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<WeirdData> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('class')) {
-      context.handle(
-        _sqlClassMeta,
-        sqlClass.isAcceptableOrUnknown(data['class']!, _sqlClassMeta),
+  WeirdTable asSelfType() => this;
+
+  @override
+  Set<TableColumn> get resolvedPrimaryKey => const {};
+  @override
+  WeirdData? Function(RawRow) createMapperFromPositions(
+    DriftDialect dialect,
+    List<ColumnPosition> positions,
+  ) {
+    final pos$sqlClass = positions[0].index;
+    final type$0 = dialect.intType;
+    final pos$textColumn = positions[1].index;
+    final type$1 = dialect.textType;
+    return (RawRow row) {
+      // Not part of row if non-nullable column "sqlClass" is missing
+      if (row[pos$sqlClass] == null) {
+        return null;
+      }
+      return WeirdData(
+        sqlClass: type$0.dartValue(row[pos$sqlClass]!),
+        textColumn: type$1.dartValue(row[pos$textColumn]!),
       );
-    } else if (isInserting) {
-      context.missing(_sqlClassMeta);
-    }
-    if (data.containsKey('text')) {
-      context.handle(
-        _textColumnMeta,
-        textColumn.isAcceptableOrUnknown(data['text']!, _textColumnMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_textColumnMeta);
-    }
-    return context;
+    };
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => const {};
-  @override
-  WeirdData map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return WeirdData(
-      sqlClass: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}class'],
-      )!,
-      textColumn: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}text'],
-      )!,
-    );
+  WeirdTable withAlias(String alias) {
+    return WeirdTable(alias);
   }
 
   @override
-  WeirdTable createAlias(String alias) {
-    return WeirdTable(attachedDatabase, alias);
-  }
-
-  @override
-  bool get dontWriteConstraints => true;
+  List<TableConstraint> get tableConstraints => [];
 }
 
-class WeirdData extends DataClass implements Insertable<WeirdData> {
+class WeirdData extends LegacyDataClass implements Insertable<WeirdData> {
   final int sqlClass;
   final String textColumn;
   const WeirdData({required this.sqlClass, required this.textColumn});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    map['class'] = Variable<int>(sqlClass);
-    map['text'] = Variable<String>(textColumn);
+    map['class'] = Variable<int>(sqlClass, SqlType.int);
+    map['text'] = Variable<String>(textColumn, SqlType.text);
     return map;
   }
 
@@ -1649,13 +1396,6 @@ class WeirdData extends DataClass implements Insertable<WeirdData> {
       textColumn: serializer.fromJson<String>(json['text']),
     );
   }
-  factory WeirdData.fromJsonString(
-    String encodedJson, {
-    ValueSerializer? serializer,
-  }) => WeirdData.fromJson(
-    DataClass.parseJson(encodedJson) as Map<String, dynamic>,
-    serializer: serializer,
-  );
   @override
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
@@ -1740,13 +1480,13 @@ class WeirdTableCompanion extends UpdateCompanion<WeirdData> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     if (sqlClass.present) {
-      map['class'] = Variable<int>(sqlClass.value);
+      map['class'] = Variable<int>(sqlClass.value, SqlType.int);
     }
     if (textColumn.present) {
-      map['text'] = Variable<String>(textColumn.value);
+      map['text'] = Variable<String>(textColumn.value, SqlType.text);
     }
     if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
+      map['rowid'] = Variable<int>(rowid.value, SqlType.int);
     }
     return map;
   }
@@ -1762,7 +1502,7 @@ class WeirdTableCompanion extends UpdateCompanion<WeirdData> {
   }
 }
 
-class MyViewData extends DataClass {
+class MyViewData extends LegacyDataClass {
   final String configKey;
   final DriftAny? configValue;
   final SyncType? syncState;
@@ -1787,13 +1527,6 @@ class MyViewData extends DataClass {
       ),
     );
   }
-  factory MyViewData.fromJsonString(
-    String encodedJson, {
-    ValueSerializer? serializer,
-  }) => MyViewData.fromJson(
-    DataClass.parseJson(encodedJson) as Map<String, dynamic>,
-    serializer: serializer,
-  );
   @override
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
@@ -1844,132 +1577,164 @@ class MyViewData extends DataClass {
           other.syncStateImplicit == this.syncStateImplicit);
 }
 
-class MyView extends ViewInfo<MyView, MyViewData> implements HasResultSet {
-  final String? _alias;
+class MyView
+    with ResultSet<MyViewData, MyView>
+    implements GeneratedView<MyViewData, MyView> {
   @override
-  final _$CustomTablesDb attachedDatabase;
-  MyView(this.attachedDatabase, [this._alias]);
+  final String? alias;
+  MyView([this.alias]);
   @override
-  List<GeneratedColumn> get $columns => [
+  List<SchemaColumn> get columns => [
     configKey,
     configValue,
     syncState,
     syncStateImplicit,
   ];
   @override
-  String get aliasedName => _alias ?? entityName;
-  @override
   String get entityName => 'my_view';
   @override
-  Map<SqlDialect, String> get createViewStatements => {
-    SqlDialect.sqlite:
-        'CREATE VIEW my_view AS SELECT * FROM config WHERE sync_state = 2',
-  };
-  @override
-  MyView get asDslTable => this;
-  @override
-  MyViewData map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return MyViewData(
-      configKey: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}config_key'],
-      )!,
-      configValue: attachedDatabase.typeMapping.read(
-        DriftSqlType.any,
-        data['${effectivePrefix}config_value'],
-      ),
-      syncState: ConfigTable.$convertersyncStaten.fromSql(
-        attachedDatabase.typeMapping.read(
-          DriftSqlType.int,
-          data['${effectivePrefix}sync_state'],
-        ),
-      ),
-      syncStateImplicit: ConfigTable.$convertersyncStateImplicitn.fromSql(
-        attachedDatabase.typeMapping.read(
-          DriftSqlType.int,
-          data['${effectivePrefix}sync_state_implicit'],
-        ),
-      ),
-    );
-  }
-
-  late final GeneratedColumn<String> configKey = GeneratedColumn<String>(
-    'config_key',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
+  CustomComponent? get sqlDefinition => CustomComponent(
+    'CREATE VIEW my_view AS SELECT * FROM config WHERE sync_state = 2',
+    dialectSpecificSql: {},
   );
-  late final GeneratedColumn<DriftAny> configValue = GeneratedColumn<DriftAny>(
-    'config_value',
-    aliasedName,
-    true,
-    type: DriftSqlType.any,
-  );
-  late final GeneratedColumnWithTypeConverter<SyncType?, int> syncState =
-      GeneratedColumn<int>(
-        'sync_state',
-        aliasedName,
-        true,
-        type: DriftSqlType.int,
-      ).withConverter<SyncType?>(ConfigTable.$convertersyncStaten);
-  late final GeneratedColumnWithTypeConverter<SyncType?, int>
-  syncStateImplicit = GeneratedColumn<int>(
-    'sync_state_implicit',
-    aliasedName,
-    true,
-    type: DriftSqlType.int,
-  ).withConverter<SyncType?>(ConfigTable.$convertersyncStateImplicitn);
   @override
-  MyView createAlias(String alias) {
-    return MyView(attachedDatabase, alias);
-  }
+  MyView asSelfType() => this;
 
   @override
-  Query? get query => null;
+  MyViewData? Function(RawRow) createMapperFromPositions(
+    DriftDialect dialect,
+    List<ColumnPosition> positions,
+  ) {
+    final pos$configKey = positions[0].index;
+    final type$0 = dialect.textType;
+    final pos$configValue = positions[1].index;
+    final type$1 = const AnyType().resolveIn(dialect);
+    final pos$syncState = positions[2].index;
+    final type$2 = dialect.intType;
+    final pos$syncStateImplicit = positions[3].index;
+    return (RawRow row) {
+      // Not part of row if non-nullable column "configKey" is missing
+      if (row[pos$configKey] == null) {
+        return null;
+      }
+      return MyViewData(
+        configKey: type$0.dartValue(row[pos$configKey]!),
+        configValue: type$1.nullableDartValue(row[pos$configValue]),
+        syncState: ConfigTable.$convertersyncStaten.fromSql(
+          type$2.nullableDartValue(row[pos$syncState]),
+        ),
+        syncStateImplicit: ConfigTable.$convertersyncStateImplicitn.fromSql(
+          type$2.nullableDartValue(row[pos$syncStateImplicit]),
+        ),
+      );
+    };
+  }
+
+  late final ViewColumn<String> configKey = ViewColumn<String>.forDriftFile(
+    name: 'config_key',
+    sqlType: SqlType.text,
+  )..owningResultSet = this;
+  late final ViewColumn<DriftAny> configValue =
+      ViewColumn<DriftAny>.forDriftFile(
+        name: 'config_value',
+        sqlType: const AnyType(),
+      )..owningResultSet = this;
+  late final ViewColumnWithTypeConverter<SyncType?, int> syncState =
+      ViewColumn<int>.forDriftFile(
+          name: 'sync_state',
+          sqlType: SqlType.int,
+        ).withConverter<SyncType?>(ConfigTable.$convertersyncStaten)
+        ..owningResultSet = this;
+  late final ViewColumnWithTypeConverter<SyncType?, int> syncStateImplicit =
+      ViewColumn<int>.forDriftFile(
+          name: 'sync_state_implicit',
+          sqlType: SqlType.int,
+        ).withConverter<SyncType?>(ConfigTable.$convertersyncStateImplicitn)
+        ..owningResultSet = this;
   @override
-  Set<String> get readTables => const {'config'};
+  MyView withAlias(String alias) {
+    return MyView(alias);
+  }
+
+  @override
+  SelectStatement? get query => null;
+  @override
+  Set<String> get readsFrom => const {'config'};
 }
 
-abstract class _$CustomTablesDb extends GeneratedDatabase {
-  _$CustomTablesDb(QueryExecutor e) : super(e);
-  $CustomTablesDbManager get managers => $CustomTablesDbManager(this);
-  late final NoIds noIds = NoIds(this);
-  late final WithDefaults withDefaults = WithDefaults(this);
-  late final WithConstraints withConstraints = WithConstraints(this);
-  late final ConfigTable config = ConfigTable(this);
-  late final Index valueIdx = Index(
-    'value_idx',
-    'CREATE INDEX IF NOT EXISTS value_idx ON config (config_value)',
-  );
-  late final Mytable mytable = Mytable(this);
-  late final Email email = Email(this);
-  late final WeirdTable weirdTable = WeirdTable(this);
-  late final Trigger myTrigger = Trigger(
-    'CREATE TRIGGER my_trigger AFTER INSERT ON config BEGIN INSERT INTO with_defaults VALUES (new.config_key, LENGTH(new.config_value)); END',
-    'my_trigger',
-  );
-  late final MyView myView = MyView(this);
+abstract base class _$CustomTablesDb extends GeneratedDatabase {
+  _$CustomTablesDb(super.implementation);
+  NoIds get noIds => NoIds();
+  WithDefaults get withDefaults => WithDefaults();
+  WithConstraints get withConstraints => WithConstraints();
+  ConfigTable get config => ConfigTable();
+  Index get valueIdx => _$valueIdx;
+  Mytable get mytable => Mytable();
+  Email get email => Email();
+  WeirdTable get weirdTable => WeirdTable();
+  Trigger get myTrigger => _$myTrigger;
+  MyView get myView => MyView();
+  TableOrViewStatements<NoIdRow, NoIds> get noIdsQueries =>
+      this.noIds.statements(this);
+  TableOrViewStatements<WithDefault, WithDefaults> get withDefaultsQueries =>
+      this.withDefaults.statements(this);
+  TableOrViewStatements<WithConstraint, WithConstraints>
+  get withConstraintsQueries => this.withConstraints.statements(this);
+  TableOrViewStatements<Config, ConfigTable> get configQueries =>
+      this.config.statements(this);
+  TableOrViewStatements<MytableData, Mytable> get mytableQueries =>
+      this.mytable.statements(this);
+  TableOrViewStatements<EMail, Email> get emailQueries =>
+      this.email.statements(this);
+  TableOrViewStatements<WeirdData, WeirdTable> get weirdTableQueries =>
+      this.weirdTable.statements(this);
+  TableOrViewStatements<MyViewData, MyView> get myViewQueries =>
+      this.myView.statements(this);
+  @override
+  Map<KnownSqlDialect, Object> get dialectOptions => {
+    KnownSqlDialect.sqlite: const SqliteOptions(
+      strictTablesByDefault: true,
+      storeDateTimesAsText: true,
+      useBinaryJsonRepresentation: true,
+    ),
+    KnownSqlDialect.postgres: const PostgresDialectOptions(useJsonb: true),
+  };
   Future<int> writeConfig({required String key, DriftAny? value}) {
     return customInsert(
-      'REPLACE INTO config (config_key, config_value) VALUES (?1, ?2)',
-      variables: [Variable<String>(key), Variable<DriftAny>(value)],
-      updates: {this.config},
+      switch (dialect.known) {
+        KnownSqlDialect.sqlite =>
+          'REPLACE INTO config (config_key, config_value) VALUES (?1, ?2)',
+        KnownSqlDialect.postgres ||
+        _ => 'REPLACE INTO config (config_key, config_value) VALUES (\$1, \$2)',
+      },
+      variables: [
+        Variable<String>(key, SqlType.text),
+        Variable<DriftAny>(value, const AnyType()),
+      ],
+      updates: {ConfigTable()},
     );
   }
 
   Selectable<Config> readConfig(String var1) {
-    return customSelect(
-      'SELECT config_key AS ck, config_value AS cf, sync_state AS cs1, sync_state_implicit AS cs2 FROM config WHERE config_key = ?1',
-      variables: [Variable<String>(var1)],
-      readsFrom: {this.config},
-    ).asyncMap(
-      (QueryRow row) async => this.config.mapFromRowWithAlias(row, const {
-        'ck': 'config_key',
-        'cf': 'config_value',
-        'cs1': 'sync_state',
-        'cs2': 'sync_state_implicit',
-      }),
+    return customSelectMapped<Config>(
+      query: switch (dialect.known) {
+        KnownSqlDialect.sqlite =>
+          'SELECT config_key AS ck, config_value AS cf, sync_state AS cs1, sync_state_implicit AS cs2 FROM config WHERE config_key = ?1',
+        KnownSqlDialect.postgres || _ =>
+          'SELECT config_key AS ck, config_value AS cf, sync_state AS cs1, sync_state_implicit AS cs2 FROM config WHERE config_key = \$1',
+      },
+      variables: [Variable<String>(var1, SqlType.text)],
+      readsFrom: {ConfigTable()},
+      createMapper: (RawResultSet _) {
+        final map_0 = ConfigTable().createMapperFromPositions(dialect, const [
+          ColumnPosition(0),
+          ColumnPosition(1),
+          ColumnPosition(2),
+          ColumnPosition(3),
+        ]);
+
+        return (RawRow row) => map_0(row)!;
+      },
     );
   }
 
@@ -1977,36 +1742,61 @@ abstract class _$CustomTablesDb extends GeneratedDatabase {
     List<String> var1, {
     ReadMultiple$clause? clause,
   }) {
-    var $arrayStartIndex = 1;
+    var $arrayStartIndex = 0;
     final expandedvar1 = $expandVar($arrayStartIndex, var1.length);
     $arrayStartIndex += var1.length;
     final generatedclause = $write(
-      clause?.call(this.config) ?? const OrderBy.nothing(),
+      clause?.call(ConfigTable()) ?? const OrderBy.nothing(),
       startIndex: $arrayStartIndex,
     );
-    $arrayStartIndex += generatedclause.amountOfVariables;
-    return customSelect(
-      'SELECT * FROM config WHERE config_key IN ($expandedvar1) ${generatedclause.sql}',
+    $arrayStartIndex += generatedclause.variables.length;
+    return customSelectMapped<Config>(
+      query:
+          'SELECT "_s:0".config_key, "_s:0".config_value, "_s:0".sync_state, "_s:0".sync_state_implicit FROM config AS "_s:0" WHERE "_s:0".config_key IN ($expandedvar1) ${generatedclause.buffer}',
       variables: [
-        for (var $ in var1) Variable<String>($),
-        ...generatedclause.introducedVariables,
+        for (var $ in var1) Variable<String>($, SqlType.text),
+        ...generatedclause.variables,
       ],
-      readsFrom: {this.config, ...generatedclause.watchedTables},
-    ).asyncMap(this.config.mapFromRow);
+      readsFrom: {ConfigTable(), ...generatedclause.watchedTables},
+      createMapper: (RawResultSet _) {
+        final map_0 = ConfigTable().createMapperFromPositions(dialect, const [
+          ColumnPosition(0),
+          ColumnPosition(1),
+          ColumnPosition(2),
+          ColumnPosition(3),
+        ]);
+
+        return (RawRow row) => map_0(row)!;
+      },
+    );
   }
 
   Selectable<Config> readDynamic({ReadDynamic$predicate? predicate}) {
-    var $arrayStartIndex = 1;
+    var $arrayStartIndex = 0;
     final generatedpredicate = $write(
-      predicate?.call(this.config) ?? const CustomExpression('(TRUE)'),
+      predicate?.call(ConfigTable()) ??
+          const Expression.customComponent(
+            CustomComponent('(TRUE)', dialectSpecificSql: {}),
+          ),
       startIndex: $arrayStartIndex,
     );
-    $arrayStartIndex += generatedpredicate.amountOfVariables;
-    return customSelect(
-      'SELECT * FROM config WHERE ${generatedpredicate.sql}',
-      variables: [...generatedpredicate.introducedVariables],
-      readsFrom: {this.config, ...generatedpredicate.watchedTables},
-    ).asyncMap(this.config.mapFromRow);
+    $arrayStartIndex += generatedpredicate.variables.length;
+    return customSelectMapped<Config>(
+      query:
+          'SELECT "_s:0".config_key, "_s:0".config_value, "_s:0".sync_state, "_s:0".sync_state_implicit FROM config AS "_s:0" WHERE ${generatedpredicate.buffer}',
+      variables: [...generatedpredicate.variables],
+      readsFrom: {ConfigTable(), ...generatedpredicate.watchedTables},
+      createMapper: (RawResultSet _) {
+        final map_0 = ConfigTable().createMapperFromPositions(dialect, const [
+          ColumnPosition(0),
+          ColumnPosition(1),
+          ColumnPosition(2),
+          ColumnPosition(3),
+        ]);
+
+        return (RawRow row) => map_0(row)!;
+      },
+    );
   }
 
   Selectable<String> typeConverterVar(
@@ -2014,255 +1804,361 @@ abstract class _$CustomTablesDb extends GeneratedDatabase {
     List<SyncType?> var2, {
     TypeConverterVar$pred? pred,
   }) {
-    var $arrayStartIndex = 2;
+    var $arrayStartIndex = 1;
     final generatedpred = $write(
-      pred?.call(this.config) ?? const CustomExpression('(TRUE)'),
+      pred?.call(ConfigTable()) ??
+          const Expression.customComponent(
+            CustomComponent('(TRUE)', dialectSpecificSql: {}),
+          ),
       startIndex: $arrayStartIndex,
     );
-    $arrayStartIndex += generatedpred.amountOfVariables;
+    $arrayStartIndex += generatedpred.variables.length;
     final expandedvar2 = $expandVar($arrayStartIndex, var2.length);
     $arrayStartIndex += var2.length;
-    return customSelect(
-      'SELECT config_key FROM config WHERE ${generatedpred.sql} AND (sync_state = ?1 OR sync_state_implicit IN ($expandedvar2))',
+    return customSelectMapped<String>(
+      query: switch (dialect.known) {
+        KnownSqlDialect.sqlite =>
+          'SELECT config_key FROM config WHERE ${generatedpred.buffer} AND (sync_state = ?1 OR sync_state_implicit IN ($expandedvar2))',
+        KnownSqlDialect.postgres || _ =>
+          'SELECT config_key FROM config WHERE ${generatedpred.buffer} AND (sync_state = \$1 OR sync_state_implicit IN ($expandedvar2))',
+      },
       variables: [
-        Variable<int>(ConfigTable.$convertersyncStaten.toSql(var1)),
-        ...generatedpred.introducedVariables,
+        Variable<int>(
+          ConfigTable.$convertersyncStaten.toSql(var1),
+          SqlType.int,
+        ),
+        ...generatedpred.variables,
         for (var $ in var2)
-          Variable<int>(ConfigTable.$convertersyncStateImplicitn.toSql($)),
+          Variable<int>(
+            ConfigTable.$convertersyncStateImplicitn.toSql($),
+            SqlType.int,
+          ),
       ],
-      readsFrom: {this.config, ...generatedpred.watchedTables},
-    ).map((QueryRow row) => row.read<String>('config_key'));
+      readsFrom: {ConfigTable(), ...generatedpred.watchedTables},
+      createMapper: (RawResultSet _) {
+        final type$0 = dialect.textType;
+
+        return (RawRow row) => type$0.dartValue(row[0]!);
+      },
+    );
   }
 
   Selectable<JsonResult> tableValued() {
-    return customSelect(
-      'SELECT "key", value FROM config, json_each(config.config_value) WHERE json_valid(config_value)',
+    return customSelectMapped<JsonResult>(
+      query:
+          'SELECT "key", value FROM config, json_each(config.config_value) WHERE json_valid(config_value)',
       variables: [],
-      readsFrom: {this.config},
-    ).map(
-      (QueryRow row) => JsonResult(
-        row: row,
-        key: row.read<String>('key'),
-        value: row.readNullable<String>('value'),
-      ),
+      readsFrom: {ConfigTable()},
+      createMapper: (RawResultSet _) {
+        final type$0 = dialect.textType;
+
+        return (RawRow row) => JsonResult(
+          row: row,
+          key: type$0.dartValue(row[0]!),
+          value: type$0.nullableDartValue(row[1]),
+        );
+      },
     );
   }
 
   Selectable<JsonResult> another() {
-    return customSelect(
-      'SELECT \'one\' AS "key", NULLIF(\'two\', \'another\') AS value',
+    return customSelectMapped<JsonResult>(
+      query: 'SELECT \'one\' AS "key", NULLIF(\'two\', \'another\') AS value',
       variables: [],
       readsFrom: {},
-    ).map(
-      (QueryRow row) => JsonResult(
-        row: row,
-        key: row.read<String>('key'),
-        value: row.readNullable<String>('value'),
-      ),
+      createMapper: (RawResultSet _) {
+        final type$0 = dialect.textType;
+
+        return (RawRow row) => JsonResult(
+          row: row,
+          key: type$0.dartValue(row[0]!),
+          value: type$0.nullableDartValue(row[1]),
+        );
+      },
     );
   }
 
   Selectable<MultipleResult> multiple({required Multiple$predicate predicate}) {
-    var $arrayStartIndex = 1;
+    var $arrayStartIndex = 0;
     final generatedpredicate = $write(
-      predicate(
-        alias(this.withDefaults, 'd'),
-        alias(this.withConstraints, 'c'),
-      ),
+      predicate(alias(WithDefaults(), 'd'), alias(WithConstraints(), 'c')),
       hasMultipleTables: true,
       startIndex: $arrayStartIndex,
     );
-    $arrayStartIndex += generatedpredicate.amountOfVariables;
-    return customSelect(
-      'SELECT d.*,"c"."a" AS "nested_0.a", "c"."b" AS "nested_0.b", "c"."c" AS "nested_0.c" FROM with_defaults AS d LEFT OUTER JOIN with_constraints AS c ON d.a = c.a AND d.b = c.b WHERE ${generatedpredicate.sql}',
-      variables: [...generatedpredicate.introducedVariables],
+    $arrayStartIndex += generatedpredicate.variables.length;
+    return customSelectMapped<MultipleResult>(
+      query:
+          'SELECT d.a, d.b,"c"."a", "c"."b", "c"."c" FROM with_defaults AS d LEFT OUTER JOIN with_constraints AS c ON d.a = c.a AND d.b = c.b WHERE ${generatedpredicate.buffer}',
+      variables: [...generatedpredicate.variables],
       readsFrom: {
-        this.withDefaults,
-        this.withConstraints,
+        WithDefaults(),
+        WithConstraints(),
         ...generatedpredicate.watchedTables,
       },
-    ).asyncMap(
-      (QueryRow row) async => MultipleResult(
-        row: row,
-        a: row.readNullableWithType<String>(const CustomTextType(), 'a'),
-        b: row.readNullable<int>('b'),
-        c: await this.withConstraints.mapFromRowOrNull(
-          row,
-          tablePrefix: 'nested_0',
-        ),
-      ),
+      createMapper: (RawResultSet _) {
+        final type$0 = const CustomTextType().resolveIn(dialect);
+        final type$1 = dialect.intType;
+        final map_0 = WithConstraints().createMapperFromPositions(
+          dialect,
+          const [ColumnPosition(2), ColumnPosition(3), ColumnPosition(4)],
+        );
+
+        return (RawRow row) => MultipleResult(
+          row: row,
+          a: type$0.nullableDartValue(row[0]),
+          b: type$1.nullableDartValue(row[1]),
+          c: map_0(row),
+        );
+      },
     );
   }
 
   Selectable<EMail> searchEmails({required String? term}) {
-    return customSelect(
-      'SELECT * FROM email WHERE email MATCH ?1 ORDER BY rank',
-      variables: [Variable<String>(term)],
-      readsFrom: {this.email},
-    ).asyncMap(this.email.mapFromRow);
+    return customSelectMapped<EMail>(
+      query: switch (dialect.known) {
+        KnownSqlDialect.sqlite =>
+          'SELECT "_s:0".sender, "_s:0".title, "_s:0".body FROM email AS "_s:0" WHERE "_s:0".email MATCH ?1 ORDER BY "_s:0".rank',
+        KnownSqlDialect.postgres || _ =>
+          'SELECT "_s:0".sender, "_s:0".title, "_s:0".body FROM email AS "_s:0" WHERE "_s:0".email MATCH \$1 ORDER BY "_s:0".rank',
+      },
+      variables: [Variable<String>(term, SqlType.text)],
+      readsFrom: {Email()},
+      createMapper: (RawResultSet _) {
+        final map_0 = Email().createMapperFromPositions(dialect, const [
+          ColumnPosition(0),
+          ColumnPosition(1),
+          ColumnPosition(2),
+        ]);
+
+        return (RawRow row) => map_0(row)!;
+      },
+    );
   }
 
   Selectable<ReadRowIdResult> readRowId({required ReadRowId$expr expr}) {
-    var $arrayStartIndex = 1;
+    var $arrayStartIndex = 0;
     final generatedexpr = $write(
-      expr(this.config),
+      expr(ConfigTable()),
       startIndex: $arrayStartIndex,
     );
-    $arrayStartIndex += generatedexpr.amountOfVariables;
-    return customSelect(
-      'SELECT oid, * FROM config WHERE _rowid_ = ${generatedexpr.sql}',
-      variables: [...generatedexpr.introducedVariables],
-      readsFrom: {this.config, ...generatedexpr.watchedTables},
-    ).map(
-      (QueryRow row) => ReadRowIdResult(
-        row: row,
-        rowid: row.read<int>('rowid'),
-        configKey: row.read<String>('config_key'),
-        configValue: row.readNullable<DriftAny>('config_value'),
-        syncState: NullAwareTypeConverter.wrapFromSql(
-          ConfigTable.$convertersyncState,
-          row.readNullable<int>('sync_state'),
-        ),
-        syncStateImplicit: NullAwareTypeConverter.wrapFromSql(
-          ConfigTable.$convertersyncStateImplicit,
-          row.readNullable<int>('sync_state_implicit'),
-        ),
-      ),
+    $arrayStartIndex += generatedexpr.variables.length;
+    return customSelectMapped<ReadRowIdResult>(
+      query:
+          'SELECT oid, "_s:0".config_key, "_s:0".config_value, "_s:0".sync_state, "_s:0".sync_state_implicit FROM config AS "_s:0" WHERE _rowid_ = ${generatedexpr.buffer}',
+      variables: [...generatedexpr.variables],
+      readsFrom: {ConfigTable(), ...generatedexpr.watchedTables},
+      createMapper: (RawResultSet _) {
+        final type$0 = dialect.intType;
+        final type$1 = dialect.textType;
+        final type$2 = const AnyType().resolveIn(dialect);
+
+        return (RawRow row) => ReadRowIdResult(
+          row: row,
+          rowid: type$0.dartValue(row[0]!),
+          configKey: type$1.dartValue(row[1]!),
+          configValue: type$2.nullableDartValue(row[2]),
+          syncState: NullAwareTypeConverter.wrapFromSql(
+            ConfigTable.$convertersyncState,
+            type$0.nullableDartValue(row[3]),
+          ),
+          syncStateImplicit: NullAwareTypeConverter.wrapFromSql(
+            ConfigTable.$convertersyncStateImplicit,
+            type$0.nullableDartValue(row[4]),
+          ),
+        );
+      },
     );
   }
 
   Selectable<MyViewData> readView({ReadView$where? where}) {
-    var $arrayStartIndex = 1;
+    var $arrayStartIndex = 0;
     final generatedwhere = $write(
-      where?.call(this.myView) ?? const CustomExpression('(TRUE)'),
+      where?.call(MyView()) ??
+          const Expression.customComponent(
+            CustomComponent('(TRUE)', dialectSpecificSql: {}),
+          ),
       startIndex: $arrayStartIndex,
     );
-    $arrayStartIndex += generatedwhere.amountOfVariables;
-    return customSelect(
-      'SELECT * FROM my_view WHERE ${generatedwhere.sql}',
-      variables: [...generatedwhere.introducedVariables],
-      readsFrom: {this.config, ...generatedwhere.watchedTables},
-    ).asyncMap(this.myView.mapFromRow);
+    $arrayStartIndex += generatedwhere.variables.length;
+    return customSelectMapped<MyViewData>(
+      query:
+          'SELECT "_s:0".config_key, "_s:0".config_value, "_s:0".sync_state, "_s:0".sync_state_implicit FROM my_view AS "_s:0" WHERE ${generatedwhere.buffer}',
+      variables: [...generatedwhere.variables],
+      readsFrom: {ConfigTable(), ...generatedwhere.watchedTables},
+      createMapper: (RawResultSet _) {
+        final map_0 = MyView().createMapperFromPositions(dialect, const [
+          ColumnPosition(0),
+          ColumnPosition(1),
+          ColumnPosition(2),
+          ColumnPosition(3),
+        ]);
+
+        return (RawRow row) => map_0(row)!;
+      },
+    );
   }
 
   Selectable<int> cfeTest() {
-    return customSelect(
-      'WITH RECURSIVE cnt (x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM cnt LIMIT 1000000) SELECT x FROM cnt',
+    return customSelectMapped<int>(
+      query:
+          'WITH RECURSIVE cnt (x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM cnt LIMIT 1000000) SELECT x FROM cnt',
       variables: [],
       readsFrom: {},
-    ).map((QueryRow row) => row.read<int>('x'));
+      createMapper: (RawResultSet _) {
+        final type$0 = dialect.intType;
+
+        return (RawRow row) => type$0.dartValue(row[0]!);
+      },
+    );
   }
 
   Selectable<int?> nullableQuery() {
-    return customSelect(
-      'SELECT MAX(oid) AS _c0 FROM config',
+    return customSelectMapped<int?>(
+      query: 'SELECT MAX(oid) FROM config',
       variables: [],
-      readsFrom: {this.config},
-    ).map((QueryRow row) => row.readNullable<int>('_c0'));
+      readsFrom: {ConfigTable()},
+      createMapper: (RawResultSet _) {
+        final type$0 = dialect.intType;
+
+        return (RawRow row) => type$0.nullableDartValue(row[0]);
+      },
+    );
   }
 
   Future<List<Config>> addConfig({required Insertable<Config> value}) {
-    var $arrayStartIndex = 1;
+    var $arrayStartIndex = 0;
     final generatedvalue = $writeInsertable(
       this.config,
       value,
       startIndex: $arrayStartIndex,
     );
-    $arrayStartIndex += generatedvalue.amountOfVariables;
+    $arrayStartIndex += generatedvalue.variables.length;
     return customWriteReturning(
-      'INSERT INTO config ${generatedvalue.sql} RETURNING *',
-      variables: [...generatedvalue.introducedVariables],
-      updates: {this.config},
-    ).then((rows) => Future.wait(rows.map(this.config.mapFromRow)));
+      'INSERT INTO config ${generatedvalue.buffer} RETURNING *',
+      variables: [...generatedvalue.variables],
+      updates: {ConfigTable()},
+    ).then((rows) {
+      final map_0 = ConfigTable().createMapperFromPositions(dialect, const [
+        ColumnPosition(0),
+        ColumnPosition(1),
+        ColumnPosition(2),
+        ColumnPosition(3),
+      ]);
+
+      return rows.map((row) => map_0(row)!).toList();
+    });
   }
 
   Future<int> updateAll({
     required Insertable<Config> all,
     required UpdateAll$key key,
   }) {
-    var $arrayStartIndex = 1;
+    var $arrayStartIndex = 0;
     final generatedall = $writeUpdateInsertable(
       this.config,
       all,
       startIndex: $arrayStartIndex,
     );
-    $arrayStartIndex += generatedall.amountOfVariables;
-    final generatedkey = $write(key(this.config), startIndex: $arrayStartIndex);
-    $arrayStartIndex += generatedkey.amountOfVariables;
+    $arrayStartIndex += generatedall.variables.length;
+    final generatedkey = $write(
+      key(ConfigTable()),
+      startIndex: $arrayStartIndex,
+    );
+    $arrayStartIndex += generatedkey.variables.length;
     return customUpdate(
-      'UPDATE config SET ${generatedall.sql} WHERE ${generatedkey.sql}',
-      variables: [
-        ...generatedall.introducedVariables,
-        ...generatedkey.introducedVariables,
-      ],
-      updates: {this.config},
+      'UPDATE config SET ${generatedall.buffer} WHERE ${generatedkey.buffer}',
+      variables: [...generatedall.variables, ...generatedkey.variables],
+      updates: {ConfigTable()},
       updateKind: UpdateKind.update,
     );
   }
 
   Selectable<NestedResult> nested(String? var1) {
-    return customSelect(
-      'SELECT"defaults"."a" AS "nested_0.a", "defaults"."b" AS "nested_0.b", defaults.b AS "\$n_0" FROM with_defaults AS defaults WHERE a = ?1',
+    return customSelectMappedAsync<NestedResult>(
+      query: switch (dialect.known) {
+        KnownSqlDialect.sqlite =>
+          'SELECT"defaults"."a", "defaults"."b", defaults.b AS "\$n_0" FROM with_defaults AS defaults WHERE a = ?1',
+        KnownSqlDialect.postgres || _ =>
+          'SELECT"defaults"."a", "defaults"."b", defaults.b AS "\$n_0" FROM with_defaults AS defaults WHERE a = \$1',
+      },
       variables: [Variable<String>(var1, const CustomTextType())],
-      readsFrom: {this.withConstraints, this.withDefaults},
-    ).asyncMap(
-      (QueryRow row) async => NestedResult(
-        row: row,
-        defaults: await this.withDefaults.mapFromRow(
-          row,
-          tablePrefix: 'nested_0',
-        ),
-        nestedQuery1: await customSelect(
-          'SELECT * FROM with_constraints AS c WHERE c.b = ?1',
-          variables: [Variable<int>(row.read('\$n_0'))],
-          readsFrom: {this.withConstraints, this.withDefaults},
-        ).asyncMap(this.withConstraints.mapFromRow).get(),
-      ),
+      readsFrom: {WithConstraints(), WithDefaults()},
+      createMapper: (RawResultSet _) {
+        final map_0 = WithDefaults().createMapperFromPositions(dialect, const [
+          ColumnPosition(0),
+          ColumnPosition(1),
+        ]);
+        final type$0 = dialect.intType;
+
+        return (RawRow row) async => NestedResult(
+          row: row,
+          defaults: map_0(row)!,
+          nestedQuery1: await customSelectMapped<WithConstraint>(
+            query: switch (dialect.known) {
+              KnownSqlDialect.sqlite =>
+                'SELECT * FROM with_constraints AS c WHERE c.b = ?1',
+              KnownSqlDialect.postgres ||
+              _ => 'SELECT * FROM with_constraints AS c WHERE c.b = \$1',
+            },
+            variables: [Variable(row[2], type$0)],
+            readsFrom: {WithConstraints(), WithDefaults()},
+            createMapper: (RawResultSet _) {
+              final map_0 = WithConstraints().createMapperFromPositions(
+                dialect,
+                const [ColumnPosition(0), ColumnPosition(1), ColumnPosition(2)],
+              );
+
+              return (RawRow row) => map_0(row)!;
+            },
+          ).get(),
+        );
+      },
     );
   }
 
   Selectable<MyCustomResultClass> customResult() {
-    return customSelect(
-      'SELECT with_constraints.b, config.sync_state,"config"."config_key" AS "nested_0.config_key", "config"."config_value" AS "nested_0.config_value", "config"."sync_state" AS "nested_0.sync_state", "config"."sync_state_implicit" AS "nested_0.sync_state_implicit","no_ids"."payload" AS "nested_1.payload" FROM with_constraints INNER JOIN config ON config_key = with_constraints.a CROSS JOIN no_ids',
+    return customSelectMappedAsync<MyCustomResultClass>(
+      query:
+          'SELECT with_constraints.b, config.sync_state,"config"."config_key", "config"."config_value", "config"."sync_state", "config"."sync_state_implicit","no_ids"."payload" FROM with_constraints INNER JOIN config ON config_key = with_constraints.a CROSS JOIN no_ids',
       variables: [],
-      readsFrom: {this.withConstraints, this.config, this.noIds},
-    ).asyncMap(
-      (QueryRow row) async => MyCustomResultClass(
-        row.read<int>('b'),
-        syncState: NullAwareTypeConverter.wrapFromSql(
-          ConfigTable.$convertersyncState,
-          row.readNullable<int>('sync_state'),
-        ),
-        config: await this.config.mapFromRow(row, tablePrefix: 'nested_0'),
-        noIds: await this.noIds.mapFromRow(row, tablePrefix: 'nested_1'),
-        nested: await customSelect(
-          'SELECT * FROM no_ids',
-          variables: [],
-          readsFrom: {this.noIds},
-        ).map((QueryRow row) => Buffer(row.read<Uint8List>('payload'))).get(),
-      ),
+      readsFrom: {WithConstraints(), ConfigTable(), NoIds()},
+      createMapper: (RawResultSet _) {
+        final type$0 = dialect.intType;
+        final map_0 = ConfigTable().createMapperFromPositions(dialect, const [
+          ColumnPosition(2),
+          ColumnPosition(3),
+          ColumnPosition(4),
+          ColumnPosition(5),
+        ]);
+        final map_1 = NoIds().createMapperFromPositions(dialect, const [
+          ColumnPosition(6),
+        ]);
+
+        return (RawRow row) async => MyCustomResultClass(
+          type$0.dartValue(row[0]!),
+          syncState: NullAwareTypeConverter.wrapFromSql(
+            ConfigTable.$convertersyncState,
+            type$0.nullableDartValue(row[1]),
+          ),
+          config: map_0(row)!,
+          noIds: map_1(row)!,
+          nested: await customSelectMapped<Buffer>(
+            query: 'SELECT * FROM no_ids',
+            variables: [],
+            readsFrom: {NoIds()},
+            createMapper: (RawResultSet _) {
+              final type$0 = dialect.byteArrayType;
+
+              return (RawRow row) => Buffer(type$0.dartValue(row[0]!));
+            },
+          ).get(),
+        );
+      },
     );
   }
 
   @override
-  Iterable<TableInfo<Table, Object?>> get allTables =>
-      allSchemaEntities.whereType<TableInfo<Table, Object?>>();
-  @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [
-    noIds,
-    withDefaults,
-    withConstraints,
-    config,
-    valueIdx,
-    mytable,
-    email,
-    weirdTable,
-    myTrigger,
-    myView,
-    OnCreateQuery(
-      'INSERT INTO config (config_key, config_value) VALUES (\'key\', \'values\')',
-    ),
-  ];
+  DatabaseSchema get schema => _$schema;
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
     WritePropagation(
@@ -2273,1127 +2169,53 @@ abstract class _$CustomTablesDb extends GeneratedDatabase {
       result: [TableUpdate('with_defaults', kind: UpdateKind.insert)],
     ),
   ]);
-  @override
-  DriftDatabaseOptions get options =>
-      const DriftDatabaseOptions(storeDateTimeAsText: true);
-}
-
-typedef $NoIdsCreateCompanionBuilder =
-    NoIdsCompanion Function({required Uint8List payload});
-typedef $NoIdsUpdateCompanionBuilder =
-    NoIdsCompanion Function({Value<Uint8List> payload});
-
-class $NoIdsFilterComposer extends Composer<_$CustomTablesDb, NoIds> {
-  $NoIdsFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<Uint8List> get payload => $composableBuilder(
-    column: $table.payload,
-    builder: (column) => ColumnFilters(column),
+  static final _$valueIdx = Index(
+    'value_idx',
+    CustomComponent(
+      'CREATE INDEX IF NOT EXISTS value_idx ON config (config_value)',
+      dialectSpecificSql: {},
+    ),
   );
-}
-
-class $NoIdsOrderingComposer extends Composer<_$CustomTablesDb, NoIds> {
-  $NoIdsOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<Uint8List> get payload => $composableBuilder(
-    column: $table.payload,
-    builder: (column) => ColumnOrderings(column),
+  static final _$myTrigger = Trigger(
+    'my_trigger',
+    CustomComponent(
+      'CREATE TRIGGER my_trigger AFTER INSERT ON config BEGIN INSERT INTO with_defaults VALUES (new.config_key, LENGTH(new.config_value)); END',
+      dialectSpecificSql: {},
+    ),
   );
-}
-
-class $NoIdsAnnotationComposer extends Composer<_$CustomTablesDb, NoIds> {
-  $NoIdsAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<Uint8List> get payload =>
-      $composableBuilder(column: $table.payload, builder: (column) => column);
-}
-
-class $NoIdsTableManager
-    extends
-        RootTableManager<
-          _$CustomTablesDb,
-          NoIds,
-          NoIdRow,
-          $NoIdsFilterComposer,
-          $NoIdsOrderingComposer,
-          $NoIdsAnnotationComposer,
-          $NoIdsCreateCompanionBuilder,
-          $NoIdsUpdateCompanionBuilder,
-          (NoIdRow, BaseReferences<_$CustomTablesDb, NoIds, NoIdRow>),
-          NoIdRow,
-          PrefetchHooks Function()
-        > {
-  $NoIdsTableManager(_$CustomTablesDb db, NoIds table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $NoIdsFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $NoIdsOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $NoIdsAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({Value<Uint8List> payload = const Value.absent()}) =>
-                  NoIdsCompanion(payload: payload),
-          createCompanionCallback: ({required Uint8List payload}) =>
-              NoIdsCompanion.insert(payload: payload),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<NoIds, NoIdRow>(table),
-                  BaseReferences<_$CustomTablesDb, NoIds, NoIdRow>(
-                    db,
-                    table,
-                    e,
-                  ),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $NoIdsProcessedTableManager =
-    ProcessedTableManager<
-      _$CustomTablesDb,
-      NoIds,
-      NoIdRow,
-      $NoIdsFilterComposer,
-      $NoIdsOrderingComposer,
-      $NoIdsAnnotationComposer,
-      $NoIdsCreateCompanionBuilder,
-      $NoIdsUpdateCompanionBuilder,
-      (NoIdRow, BaseReferences<_$CustomTablesDb, NoIds, NoIdRow>),
-      NoIdRow,
-      PrefetchHooks Function()
-    >;
-typedef $WithDefaultsCreateCompanionBuilder =
-    WithDefaultsCompanion Function({
-      Value<String?> a,
-      Value<int?> b,
-      Value<int> rowid,
-    });
-typedef $WithDefaultsUpdateCompanionBuilder =
-    WithDefaultsCompanion Function({
-      Value<String?> a,
-      Value<int?> b,
-      Value<int> rowid,
-    });
-
-class $WithDefaultsFilterComposer
-    extends Composer<_$CustomTablesDb, WithDefaults> {
-  $WithDefaultsFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get a => $composableBuilder(
-    column: $table.a,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get b => $composableBuilder(
-    column: $table.b,
-    builder: (column) => ColumnFilters(column),
-  );
-}
-
-class $WithDefaultsOrderingComposer
-    extends Composer<_$CustomTablesDb, WithDefaults> {
-  $WithDefaultsOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get a => $composableBuilder(
-    column: $table.a,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get b => $composableBuilder(
-    column: $table.b,
-    builder: (column) => ColumnOrderings(column),
-  );
-}
-
-class $WithDefaultsAnnotationComposer
-    extends Composer<_$CustomTablesDb, WithDefaults> {
-  $WithDefaultsAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get a =>
-      $composableBuilder(column: $table.a, builder: (column) => column);
-
-  GeneratedColumn<int> get b =>
-      $composableBuilder(column: $table.b, builder: (column) => column);
-}
-
-class $WithDefaultsTableManager
-    extends
-        RootTableManager<
-          _$CustomTablesDb,
-          WithDefaults,
-          WithDefault,
-          $WithDefaultsFilterComposer,
-          $WithDefaultsOrderingComposer,
-          $WithDefaultsAnnotationComposer,
-          $WithDefaultsCreateCompanionBuilder,
-          $WithDefaultsUpdateCompanionBuilder,
-          (
-            WithDefault,
-            BaseReferences<_$CustomTablesDb, WithDefaults, WithDefault>,
-          ),
-          WithDefault,
-          PrefetchHooks Function()
-        > {
-  $WithDefaultsTableManager(_$CustomTablesDb db, WithDefaults table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $WithDefaultsFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $WithDefaultsOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $WithDefaultsAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String?> a = const Value.absent(),
-                Value<int?> b = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => WithDefaultsCompanion(a: a, b: b, rowid: rowid),
-          createCompanionCallback:
-              ({
-                Value<String?> a = const Value.absent(),
-                Value<int?> b = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => WithDefaultsCompanion.insert(a: a, b: b, rowid: rowid),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<WithDefaults, WithDefault>(table),
-                  BaseReferences<_$CustomTablesDb, WithDefaults, WithDefault>(
-                    db,
-                    table,
-                    e,
-                  ),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $WithDefaultsProcessedTableManager =
-    ProcessedTableManager<
-      _$CustomTablesDb,
-      WithDefaults,
-      WithDefault,
-      $WithDefaultsFilterComposer,
-      $WithDefaultsOrderingComposer,
-      $WithDefaultsAnnotationComposer,
-      $WithDefaultsCreateCompanionBuilder,
-      $WithDefaultsUpdateCompanionBuilder,
-      (
-        WithDefault,
-        BaseReferences<_$CustomTablesDb, WithDefaults, WithDefault>,
+  static final DatabaseSchema _$schema = DatabaseSchema([
+    NoIds(),
+    WithDefaults(),
+    WithConstraints(),
+    ConfigTable(),
+    _$valueIdx,
+    Mytable(),
+    Email(),
+    WeirdTable(),
+    _$myTrigger,
+    MyView(),
+    OnCreateQuery(
+      CustomComponent(
+        'INSERT INTO config (config_key, config_value) VALUES (\'key\', \'values\')',
+        dialectSpecificSql: {
+          KnownSqlDialect.sqlite:
+              'INSERT INTO config (config_key, config_value) VALUES (\'key\', \'values\')',
+          KnownSqlDialect.postgres:
+              'INSERT INTO config (config_key, config_value) VALUES (\'key\', \'values\')',
+        },
       ),
-      WithDefault,
-      PrefetchHooks Function()
-    >;
-typedef $WithConstraintsCreateCompanionBuilder =
-    WithConstraintsCompanion Function({
-      Value<String?> a,
-      required int b,
-      Value<double?> c,
-      Value<int> rowid,
-    });
-typedef $WithConstraintsUpdateCompanionBuilder =
-    WithConstraintsCompanion Function({
-      Value<String?> a,
-      Value<int> b,
-      Value<double?> c,
-      Value<int> rowid,
-    });
-
-class $WithConstraintsFilterComposer
-    extends Composer<_$CustomTablesDb, WithConstraints> {
-  $WithConstraintsFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get a => $composableBuilder(
-    column: $table.a,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get b => $composableBuilder(
-    column: $table.b,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<double> get c => $composableBuilder(
-    column: $table.c,
-    builder: (column) => ColumnFilters(column),
-  );
-}
-
-class $WithConstraintsOrderingComposer
-    extends Composer<_$CustomTablesDb, WithConstraints> {
-  $WithConstraintsOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get a => $composableBuilder(
-    column: $table.a,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get b => $composableBuilder(
-    column: $table.b,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<double> get c => $composableBuilder(
-    column: $table.c,
-    builder: (column) => ColumnOrderings(column),
-  );
-}
-
-class $WithConstraintsAnnotationComposer
-    extends Composer<_$CustomTablesDb, WithConstraints> {
-  $WithConstraintsAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get a =>
-      $composableBuilder(column: $table.a, builder: (column) => column);
-
-  GeneratedColumn<int> get b =>
-      $composableBuilder(column: $table.b, builder: (column) => column);
-
-  GeneratedColumn<double> get c =>
-      $composableBuilder(column: $table.c, builder: (column) => column);
-}
-
-class $WithConstraintsTableManager
-    extends
-        RootTableManager<
-          _$CustomTablesDb,
-          WithConstraints,
-          WithConstraint,
-          $WithConstraintsFilterComposer,
-          $WithConstraintsOrderingComposer,
-          $WithConstraintsAnnotationComposer,
-          $WithConstraintsCreateCompanionBuilder,
-          $WithConstraintsUpdateCompanionBuilder,
-          (
-            WithConstraint,
-            BaseReferences<_$CustomTablesDb, WithConstraints, WithConstraint>,
-          ),
-          WithConstraint,
-          PrefetchHooks Function()
-        > {
-  $WithConstraintsTableManager(_$CustomTablesDb db, WithConstraints table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $WithConstraintsFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $WithConstraintsOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $WithConstraintsAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String?> a = const Value.absent(),
-                Value<int> b = const Value.absent(),
-                Value<double?> c = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => WithConstraintsCompanion(a: a, b: b, c: c, rowid: rowid),
-          createCompanionCallback:
-              ({
-                Value<String?> a = const Value.absent(),
-                required int b,
-                Value<double?> c = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => WithConstraintsCompanion.insert(
-                a: a,
-                b: b,
-                c: c,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<WithConstraints, WithConstraint>(table),
-                  BaseReferences<
-                    _$CustomTablesDb,
-                    WithConstraints,
-                    WithConstraint
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $WithConstraintsProcessedTableManager =
-    ProcessedTableManager<
-      _$CustomTablesDb,
-      WithConstraints,
-      WithConstraint,
-      $WithConstraintsFilterComposer,
-      $WithConstraintsOrderingComposer,
-      $WithConstraintsAnnotationComposer,
-      $WithConstraintsCreateCompanionBuilder,
-      $WithConstraintsUpdateCompanionBuilder,
-      (
-        WithConstraint,
-        BaseReferences<_$CustomTablesDb, WithConstraints, WithConstraint>,
-      ),
-      WithConstraint,
-      PrefetchHooks Function()
-    >;
-typedef $ConfigTableCreateCompanionBuilder =
-    ConfigCompanion Function({
-      required String configKey,
-      Value<DriftAny?> configValue,
-      Value<SyncType?> syncState,
-      Value<SyncType?> syncStateImplicit,
-      Value<int> rowid,
-    });
-typedef $ConfigTableUpdateCompanionBuilder =
-    ConfigCompanion Function({
-      Value<String> configKey,
-      Value<DriftAny?> configValue,
-      Value<SyncType?> syncState,
-      Value<SyncType?> syncStateImplicit,
-      Value<int> rowid,
-    });
-
-class $ConfigTableFilterComposer
-    extends Composer<_$CustomTablesDb, ConfigTable> {
-  $ConfigTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get configKey => $composableBuilder(
-    column: $table.configKey,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DriftAny> get configValue => $composableBuilder(
-    column: $table.configValue,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnWithTypeConverterFilters<SyncType?, SyncType, int> get syncState =>
-      $composableBuilder(
-        column: $table.syncState,
-        builder: (column) => ColumnWithTypeConverterFilters(column),
-      );
-
-  ColumnWithTypeConverterFilters<SyncType?, SyncType, int>
-  get syncStateImplicit => $composableBuilder(
-    column: $table.syncStateImplicit,
-    builder: (column) => ColumnWithTypeConverterFilters(column),
-  );
-}
-
-class $ConfigTableOrderingComposer
-    extends Composer<_$CustomTablesDb, ConfigTable> {
-  $ConfigTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get configKey => $composableBuilder(
-    column: $table.configKey,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DriftAny> get configValue => $composableBuilder(
-    column: $table.configValue,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get syncState => $composableBuilder(
-    column: $table.syncState,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get syncStateImplicit => $composableBuilder(
-    column: $table.syncStateImplicit,
-    builder: (column) => ColumnOrderings(column),
-  );
-}
-
-class $ConfigTableAnnotationComposer
-    extends Composer<_$CustomTablesDb, ConfigTable> {
-  $ConfigTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get configKey =>
-      $composableBuilder(column: $table.configKey, builder: (column) => column);
-
-  GeneratedColumn<DriftAny> get configValue => $composableBuilder(
-    column: $table.configValue,
-    builder: (column) => column,
-  );
-
-  GeneratedColumnWithTypeConverter<SyncType?, int> get syncState =>
-      $composableBuilder(column: $table.syncState, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<SyncType?, int> get syncStateImplicit =>
-      $composableBuilder(
-        column: $table.syncStateImplicit,
-        builder: (column) => column,
-      );
-}
-
-class $ConfigTableTableManager
-    extends
-        RootTableManager<
-          _$CustomTablesDb,
-          ConfigTable,
-          Config,
-          $ConfigTableFilterComposer,
-          $ConfigTableOrderingComposer,
-          $ConfigTableAnnotationComposer,
-          $ConfigTableCreateCompanionBuilder,
-          $ConfigTableUpdateCompanionBuilder,
-          (Config, BaseReferences<_$CustomTablesDb, ConfigTable, Config>),
-          Config,
-          PrefetchHooks Function()
-        > {
-  $ConfigTableTableManager(_$CustomTablesDb db, ConfigTable table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $ConfigTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $ConfigTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $ConfigTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> configKey = const Value.absent(),
-                Value<DriftAny?> configValue = const Value.absent(),
-                Value<SyncType?> syncState = const Value.absent(),
-                Value<SyncType?> syncStateImplicit = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => ConfigCompanion(
-                configKey: configKey,
-                configValue: configValue,
-                syncState: syncState,
-                syncStateImplicit: syncStateImplicit,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String configKey,
-                Value<DriftAny?> configValue = const Value.absent(),
-                Value<SyncType?> syncState = const Value.absent(),
-                Value<SyncType?> syncStateImplicit = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => ConfigCompanion.insert(
-                configKey: configKey,
-                configValue: configValue,
-                syncState: syncState,
-                syncStateImplicit: syncStateImplicit,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<ConfigTable, Config>(table),
-                  BaseReferences<_$CustomTablesDb, ConfigTable, Config>(
-                    db,
-                    table,
-                    e,
-                  ),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $ConfigTableProcessedTableManager =
-    ProcessedTableManager<
-      _$CustomTablesDb,
-      ConfigTable,
-      Config,
-      $ConfigTableFilterComposer,
-      $ConfigTableOrderingComposer,
-      $ConfigTableAnnotationComposer,
-      $ConfigTableCreateCompanionBuilder,
-      $ConfigTableUpdateCompanionBuilder,
-      (Config, BaseReferences<_$CustomTablesDb, ConfigTable, Config>),
-      Config,
-      PrefetchHooks Function()
-    >;
-typedef $MytableCreateCompanionBuilder =
-    MytableCompanion Function({
-      Value<int> someid,
-      Value<String?> sometext,
-      Value<bool?> isInserting,
-      Value<DateTime?> somedate,
-    });
-typedef $MytableUpdateCompanionBuilder =
-    MytableCompanion Function({
-      Value<int> someid,
-      Value<String?> sometext,
-      Value<bool?> isInserting,
-      Value<DateTime?> somedate,
-    });
-
-class $MytableFilterComposer extends Composer<_$CustomTablesDb, Mytable> {
-  $MytableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<int> get someid => $composableBuilder(
-    column: $table.someid,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get sometext => $composableBuilder(
-    column: $table.sometext,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<bool> get isInserting => $composableBuilder(
-    column: $table.isInserting,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get somedate => $composableBuilder(
-    column: $table.somedate,
-    builder: (column) => ColumnFilters(column),
-  );
-}
-
-class $MytableOrderingComposer extends Composer<_$CustomTablesDb, Mytable> {
-  $MytableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<int> get someid => $composableBuilder(
-    column: $table.someid,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get sometext => $composableBuilder(
-    column: $table.sometext,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<bool> get isInserting => $composableBuilder(
-    column: $table.isInserting,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get somedate => $composableBuilder(
-    column: $table.somedate,
-    builder: (column) => ColumnOrderings(column),
-  );
-}
-
-class $MytableAnnotationComposer extends Composer<_$CustomTablesDb, Mytable> {
-  $MytableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<int> get someid =>
-      $composableBuilder(column: $table.someid, builder: (column) => column);
-
-  GeneratedColumn<String> get sometext =>
-      $composableBuilder(column: $table.sometext, builder: (column) => column);
-
-  GeneratedColumn<bool> get isInserting => $composableBuilder(
-    column: $table.isInserting,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<DateTime> get somedate =>
-      $composableBuilder(column: $table.somedate, builder: (column) => column);
-}
-
-class $MytableTableManager
-    extends
-        RootTableManager<
-          _$CustomTablesDb,
-          Mytable,
-          MytableData,
-          $MytableFilterComposer,
-          $MytableOrderingComposer,
-          $MytableAnnotationComposer,
-          $MytableCreateCompanionBuilder,
-          $MytableUpdateCompanionBuilder,
-          (MytableData, BaseReferences<_$CustomTablesDb, Mytable, MytableData>),
-          MytableData,
-          PrefetchHooks Function()
-        > {
-  $MytableTableManager(_$CustomTablesDb db, Mytable table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $MytableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $MytableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $MytableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<int> someid = const Value.absent(),
-                Value<String?> sometext = const Value.absent(),
-                Value<bool?> isInserting = const Value.absent(),
-                Value<DateTime?> somedate = const Value.absent(),
-              }) => MytableCompanion(
-                someid: someid,
-                sometext: sometext,
-                isInserting: isInserting,
-                somedate: somedate,
-              ),
-          createCompanionCallback:
-              ({
-                Value<int> someid = const Value.absent(),
-                Value<String?> sometext = const Value.absent(),
-                Value<bool?> isInserting = const Value.absent(),
-                Value<DateTime?> somedate = const Value.absent(),
-              }) => MytableCompanion.insert(
-                someid: someid,
-                sometext: sometext,
-                isInserting: isInserting,
-                somedate: somedate,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<Mytable, MytableData>(table),
-                  BaseReferences<_$CustomTablesDb, Mytable, MytableData>(
-                    db,
-                    table,
-                    e,
-                  ),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $MytableProcessedTableManager =
-    ProcessedTableManager<
-      _$CustomTablesDb,
-      Mytable,
-      MytableData,
-      $MytableFilterComposer,
-      $MytableOrderingComposer,
-      $MytableAnnotationComposer,
-      $MytableCreateCompanionBuilder,
-      $MytableUpdateCompanionBuilder,
-      (MytableData, BaseReferences<_$CustomTablesDb, Mytable, MytableData>),
-      MytableData,
-      PrefetchHooks Function()
-    >;
-typedef $EmailCreateCompanionBuilder =
-    EmailCompanion Function({
-      required String sender,
-      required String title,
-      required String body,
-      Value<int> rowid,
-    });
-typedef $EmailUpdateCompanionBuilder =
-    EmailCompanion Function({
-      Value<String> sender,
-      Value<String> title,
-      Value<String> body,
-      Value<int> rowid,
-    });
-
-class $EmailFilterComposer extends Composer<_$CustomTablesDb, Email> {
-  $EmailFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get sender => $composableBuilder(
-    column: $table.sender,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get title => $composableBuilder(
-    column: $table.title,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get body => $composableBuilder(
-    column: $table.body,
-    builder: (column) => ColumnFilters(column),
-  );
-}
-
-class $EmailOrderingComposer extends Composer<_$CustomTablesDb, Email> {
-  $EmailOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get sender => $composableBuilder(
-    column: $table.sender,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get title => $composableBuilder(
-    column: $table.title,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get body => $composableBuilder(
-    column: $table.body,
-    builder: (column) => ColumnOrderings(column),
-  );
-}
-
-class $EmailAnnotationComposer extends Composer<_$CustomTablesDb, Email> {
-  $EmailAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get sender =>
-      $composableBuilder(column: $table.sender, builder: (column) => column);
-
-  GeneratedColumn<String> get title =>
-      $composableBuilder(column: $table.title, builder: (column) => column);
-
-  GeneratedColumn<String> get body =>
-      $composableBuilder(column: $table.body, builder: (column) => column);
-}
-
-class $EmailTableManager
-    extends
-        RootTableManager<
-          _$CustomTablesDb,
-          Email,
-          EMail,
-          $EmailFilterComposer,
-          $EmailOrderingComposer,
-          $EmailAnnotationComposer,
-          $EmailCreateCompanionBuilder,
-          $EmailUpdateCompanionBuilder,
-          (EMail, BaseReferences<_$CustomTablesDb, Email, EMail>),
-          EMail,
-          PrefetchHooks Function()
-        > {
-  $EmailTableManager(_$CustomTablesDb db, Email table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $EmailFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $EmailOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $EmailAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> sender = const Value.absent(),
-                Value<String> title = const Value.absent(),
-                Value<String> body = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => EmailCompanion(
-                sender: sender,
-                title: title,
-                body: body,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String sender,
-                required String title,
-                required String body,
-                Value<int> rowid = const Value.absent(),
-              }) => EmailCompanion.insert(
-                sender: sender,
-                title: title,
-                body: body,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<Email, EMail>(table),
-                  BaseReferences<_$CustomTablesDb, Email, EMail>(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $EmailProcessedTableManager =
-    ProcessedTableManager<
-      _$CustomTablesDb,
-      Email,
-      EMail,
-      $EmailFilterComposer,
-      $EmailOrderingComposer,
-      $EmailAnnotationComposer,
-      $EmailCreateCompanionBuilder,
-      $EmailUpdateCompanionBuilder,
-      (EMail, BaseReferences<_$CustomTablesDb, Email, EMail>),
-      EMail,
-      PrefetchHooks Function()
-    >;
-typedef $WeirdTableCreateCompanionBuilder =
-    WeirdTableCompanion Function({
-      required int sqlClass,
-      required String textColumn,
-      Value<int> rowid,
-    });
-typedef $WeirdTableUpdateCompanionBuilder =
-    WeirdTableCompanion Function({
-      Value<int> sqlClass,
-      Value<String> textColumn,
-      Value<int> rowid,
-    });
-
-class $WeirdTableFilterComposer extends Composer<_$CustomTablesDb, WeirdTable> {
-  $WeirdTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<int> get sqlClass => $composableBuilder(
-    column: $table.sqlClass,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get textColumn => $composableBuilder(
-    column: $table.textColumn,
-    builder: (column) => ColumnFilters(column),
-  );
-}
-
-class $WeirdTableOrderingComposer
-    extends Composer<_$CustomTablesDb, WeirdTable> {
-  $WeirdTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<int> get sqlClass => $composableBuilder(
-    column: $table.sqlClass,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get textColumn => $composableBuilder(
-    column: $table.textColumn,
-    builder: (column) => ColumnOrderings(column),
-  );
-}
-
-class $WeirdTableAnnotationComposer
-    extends Composer<_$CustomTablesDb, WeirdTable> {
-  $WeirdTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<int> get sqlClass =>
-      $composableBuilder(column: $table.sqlClass, builder: (column) => column);
-
-  GeneratedColumn<String> get textColumn => $composableBuilder(
-    column: $table.textColumn,
-    builder: (column) => column,
-  );
-}
-
-class $WeirdTableTableManager
-    extends
-        RootTableManager<
-          _$CustomTablesDb,
-          WeirdTable,
-          WeirdData,
-          $WeirdTableFilterComposer,
-          $WeirdTableOrderingComposer,
-          $WeirdTableAnnotationComposer,
-          $WeirdTableCreateCompanionBuilder,
-          $WeirdTableUpdateCompanionBuilder,
-          (WeirdData, BaseReferences<_$CustomTablesDb, WeirdTable, WeirdData>),
-          WeirdData,
-          PrefetchHooks Function()
-        > {
-  $WeirdTableTableManager(_$CustomTablesDb db, WeirdTable table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $WeirdTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $WeirdTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $WeirdTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<int> sqlClass = const Value.absent(),
-                Value<String> textColumn = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => WeirdTableCompanion(
-                sqlClass: sqlClass,
-                textColumn: textColumn,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required int sqlClass,
-                required String textColumn,
-                Value<int> rowid = const Value.absent(),
-              }) => WeirdTableCompanion.insert(
-                sqlClass: sqlClass,
-                textColumn: textColumn,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<WeirdTable, WeirdData>(table),
-                  BaseReferences<_$CustomTablesDb, WeirdTable, WeirdData>(
-                    db,
-                    table,
-                    e,
-                  ),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $WeirdTableProcessedTableManager =
-    ProcessedTableManager<
-      _$CustomTablesDb,
-      WeirdTable,
-      WeirdData,
-      $WeirdTableFilterComposer,
-      $WeirdTableOrderingComposer,
-      $WeirdTableAnnotationComposer,
-      $WeirdTableCreateCompanionBuilder,
-      $WeirdTableUpdateCompanionBuilder,
-      (WeirdData, BaseReferences<_$CustomTablesDb, WeirdTable, WeirdData>),
-      WeirdData,
-      PrefetchHooks Function()
-    >;
-
-class $CustomTablesDbManager {
-  final _$CustomTablesDb _db;
-  $CustomTablesDbManager(this._db);
-  $NoIdsTableManager get noIds => $NoIdsTableManager(_db, _db.noIds);
-  $WithDefaultsTableManager get withDefaults =>
-      $WithDefaultsTableManager(_db, _db.withDefaults);
-  $WithConstraintsTableManager get withConstraints =>
-      $WithConstraintsTableManager(_db, _db.withConstraints);
-  $ConfigTableTableManager get config =>
-      $ConfigTableTableManager(_db, _db.config);
-  $MytableTableManager get mytable => $MytableTableManager(_db, _db.mytable);
-  $EmailTableManager get email => $EmailTableManager(_db, _db.email);
-  $WeirdTableTableManager get weirdTable =>
-      $WeirdTableTableManager(_db, _db.weirdTable);
+    ),
+  ]);
 }
 
 typedef ReadMultiple$clause = OrderBy Function(ConfigTable config);
 typedef ReadDynamic$predicate = Expression<bool> Function(ConfigTable config);
 typedef TypeConverterVar$pred = Expression<bool> Function(ConfigTable config);
 
-class JsonResult extends CustomResultSet {
+final class JsonResult extends CustomResultSet {
   final String key;
   final String? value;
-  JsonResult({required QueryRow row, required this.key, this.value})
-    : super(row);
+  JsonResult({required RawRow row, required this.key, this.value}) : super(row);
   @override
   int get hashCode => Object.hash(key, value);
   @override
@@ -3412,11 +2234,11 @@ class JsonResult extends CustomResultSet {
   }
 }
 
-class MultipleResult extends CustomResultSet {
+final class MultipleResult extends CustomResultSet {
   final String? a;
   final int? b;
   final WithConstraint? c;
-  MultipleResult({required QueryRow row, this.a, this.b, this.c}) : super(row);
+  MultipleResult({required RawRow row, this.a, this.b, this.c}) : super(row);
   @override
   int get hashCode => Object.hash(a, b, c);
   @override
@@ -3440,14 +2262,14 @@ class MultipleResult extends CustomResultSet {
 typedef Multiple$predicate =
     Expression<bool> Function(WithDefaults d, WithConstraints c);
 
-class ReadRowIdResult extends CustomResultSet {
+final class ReadRowIdResult extends CustomResultSet {
   final int rowid;
   final String configKey;
   final DriftAny? configValue;
   final SyncType? syncState;
   final SyncType? syncStateImplicit;
   ReadRowIdResult({
-    required QueryRow row,
+    required RawRow row,
     required this.rowid,
     required this.configKey,
     this.configValue,
@@ -3483,11 +2305,11 @@ typedef ReadRowId$expr = Expression<int> Function(ConfigTable config);
 typedef ReadView$where = Expression<bool> Function(MyView my_view);
 typedef UpdateAll$key = Expression<bool> Function(ConfigTable config);
 
-class NestedResult extends CustomResultSet {
+final class NestedResult extends CustomResultSet {
   final WithDefault defaults;
   final List<WithConstraint> nestedQuery1;
   NestedResult({
-    required QueryRow row,
+    required RawRow row,
     required this.defaults,
     required this.nestedQuery1,
   }) : super(row);

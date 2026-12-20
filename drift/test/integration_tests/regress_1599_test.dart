@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 
 import '../generated/converter.dart';
 import '../generated/custom_tables.dart';
-import '../test_utils/test_utils.dart';
+import '../test_utils.dart';
 
 void main() {
   test('Dart queries on views update correctly', () async {

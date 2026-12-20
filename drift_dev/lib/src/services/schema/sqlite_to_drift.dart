@@ -8,7 +8,6 @@ import '../../analysis/backend.dart';
 import '../../analysis/driver/driver.dart';
 import '../../analysis/results/results.dart';
 import 'schema_files.dart';
-import 'verifier_common.dart';
 
 /// Extracts drift elements from the schema of an existing database.
 ///
@@ -182,4 +181,19 @@ class _SingleFileNoAnalyzerBackend extends DriftBackend {
   Uri resolveUri(Uri base, String uriString) {
     return uri;
   }
+}
+
+/// Attempts to recognize whether [name] is likely the name of an internal
+/// sqlite3 table (like `sqlite_sequence`) that we should not consider when
+/// comparing schemas.
+bool isInternalElement(String name, List<String> virtualTables) {
+  // Skip sqlite-internal tables, https://www.sqlite.org/fileformat2.html#intschema
+  if (name.startsWith('sqlite_')) return true;
+  if (virtualTables.any((v) => name.startsWith('${v}_'))) return true;
+
+  // This file is added on some Android versions when using the native Android
+  // database APIs, https://github.com/simolus3/drift/discussions/2042
+  if (name == 'android_metadata') return true;
+
+  return false;
 }

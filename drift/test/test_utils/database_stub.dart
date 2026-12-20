@@ -14,6 +14,10 @@ Object? transportRoundtrip(Object? source) {
   throw UnsupportedError('Stub, should resolve to web or vm');
 }
 
-DatabaseConnection testInMemoryDatabase() {
+DriftConnection testInMemoryDatabase([DriftDialectFactory? dialect]) {
+  throw UnsupportedError('Stub, should resolve to web or vm');
+}
+
+Future<DriftSession> openInMemoryDatabase(DriftDialect dialect) async {
   throw UnsupportedError('Stub, should resolve to web or vm');
 }

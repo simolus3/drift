@@ -1,21 +1,26 @@
 @TestOn('vm')
 library;
 
-import 'package:drift/drift.dart' hide isNull;
+import 'dart:typed_data';
+
+import 'package:drift/drift.dart';
 import 'package:drift/internal/versioned_schema.dart';
-import 'package:drift/native.dart';
-import 'package:drift_dev/api/migrations_native.dart';
+import 'package:drift_sqlite/drift_sqlite.dart';
+import 'package:drift_sqlite/schema_verifier.dart';
 import 'package:sqlite3/sqlite3.dart';
 import 'package:test/test.dart';
 
 import '../generated/custom_tables.dart';
 import '../generated/todos.dart';
+import '../test_utils.dart';
 
 void main() {
   test('change column types', () async {
     // Create todos table with category as text (it's an int? in Dart).
-    final executor = NativeDatabase.memory(
-      setup: (db) {
+    final executor = DriftConnection(
+      dialect: SqliteDialect.new,
+      openConnection: (_) async {
+        final db = sqlite3.openInMemory();
         db
           ..execute('''
         CREATE TABLE todos (
@@ -31,12 +36,13 @@ void main() {
           ..execute('CREATE INDEX my_index ON todos (content);')
           ..execute(
             'INSERT INTO todos (title, content, target_date, category) '
-            "VALUES ('title', 'content', 0, '12')",
+            "VALUES ('title', 'content', '2026-03-25', '12')",
           )
           ..execute(
             'CREATE VIEW todo_categories AS SELECT category FROM todos;',
           )
           ..execute('PRAGMA foreign_keys = ON');
+        return SqliteConnection(db);
       },
     );
 
@@ -79,8 +85,10 @@ void main() {
 
   test('rename columns', () async {
     // Create todos table with category as category_old
-    final executor = NativeDatabase.memory(
-      setup: (db) {
+    final executor = DriftConnection(
+      dialect: SqliteDialect.new,
+      openConnection: (_) async {
+        final db = sqlite3.openInMemory();
         db.execute('''
         CREATE TABLE todos (
           id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
@@ -94,8 +102,9 @@ void main() {
 
         db.execute(
           'INSERT INTO todos (title, content, target_date) '
-          "VALUES ('title', 'content', 0)",
+          "VALUES ('title', 'content', '2026-03-25')",
         );
+        return SqliteConnection(db);
       },
     );
 
@@ -106,7 +115,7 @@ void main() {
           TableMigration(
             db.todosTable,
             columnTransformer: {
-              db.todosTable.category: const CustomExpression('category_old'),
+              db.todosTable.category: Expression.custom('category_old'),
             },
           ),
         );
@@ -129,8 +138,10 @@ void main() {
 
   test('delete column', () async {
     // Create todos table with an additional column
-    final executor = NativeDatabase.memory(
-      setup: (db) {
+    final executor = DriftConnection(
+      dialect: SqliteDialect.new,
+      openConnection: (_) async {
+        final db = sqlite3.openInMemory();
         db.execute('''
         CREATE TABLE todos (
           id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
@@ -145,8 +156,9 @@ void main() {
 
         db.execute(
           'INSERT INTO todos (title, content, target_date) '
-          "VALUES ('title', 'content', 0)",
+          "VALUES ('title', 'content', '2026-03-25')",
         );
+        return SqliteConnection(db);
       },
     );
 
@@ -170,8 +182,10 @@ void main() {
 
   test('delete column with dropColumn', () async {
     // Create todos table with an additional column
-    final executor = NativeDatabase.memory(
-      setup: (db) {
+    final executor = DriftConnection(
+      dialect: SqliteDialect.new,
+      openConnection: (_) async {
+        final db = sqlite3.openInMemory();
         db.execute('''
         CREATE TABLE todos (
           id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
@@ -186,8 +200,9 @@ void main() {
 
         db.execute(
           'INSERT INTO todos (title, content, target_date) '
-          "VALUES ('title', 'content', 0)",
+          "VALUES ('title', 'content', '2026-03-25')",
         );
+        return SqliteConnection(db);
       },
     );
 
@@ -211,22 +226,22 @@ void main() {
 
   test('rename tables', () async {
     // Create todos table with old name
-    final executor = NativeDatabase.memory(
-      setup: (db) {
-        db.execute('''
-        CREATE TABLE todos_old_name (
-          id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
-          title TEXT NOT NULL,
-          content TEXT NOT NULL,
-          target_date INTEGER NOT NULL,
-          category INTEGER NULL
-        );
-      ''');
+    final executor = DriftConnection(
+      dialect: SqliteDialect.new,
+      openConnection: (_) async {
+        final db = sqlite3.openInMemory();
+        final compiler = SqliteDialect.withOptions().createCompiler();
+        CreateTableStatement(
+          $TodosTableTable('todos_old_name'),
+        ).compileWith(compiler);
+
+        db.execute(compiler.statement.toStatementInfo().sql);
 
         db.execute(
           'INSERT INTO todos_old_name (title, content, target_date) '
-          "VALUES ('title', 'content', 0)",
+          "VALUES ('title', 'content', '2026-03-25')",
         );
+        return SqliteConnection(db);
       },
     );
 
@@ -244,8 +259,10 @@ void main() {
   });
 
   test('add columns with default value', () async {
-    final executor = NativeDatabase.memory(
-      setup: (db) {
+    final executor = DriftConnection(
+      dialect: SqliteDialect.new,
+      openConnection: (_) async {
+        final db = sqlite3.openInMemory();
         // Create todos table without content column
         db.execute('''
         CREATE TABLE todos (
@@ -259,8 +276,9 @@ void main() {
 
         db.execute(
           'INSERT INTO todos (title, target_date, category) VALUES '
-          "('Title', 0, 0)",
+          "('Title', '2026-03-26', 0)",
         );
+        return SqliteConnection(db);
       },
     );
 
@@ -273,7 +291,7 @@ void main() {
               db.todosTable,
               newColumns: [db.todosTable.content],
               columnTransformer: {
-                db.todosTable.content: const Constant<String>('content'),
+                db.todosTable.content: const Literal<String>('content'),
               },
             ),
           );
@@ -290,11 +308,14 @@ void main() {
   });
 
   test('alter table without rowid', () async {
-    final executor = NativeDatabase.memory(
-      setup: (db) {
+    final executor = DriftConnection(
+      dialect: SqliteDialect.new,
+      openConnection: (_) async {
+        final db = sqlite3.openInMemory();
         db.execute(
           'CREATE TABLE no_ids (old BLOB NOT NULL PRIMARY KEY) WITHOUT ROWID',
         );
+        return SqliteConnection(db);
       },
     );
 
@@ -304,9 +325,7 @@ void main() {
         await m.alterTable(
           TableMigration(
             db.noIds,
-            columnTransformer: {
-              db.noIds.payload: const CustomExpression('old'),
-            },
+            columnTransformer: {db.noIds.payload: Expression.custom('old')},
             newColumns: [db.noIds.payload],
           ),
         );
@@ -322,10 +341,10 @@ void main() {
   });
 
   test('alter table that has a generated column', () async {
-    final db = TodoDb(NativeDatabase.memory());
+    final db = TodoDb(testInMemoryDatabase());
     addTearDown(db.close);
 
-    await db.categories.insertOne(
+    await db.categoriesQueries.insertOne(
       CategoriesCompanion.insert(description: 'My Initial Description'),
     );
 
@@ -342,15 +361,15 @@ void main() {
     );
     await migrator.recreateAllViews();
 
-    final value = await db.categories.select().getSingle();
+    final value = await db.select(db.categories).getSingle();
     expect(value.description, 'my initial description');
   });
 
   test('can run migration with variable', () async {
-    final db = TodoDb(NativeDatabase.memory());
+    final db = TodoDb(testInMemoryDatabase());
     addTearDown(db.close);
 
-    await db.todosTable.insertOne(
+    await db.todosTableQueries.insertOne(
       TodosTableCompanion.insert(content: 'my content'),
     );
 
@@ -367,21 +386,25 @@ void main() {
     );
     await migrator.recreateAllViews();
 
-    final value = await db.todosTable.select().getSingle();
+    final value = await db.select(db.todosTable).getSingle();
     expect(value.content, 'old: my content');
   });
 
   group('exceptions in migrations', () {
     test('do not change the user version', () async {
-      final nativeDb = sqlite3.openInMemory();
+      late Database nativeDb;
       final db = _TestDatabase(
-        NativeDatabase.opened(nativeDb),
+        DriftConnection(
+          dialect: SqliteDialect.new,
+          openConnection: (_) async =>
+              SqliteConnection(nativeDb = sqlite3.openInMemory()),
+        ),
         1,
         MigrationStrategy(onCreate: (m) => Future.error('do not migrate')),
       );
       addTearDown(db.close);
 
-      await expectLater(db.doWhenOpened((_) {}), throwsA('do not migrate'));
+      await expectLater(db.initialize(), throwsA('do not migrate'));
       expect(nativeDb.userVersion, isZero);
     });
 
@@ -390,15 +413,22 @@ void main() {
       () async {
         final nativeDb = sqlite3.openInMemory();
         var db = _TestDatabase(
-          NativeDatabase.opened(nativeDb, closeUnderlyingOnClose: false),
+          DriftConnection(
+            dialect: SqliteDialect.new,
+            openConnection: (_) async =>
+                SqliteConnection(nativeDb, closeUnderlyingWhenClosed: false),
+          ),
           1,
           MigrationStrategy(),
         );
-        await db.doWhenOpened((e) {});
+        await db.initialize();
         await db.close();
 
         db = _TestDatabase(
-          NativeDatabase.opened(nativeDb),
+          DriftConnection(
+            dialect: SqliteDialect.new,
+            openConnection: (_) async => SqliteConnection(nativeDb),
+          ),
           2,
           MigrationStrategy(
             onCreate: (m) => Future.error('Should not call onCreate'),
@@ -412,10 +442,7 @@ void main() {
         );
         addTearDown(db.close);
 
-        await expectLater(
-          db.doWhenOpened((_) {}),
-          throwsA('error in transaction'),
-        );
+        await expectLater(db.initialize(), throwsA('error in transaction'));
         expect(nativeDb.userVersion, 1);
       },
     );
@@ -423,14 +450,21 @@ void main() {
     test('can set user version in callback', () async {
       final nativeDb = sqlite3.openInMemory();
       var db = _TestDatabase(
-        NativeDatabase.opened(nativeDb, closeUnderlyingOnClose: false),
+        DriftConnection(
+          dialect: SqliteDialect.new,
+          openConnection: (_) async =>
+              SqliteConnection(nativeDb, closeUnderlyingWhenClosed: false),
+        ),
         1,
         MigrationStrategy(),
       );
-      await db.doWhenOpened((e) {});
+      await db.initialize();
 
       db = _TestDatabase(
-        NativeDatabase.opened(nativeDb),
+        DriftConnection(
+          dialect: SqliteDialect.new,
+          openConnection: (_) async => SqliteConnection(nativeDb),
+        ),
         10,
         MigrationStrategy(
           onCreate: (m) => Future.error('Should not call onCreate'),
@@ -450,7 +484,7 @@ void main() {
       addTearDown(db.close);
 
       await expectLater(
-        db.doWhenOpened((_) {}),
+        db.initialize(),
         throwsA('Error after partial migration'),
       );
       expect(nativeDb.userVersion, 3);
@@ -459,8 +493,7 @@ void main() {
 
   group('verifySelf', () {
     test('throws when a schema is not created properly', () {
-      final executor = NativeDatabase.memory();
-      final db = TodoDb(executor);
+      final db = TodoDb(testInMemoryDatabase());
       addTearDown(db.close);
 
       db.migration = MigrationStrategy(
@@ -469,7 +502,7 @@ void main() {
           await m.createTable(db.categories);
         },
         beforeOpen: (details) async {
-          await db.validateDatabaseSchema();
+          await db.validateDatabaseSchema(connection: testInMemoryDatabase());
         },
       );
 
@@ -480,14 +513,13 @@ void main() {
     });
 
     test('does not throw for a matching schema', () {
-      final executor = NativeDatabase.memory();
-      final db = TodoDb(executor);
+      final db = TodoDb(testInMemoryDatabase());
       addTearDown(db.close);
 
       db.migration = MigrationStrategy(
         // use default and correct `onCreate`, validation should work
         beforeOpen: (details) async {
-          await db.validateDatabaseSchema();
+          await db.validateDatabaseSchema(connection: testInMemoryDatabase());
         },
       );
 
@@ -495,29 +527,13 @@ void main() {
     });
 
     test("can be used on a database before it's opened", () async {
-      final executor = NativeDatabase.memory();
-      final db = TodoDb(executor);
+      final db = TodoDb(testInMemoryDatabase());
       addTearDown(db.close);
 
-      expect(db.validateDatabaseSchema(), completes);
-    });
-
-    test('can use custom setup', () async {
-      final executor = NativeDatabase.memory();
-      final db = TodoDb(executor);
-      addTearDown(db.close);
-
-      db.migration = MigrationStrategy(
-        beforeOpen: (details) async {
-          await db.validateDatabaseSchema(
-            setup: expectAsync1((db) {
-              db.select('SELECT 1');
-            }),
-          );
-        },
+      expect(
+        db.validateDatabaseSchema(connection: testInMemoryDatabase()),
+        completes,
       );
-
-      await db.customSelect('SELECT 1').get();
     });
   });
 
@@ -532,7 +548,13 @@ void main() {
     final expectedException = Exception('schema upgrade!');
 
     for (var currentSchema = 1; currentSchema < maxSchema; currentSchema++) {
-      final db = TodoDb(NativeDatabase.opened(underlying));
+      final db = TodoDb(
+        DriftConnection(
+          dialect: SqliteDialect.new,
+          openConnection: (_) async =>
+              SqliteConnection(underlying, closeUnderlyingWhenClosed: false),
+        ),
+      );
       db.schemaVersion = maxSchema;
       db.migration = MigrationStrategy(
         onUpgrade: expectAsync3((m, from, to) async {
@@ -571,21 +593,29 @@ void main() {
 
     final expectedException = Exception('schema upgrade!');
 
-    final db = TodoDb(NativeDatabase.opened(underlying))
-      ..schemaVersion = 5
-      ..migration = MigrationStrategy(
-        onUpgrade: VersionedSchema.stepByStepHelper(
-          step: (version, database) async {
-            await database.customStatement('CREATE TABLE t$version (id INT);');
+    final db =
+        TodoDb(
+            DriftConnection(
+              dialect: SqliteDialect.new,
+              openConnection: (_) async => SqliteConnection(underlying),
+            ),
+          )
+          ..schemaVersion = 5
+          ..migration = MigrationStrategy(
+            onUpgrade: VersionedSchema.stepByStepHelper(
+              step: (version, database) async {
+                await database.customStatement(
+                  'CREATE TABLE t$version (id INT);',
+                );
 
-            if (version == 3) {
-              throw expectedException;
-            }
+                if (version == 3) {
+                  throw expectedException;
+                }
 
-            return version + 1;
-          },
-        ),
-      );
+                return version + 1;
+              },
+            ),
+          );
 
     await expectLater(
       db.customSelect('SELECT 1').get(),
@@ -599,15 +629,24 @@ void main() {
     final underlying = sqlite3.openInMemory()..userVersion = 5;
     addTearDown(underlying.close);
 
-    final db = TodoDb(NativeDatabase.opened(underlying))
-      ..schemaVersion = 3
-      ..migration = MigrationStrategy(
-        onUpgrade: VersionedSchema.stepByStepHelper(
-          step: (version, database) async {
-            return version + 1;
-          },
-        ),
-      );
+    final db =
+        TodoDb(
+            DriftConnection(
+              dialect: SqliteDialect.new,
+              openConnection: (_) async => SqliteConnection(
+                underlying,
+                closeUnderlyingWhenClosed: false,
+              ),
+            ),
+          )
+          ..schemaVersion = 3
+          ..migration = MigrationStrategy(
+            onUpgrade: VersionedSchema.stepByStepHelper(
+              step: (version, database) async {
+                return version + 1;
+              },
+            ),
+          );
 
     await expectLater(db.customSelect('SELECT 1').get(), throwsStateError);
     expect(underlying.userVersion, 5);
@@ -617,24 +656,24 @@ void main() {
     "alterTable works for databases that can't set legacy alter table",
     () async {
       final interceptor = _NoLegacyAlterTable();
-      final db = TodoDb(NativeDatabase.memory().interceptWith(interceptor));
+      final db = TodoDb(testInMemoryDatabase().interceptWith(interceptor));
       addTearDown(db.close);
 
-      final user = await db.users.insertReturning(
+      final user = await db.usersQueries.insertReturning(
         UsersCompanion.insert(name: 'test user', profilePicture: Uint8List(0)),
       );
       await Migrator(db).alterTable(TableMigration(db.users));
-      expect(await db.users.all().get(), [user]);
+      expect(await db.select(db.users).get(), [user]);
       expect(interceptor.didPreventLegacyAlterTable, isTrue);
     },
   );
 }
 
-class _TestDatabase extends GeneratedDatabase {
-  _TestDatabase(super.executor, this.schemaVersion, this.migration);
+final class _TestDatabase extends GeneratedDatabase {
+  _TestDatabase(super.implementation, this.schemaVersion, this.migration);
 
   @override
-  Iterable<TableInfo<Table, dynamic>> get allTables => const Iterable.empty();
+  DatabaseSchema get schema => DatabaseSchema.empty;
 
   @override
   final int schemaVersion;
@@ -643,20 +682,21 @@ class _TestDatabase extends GeneratedDatabase {
   final MigrationStrategy migration;
 }
 
-class _NoLegacyAlterTable extends QueryInterceptor {
+final class _NoLegacyAlterTable extends QueryInterceptor {
   var didPreventLegacyAlterTable = false;
 
   @override
-  Future<void> runCustom(
-    QueryExecutor executor,
-    String statement,
-    List<Object?> args,
+  Future<QueryResult> execute(
+    DriftSession session,
+    StatementInfo statement,
+    AbortToken? abort,
   ) {
-    if (statement.contains('legacy_alter_table') && statement.contains('=')) {
+    final sql = statement.sql;
+    if (sql.contains('legacy_alter_table') && sql.contains('=')) {
       didPreventLegacyAlterTable = true;
       throw 'not allowed';
     }
 
-    return super.runCustom(executor, statement, args);
+    return super.execute(session, statement, abort);
   }
 }

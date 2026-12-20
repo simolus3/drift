@@ -1,6 +1,6 @@
 // ignore_for_file: unused_local_variable
 // ignore_for_file: type=lint
-import 'package:drift3_preview/drift.dart' as i0;
+import 'package:drift/drift.dart' as i0;
 import 'regress_3437_test.drift.dart' as i1;
 import 'regress_3437_test.dart' as i2;
 import 'package:drift_sqlite/drift_sqlite.dart' as i3;

@@ -6,7 +6,7 @@ environment:
   sdk: ^3.5.0
 
 dependencies:
-  drift3_preview:
+  drift:
   drift_sqlite:
   http: ^1.2.0
   shared:

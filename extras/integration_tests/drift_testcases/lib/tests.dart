@@ -1,4 +1,4 @@
-export 'package:drift/drift.dart' hide isNull, isNotNull;
+export 'package:drift/drift.dart';
 
 export 'data/sample_data.dart';
 export 'database/database.dart';

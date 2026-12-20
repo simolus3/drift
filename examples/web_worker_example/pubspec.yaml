@@ -8,6 +8,8 @@ environment:
 
 dependencies:
   drift:
+  drift_sqlite:
+  sqlite3_web: ^0.9.7
   web: ^1.1.0
 
 dev_dependencies:

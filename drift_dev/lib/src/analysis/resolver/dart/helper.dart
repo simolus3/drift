@@ -156,7 +156,7 @@ class KnownDriftTypes {
   ) async {
     if (backend.canReadDart) {
       if (options.drift3Preview) {
-        final mainLibrary = await backend.readDart(drift3Uri);
+        final mainLibrary = await backend.readDart(driftUri);
         LibraryElement? sqliteLibrary;
 
         try {
@@ -171,7 +171,7 @@ class KnownDriftTypes {
           forDrift3: true,
         );
       } else {
-        final library = await backend.readDart(drift2Uri);
+        final library = await backend.readDart(driftUri);
         return KnownDriftTypes._fromLibrary(library, library);
       }
     }
@@ -179,11 +179,8 @@ class KnownDriftTypes {
     return null;
   }
 
-  static final Uri drift2Uri = Uri.parse(
+  static final Uri driftUri = Uri.parse(
     'package:drift/src/drift_dev_helper.dart',
-  );
-  static final Uri drift3Uri = Uri.parse(
-    'package:drift/src/drift3_preview/src/drift_dev_helper.dart',
   );
   static final Uri drift3SqliteUri = Uri.parse(
     'package:drift_sqlite/src/drift_dev_helper.dart',

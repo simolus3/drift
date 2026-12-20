@@ -130,11 +130,7 @@ class DriftBuildBackend extends DriftBackend {
       // For that, resolve a library we know exists and likely has been resolved
       // already.
       final libraryWeKnowExists = await _buildStep.resolver.libraryFor(
-        AssetId.resolve(
-          forDrift3Preview
-              ? KnownDriftTypes.drift3Uri
-              : KnownDriftTypes.drift2Uri,
-        ),
+        AssetId.resolve(KnownDriftTypes.driftUri),
       );
       final dartCore = libraryWeKnowExists.typeProvider.objectElement.library;
 

@@ -18,13 +18,13 @@ environment:
   sdk: '>=3.10.0 <4.0.0'
 
 dependencies:
-  drift3_preview: ^3.0.0-alpha.1
+  drift: ^3.0.0-beta.0
   meta: ^1.9.1
   mysql_client_plus: ^0.2.0
 
 dev_dependencies:
   lints: ^6.0.0
   test: ^1.21.0
-  drift3_testcases:
+  drift_testcases:
   drift_dev: ^2.35.1
   build_runner: ^2.6.0

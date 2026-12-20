@@ -4,7 +4,7 @@ library;
 import 'dart:async';
 import 'dart:js_interop';
 
-import 'package:drift3_preview/drift.dart';
+import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 import 'package:sqlite3_web/protocol_utils.dart' as utils;
 import 'package:sqlite3_web/sqlite3_web.dart' hide AbortException;
