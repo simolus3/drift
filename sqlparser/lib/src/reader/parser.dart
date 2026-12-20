@@ -158,6 +158,8 @@ extension Parser on ParserState {
       message =
           '$message (got keyword ${reverseKeywords[next.type]}, '
           'try wrapping it in double quotes to escape it).';
+    } else if (next is StringLiteralToken && !next.binary) {
+      message = '$message. Use double quotes for quoted identifiers.';
     }
 
     return _consume(TokenType.identifier, message) as IdentifierToken;
@@ -1123,7 +1125,10 @@ extension Parser on ParserState {
 
   TableReference? _tableReferenceOrNull({bool allowAlias = true}) {
     _suggestHint(const TableNameDescription());
-    if (_check(TokenType.identifier)) {
+    final token = _peek;
+    // Let _consumeIdentifier report a quoting error for string literals.
+    if (_check(TokenType.identifier) ||
+        (token is StringLiteralToken && !token.binary)) {
       return _tableReference(allowAlias: allowAlias);
     }
     return null;

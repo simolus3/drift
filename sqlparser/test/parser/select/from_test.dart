@@ -31,6 +31,14 @@ void main() {
       _enforceFrom(stmt, TableReference('t'));
     });
 
+    test('single-quoted table names require double quotes', () {
+      expectParseError(
+        "SELECT * FROM ('')",
+        span: "''",
+        message: contains('Use double quotes for quoted identifiers.'),
+      );
+    });
+
     test('parenthesized table with an alias', () {
       final stmt = parseStatement('SELECT * FROM (t) AS x') as SelectStatement;
       _enforceFrom(stmt, TableReference('t', as: AliasClause('x')));
