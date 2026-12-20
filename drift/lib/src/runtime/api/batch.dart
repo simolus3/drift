@@ -241,17 +241,13 @@ class Batch {
     await _user.executor.ensureOpen(_user.attachedDatabase);
 
     if (_startTransaction) {
-      TransactionExecutor? transaction;
-
+      final transaction = _user.executor.beginTransaction();
+      await transaction.ensureOpen(_user.attachedDatabase);
       try {
-        transaction = _user.executor.beginTransaction();
-        await transaction.ensureOpen(_user.attachedDatabase);
-
         await _runWith(transaction);
-
         await transaction.send();
-      } catch (e) {
-        await transaction?.rollback();
+      } catch (e, s) {
+        await transaction.rollbackAfterException(e, s);
         rethrow;
       }
     } else {

@@ -301,6 +301,47 @@ void main() {
     verify(executor.beginTransaction()).called(1);
   });
 
+  test('preserves the error and skips rollback when opening fails', () async {
+    final transaction = executor.transactions;
+    final openError = StateError('BEGIN failed');
+    when(transaction.ensureOpen(any)).thenAnswer((_) async => throw openError);
+
+    await expectLater(
+      db.batch((batch) => batch.customStatement('SELECT 1')),
+      throwsA(same(openError)),
+    );
+
+    verifyNever(transaction.rollback());
+  });
+
+  test('preserves the batch error when rollback also fails', () async {
+    final transaction = executor.transactions;
+    final batchError = StateError('batch failed');
+    final rollbackError = StateError('ROLLBACK failed');
+    when(transaction.runBatched(any)).thenAnswer((_) async => throw batchError);
+    when(transaction.rollback()).thenAnswer((_) async => throw rollbackError);
+
+    await expectLater(
+      db.batch((batch) {
+        batch.insert(
+          db.todosTable,
+          TodosTableCompanion.insert(content: 'todo'),
+        );
+      }),
+      throwsA(
+        isA<CouldNotRollBackException>()
+            .having((error) => error.cause, 'cause', same(batchError))
+            .having(
+              (error) => error.exception,
+              'exception',
+              same(rollbackError),
+            ),
+      ),
+    );
+
+    verifyNever(streamQueries.handleTableUpdates(any));
+  });
+
   group('insert from select', () {
     test('with simple select statement', () async {
       final query = db.select(db.categories);
