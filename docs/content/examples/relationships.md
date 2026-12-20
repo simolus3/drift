@@ -75,11 +75,20 @@ We could also define a helpful method to create a new, empty shopping cart:
 
 ### Selecting a cart
 As our `CartWithItems` class consists of multiple components that are separated in the
-database (information about the cart, and information about the added items), we'll have
-to merge two streams together. The `rxdart` library helps here by providing the
+database (information about the cart, and information about the added items), we can
+merge two streams together. The `rxdart` library helps here by providing the
 `combineLatest2` method, allowing us to write
 
 <Snippet href="/lib/src/snippets/modular/many_to_many/relational.dart" name="watchCart" />
+
+If a transaction changes both the cart and its items, the two streams can emit
+at different times. `combineLatest2` may briefly pair the updated cart with the
+old list of items, or vice versa.
+
+To read both from the same snapshot, you can watch a single
+[joined query](../dart_api/select.md#joins) instead. Start with `shoppingCarts`
+and use left outer joins to `shoppingCartEntries` and `buyableItems` to include
+empty carts. The trade-off is that each item row repeats the cart's columns.
 
 ### Selecting all carts
 Instead of watching a single cart and all associated entries, we
