@@ -706,7 +706,7 @@ class Friends extends i0.Table with i0.TableInfo<Friends, i2.Friend> {
   }
 
   @override
-  List<String> get customConstraints => const ['PRIMARY KEY(user_a, user_b)'];
+  List<String> get customConstraints => const ['PRIMARY KEY (user_a, user_b)'];
   @override
   bool get dontWriteConstraints => true;
 }
