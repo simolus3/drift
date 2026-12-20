@@ -956,7 +956,7 @@ base class NodeSqlBuilder extends AstVisitor<void, void> {
   @override
   void visitJoin(Join e, void arg) {
     visit(e.operator, null);
-    visit(e.query, null);
+    _visitQueryableInJoin(e.query);
 
     final constraint = e.constraint;
     if (constraint is OnConstraint) {
@@ -1010,8 +1010,19 @@ base class NodeSqlBuilder extends AstVisitor<void, void> {
 
   @override
   void visitJoinClause(JoinClause e, void arg) {
-    visit(e.primary, arg);
+    _visitQueryableInJoin(e.primary);
     visitList(e.joins, arg);
+  }
+
+  void _visitQueryableInJoin(Queryable operand) {
+    if (operand is JoinClause) {
+      // Nested join must be in parentheses
+      openParen(attached: false);
+      visit(operand, null);
+      closeParen();
+    } else {
+      visit(operand, null);
+    }
   }
 
   @override
