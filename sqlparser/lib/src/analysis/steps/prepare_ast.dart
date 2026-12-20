@@ -113,6 +113,11 @@ class AstPreparingVisitor extends RecursiveVisitor<void, void> {
 
         final index = compoundSelect.additional.indexOf(part);
         isLast = index == compoundSelect.additional.length - 1;
+
+        final orderBy = e.orderBy;
+        if (isLast && orderBy != null) {
+          orderBy.scope = CompoundSelectOrderByScope(scope, compoundSelect);
+        }
       } else {
         // if the parent is the compound select statement, this select query is
         // the [CompoundSelectStatement.base], so definitely not the last query.

@@ -175,6 +175,74 @@ void main() {
     expect(result.errors, isEmpty);
   });
 
+  group('ORDER BY in compound select', () {
+    late SqlEngine engine;
+
+    setUp(() {
+      engine = SqlEngine()
+        ..registerTableFromSql('CREATE TABLE t (a INTEGER, x INTEGER);')
+        ..registerTableFromSql('CREATE TABLE u (name TEXT, y INTEGER);');
+    });
+
+    Column? resolvedOrderingTerm(AnalysisContext context) {
+      final compound = context.root as CompoundSelectStatement;
+      final last = compound.additional.last.select as SelectStatement;
+      final term = (last.orderBy as OrderBy).terms.single as OrderingTerm;
+      return (term.expression as Reference).resolved as Column?;
+    }
+
+    Column compoundColumn(AnalysisContext context, int index) {
+      final compound = context.root as CompoundSelectStatement;
+      return compound.resolvedColumns![index];
+    }
+
+    test('can refer to columns of the first statement', () {
+      final context = engine.analyze(
+        'SELECT a FROM t UNION ALL SELECT name FROM u ORDER BY a',
+      );
+
+      expect(context.errors, isEmpty);
+      expect(resolvedOrderingTerm(context), compoundColumn(context, 0));
+    });
+
+    test('can refer to aliases of the first statement', () {
+      final context = engine.analyze(
+        'SELECT a AS b FROM t UNION ALL SELECT name FROM u ORDER BY b',
+      );
+
+      expect(context.errors, isEmpty);
+      expect(resolvedOrderingTerm(context), compoundColumn(context, 0));
+    });
+
+    test('can refer to result columns of later statements', () {
+      final context = engine.analyze(
+        'SELECT a, x FROM t UNION ALL SELECT name, y FROM u ORDER BY y',
+      );
+
+      expect(context.errors, isEmpty);
+      expect(resolvedOrderingTerm(context), compoundColumn(context, 1));
+    });
+
+    test('prefers the first statement', () {
+      final context = engine.analyze(
+        'SELECT a, x FROM t UNION ALL SELECT x, a FROM t ORDER BY a',
+      );
+
+      expect(context.errors, isEmpty);
+      expect(resolvedOrderingTerm(context), compoundColumn(context, 0));
+    });
+
+    test('cannot refer to columns that are not selected', () {
+      engine
+          .analyze('SELECT a FROM t UNION ALL SELECT name FROM u ORDER BY x')
+          .expectError('x', type: AnalysisErrorType.referencedUnknownColumn);
+
+      engine
+          .analyze('SELECT a FROM t UNION ALL SELECT name FROM u ORDER BY y')
+          .expectError('y', type: AnalysisErrorType.referencedUnknownColumn);
+    });
+  });
+
   test('does not allow references to result column outside of ORDER BY', () {
     final engine = SqlEngine()..registerTable(demoTable);
 

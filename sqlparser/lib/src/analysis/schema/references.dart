@@ -421,6 +421,61 @@ class MiscStatementSubScope extends ReferenceScope with _HasParentScope {
   }
 }
 
+/// The scope used for the `ORDER BY` clause of the last statement in a
+/// compound select statement.
+///
+/// In a compound select, the `ORDER BY` clause applies to the entire compound
+/// statement, not just to the last select statement.
+///
+/// Unqualified references are matched against result columns of the entire
+/// compound, using the alias from any inner select statement to look them up.
+class CompoundSelectOrderByScope extends MiscStatementSubScope {
+  final CompoundSelectStatement compound;
+
+  CompoundSelectOrderByScope(super.parent, this.compound);
+
+  @override
+  List<Column>? get expansionOfStarColumn => parent.expansionOfStarColumn;
+
+  @override
+  List<Column> resolveUnqualifiedReference(
+    String columnName, {
+    bool allowReferenceToResultColumn = false,
+  }) {
+    if (!allowReferenceToResultColumn) {
+      return parent.resolveUnqualifiedReference(columnName);
+    }
+
+    final compoundColumns = compound.resolvedColumns;
+    if (compoundColumns == null) return const [];
+
+    final lowerName = columnName.toLowerCase();
+
+    Column? lookupIn(SelectStatementNoCompound part) {
+      final columns = part.resolvedColumns;
+      if (columns == null) return null;
+
+      for (var i = 0; i < columns.length && i < compoundColumns.length; i++) {
+        if (columns[i].name.toLowerCase() == lowerName) {
+          return compoundColumns[i];
+        }
+      }
+
+      return null;
+    }
+
+    if (lookupIn(compound.base) case final found?) {
+      return [found];
+    }
+
+    for (final part in compound.additional) {
+      if (lookupIn(part.select) case final found?) return [found];
+    }
+
+    return const [];
+  }
+}
+
 /// A reference scope that only allows a single added result set.
 ///
 /// This is used for e.g. foreign key clauses (`REFERENCES table (a, b, c)`),
