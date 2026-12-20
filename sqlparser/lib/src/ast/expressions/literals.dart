@@ -2,9 +2,8 @@ part of '../ast.dart';
 
 // https://www.sqlite.org/syntax/literal-value.html
 
-@optionalTypeArgs
-abstract class Literal<T> extends Expression {
-  Token? token;
+sealed class Literal<T, Tkn extends Token> extends Expression {
+  Tkn? token;
   T get value;
 
   Literal();
@@ -21,7 +20,7 @@ abstract class Literal<T> extends Expression {
   }
 }
 
-class NullLiteral<T> extends Literal {
+final class NullLiteral<T> extends Literal {
   @override
   Null get value => null;
 
@@ -31,7 +30,7 @@ class NullLiteral<T> extends Literal {
   }
 }
 
-class NumericLiteral extends Literal<num> {
+final class NumericLiteral extends Literal<num, NumericToken> {
   @override
   final num value;
 
@@ -45,7 +44,7 @@ class NumericLiteral extends Literal<num> {
   }
 }
 
-class BooleanLiteral extends Literal<bool> {
+final class BooleanLiteral extends Literal<bool, Token> {
   @override
   final bool value;
 
@@ -57,7 +56,7 @@ class BooleanLiteral extends Literal<bool> {
   }
 }
 
-class StringLiteral extends Literal {
+final class StringLiteral extends Literal<String, StringLiteralToken> {
   @override
   final String value;
   final bool isBinary;
@@ -72,7 +71,7 @@ class StringLiteral extends Literal {
 
 enum TimeConstantKind { currentTime, currentDate, currentTimestamp }
 
-class TimeConstantLiteral extends Literal {
+final class TimeConstantLiteral extends Literal<Never, Token> {
   final TimeConstantKind kind;
 
   TimeConstantLiteral(this.kind);
@@ -83,5 +82,10 @@ class TimeConstantLiteral extends Literal {
   }
 
   @override
-  dynamic get value => throw UnimplementedError('TimeConstantLiteral.value');
+  Never get value => throw UnimplementedError('TimeConstantLiteral.value');
+
+  @override
+  String toString() {
+    return 'TimeConstantLiteral: $kind';
+  }
 }

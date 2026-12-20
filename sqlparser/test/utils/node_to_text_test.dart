@@ -845,6 +845,23 @@ COMMIT TRANSACTION;
     check(-double.infinity, '-1e309');
   });
 
+  test('writes numeric literals as they were written', () {
+    for (final input in [
+      '-9223372036854775808',
+      '-(9223372036854775808)',
+      '9223372036854775808',
+      '0x8000000000000000',
+      '99999999999999999999',
+      '1_000.5e3',
+    ]) {
+      testFormat(
+        input,
+        entrypoint: ParserEntrypoint.expression,
+        expectedOutput: input,
+      );
+    }
+  });
+
   test('does not merge operators into comments', () {
     UnaryExpression unary(TokenType type, Expression inner) {
       return UnaryExpression(Token(type, fakeSpan('-')), inner);

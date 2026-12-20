@@ -1054,7 +1054,13 @@ base class NodeSqlBuilder extends AstVisitor<void, void> {
   @override
   void visitNumericLiteral(NumericLiteral e, void arg) {
     final String repr;
-    if (e.isInt) {
+    if (e.token case final token?) {
+      // SQLite accepts some numeric literals we can't accurately represent as
+      // a numeric literal (e.g. the literal in the unary expression
+      // -9223372036854775808, which itself overflows an i64). Instead of trying
+      // to format those, just preserve the parsed source text.
+      repr = token.lexeme;
+    } else if (e.isInt) {
       repr = e.value.toInt().toString();
     } else {
       final value = e.value.toDouble();

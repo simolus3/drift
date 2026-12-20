@@ -1,4 +1,3 @@
-import 'package:meta/meta.dart';
 import 'package:sqlparser/src/analysis/analysis.dart';
 import 'package:sqlparser/src/reader/tokenizer/token.dart';
 
