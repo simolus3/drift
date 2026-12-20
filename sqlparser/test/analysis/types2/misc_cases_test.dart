@@ -22,6 +22,11 @@ const Map<String, ResolvedType?> _types = {
   "SELECT * FROM demo WHERE content LIKE '%e' ESCAPE ?": ResolvedType(
     type: BasicType.text,
   ),
+  "SELECT * FROM demo WHERE (content LIKE 'fo%') = ?": ResolvedType(
+    type: BasicType.int,
+    nullable: false,
+    hints: [IsBoolean()],
+  ),
   'SELECT * FROM demo WHERE content IN ?': ResolvedType(
     type: BasicType.text,
     isArray: true,
