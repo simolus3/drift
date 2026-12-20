@@ -34,7 +34,7 @@ void main() {
   ResolvedType? resolveResultColumn(String sql) {
     final resolver = obtainResolver(sql);
     final session = resolver.session;
-    final stmt = session.context.root as SelectStatement;
+    final stmt = session.context.root as BaseSelectStatement;
     return session.typeOf(stmt.resolvedColumns!.single);
   }
 
@@ -573,6 +573,36 @@ void main() {
 
     check("SELECT 'foo' AS r UNION ALL SELECT NULL AS r");
     check("SELECT NULL AS r UNION ALL SELECT 'foo' AS r");
+  });
+
+  test('mixed types keep their nullability', () {
+    engine.registerTableFromSql(
+      'CREATE TABLE mixed (a TEXT, b INTEGER NOT NULL, c REAL);',
+    );
+    const text = ResolvedType(type: BasicType.text);
+    const nullableText = ResolvedType(type: BasicType.text, nullable: true);
+
+    expect(
+      resolveResultColumn('SELECT b FROM mixed UNION ALL SELECT a FROM mixed'),
+      nullableText,
+    );
+    expect(resolveResultColumn("VALUES ('a'), (NULL), (1)"), nullableText);
+    expect(
+      resolveResultColumn('SELECT CASE WHEN b THEN b ELSE a END FROM mixed'),
+      nullableText,
+    );
+    expect(resolveResultColumn('SELECT IIF(b, b, a) FROM mixed'), nullableText);
+    expect(
+      resolveResultColumn('SELECT COALESCE(a, c) FROM mixed'),
+      nullableText,
+    );
+
+    // No source can be NULL here, or coalesce has a non-nullable argument.
+    expect(resolveResultColumn('SELECT COALESCE(a, b) FROM mixed'), text);
+    expect(
+      resolveResultColumn("SELECT b FROM mixed UNION ALL SELECT 'x'"),
+      text,
+    );
   });
 
   test('handles recursive CTEs', () {

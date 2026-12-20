@@ -225,7 +225,7 @@ class TypeGraph {
       }
 
       // fallback to text if everything else fails
-      return const ResolvedType(type: BasicType.text);
+      return ResolvedType(type: BasicType.text, nullable: nullableTogether);
     });
   }
 
