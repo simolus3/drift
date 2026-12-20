@@ -206,10 +206,6 @@ void main() {
         final (_, errors) = scanWithErrors('0x');
         expect(errors, isNotEmpty);
       }
-      {
-        final (_, errors) = scanWithErrors('0x10000000000000000');
-        expect(errors, isNotEmpty);
-      }
     });
 
     test('integer without exponent', () {

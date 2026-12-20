@@ -628,22 +628,34 @@ class NumericToken extends Token {
   /// For instance, `2E-2` has an [exponent] of `-2`.
   final String? exponent;
 
+  /// If this token is invalid for numbers, the reason.
+  ///
+  /// This is read by the parser to emit a message if the token ends up being
+  /// parsed as a numeric literal (as opposed to e.g. being part of a type
+  /// name).
+  final InvalidNumericToken? invalid;
+
   NumericToken(
     FileSpan span, {
     this.digitsBeforeDecimal,
     this.hasDecimalPoint = false,
     this.digitsAfterDecimal,
     this.exponent,
-  }) : super(TokenType.numberLiteral, span);
+  }) : invalid = null,
+       super(TokenType.numberLiteral, span);
 
-  NumericToken.hexadecimal(FileSpan span, String hexDigits, int hexValue)
-    : assert(hexDigits.isNotEmpty),
-      hexDigits = (hexDigits, hexValue),
-      digitsBeforeDecimal = null,
-      hasDecimalPoint = false,
-      digitsAfterDecimal = null,
-      exponent = null,
-      super(TokenType.numberLiteral, span);
+  NumericToken.hexadecimal(
+    FileSpan span,
+    String hexDigits,
+    int hexValue, {
+    this.invalid,
+  }) : assert(hexDigits.isNotEmpty),
+       hexDigits = (hexDigits, hexValue),
+       digitsBeforeDecimal = null,
+       hasDecimalPoint = false,
+       digitsAfterDecimal = null,
+       exponent = null,
+       super(TokenType.numberLiteral, span);
 
   /// Whether this numeric token defines a `REAL` number.
   ///
@@ -703,6 +715,11 @@ class NumericToken extends Token {
 
     return buffer.toString();
   }
+}
+
+enum InvalidNumericToken {
+  /// A `0x` literal with more than 16 chars (overflowing a 64-bit integer).
+  hexLiteralTooBig,
 }
 
 enum CommentMode { line, cStyle }

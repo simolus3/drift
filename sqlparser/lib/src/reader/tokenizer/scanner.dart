@@ -358,14 +358,11 @@ class Scanner {
           firstSignificant++;
         }
         final significantDigits = hexDigits.length - firstSignificant;
-        if (significantDigits > 16) {
-          return TokenizerError('Hex literal too big', _currentLocation);
-        }
 
         // Fill the buffer from the end, starting with the least significant
         // nibble.
         final buffer = Uint8List(8);
-        for (var i = 0; i < significantDigits; i++) {
+        for (var i = 0; i < significantDigits && i < 16; i++) {
           final nibble = interpretHexDigit(
             hexDigits.codeUnitAt(hexDigits.length - 1 - i),
           );
@@ -377,6 +374,7 @@ class Scanner {
           _currentSpan,
           hexDigits,
           buffer.buffer.asByteData().getInt64(0, Endian.big),
+          invalid: significantDigits > 16 ? .hexLiteralTooBig : null,
         );
       }
     }

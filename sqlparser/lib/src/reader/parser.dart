@@ -635,6 +635,12 @@ extension Parser on ParserState {
         _consume(TokenType.numberLiteral, 'Expected a number here')
             as NumericToken;
 
+    switch (number.invalid) {
+      case InvalidNumericToken.hexLiteralTooBig:
+        errors.add(ParsingError(number, 'Hex literal too big'));
+      case null:
+    }
+
     return NumericLiteral(number.parsedNumber, !number.isReal)
       ..token = number
       ..setSpan(number, number);

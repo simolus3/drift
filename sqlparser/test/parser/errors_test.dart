@@ -124,6 +124,17 @@ void main() {
       );
     });
   });
+
+  test('oversized hex literals', () {
+    expectError('SELECT 0x10000000000000000', [
+      isParsingError(
+        message: 'Hex literal too big',
+        span: '0x10000000000000000',
+      ),
+    ]);
+
+    expectError('ALTER TABLE foo ADD bar X(0x10000000000000000)', []);
+  });
 }
 
 void expectError(String sql, errorsMatcher) {
