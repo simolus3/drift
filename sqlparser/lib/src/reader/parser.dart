@@ -2366,7 +2366,7 @@ extension Parser on ParserState {
 
     Expression? value;
     void readValue() {
-      if (_literalOrNull() case final literal?) {
+      if (_signedNumberOrNull() ?? _literalOrNull() case final literal?) {
         value = literal;
       } else {
         final id = _consumeIdentifier('Expected value', lenient: true);
@@ -2577,6 +2577,17 @@ extension Parser on ParserState {
     return typeNames;
   }
 
+  Expression? _signedNumberOrNull() {
+    if (_match(const [TokenType.plus, TokenType.minus])) {
+      // Signed number
+      final operator = _previous;
+      return UnaryExpression(operator, _numericLiteral())
+        ..setSpan(operator, _previous);
+    } else {
+      return null;
+    }
+  }
+
   ColumnConstraint? _columnConstraint({bool orNull = false}) {
     final first = _peek;
 
@@ -2627,17 +2638,10 @@ extension Parser on ParserState {
       return CheckColumn(resolvedName, expr)..setSpan(first, _previous);
     }
     if (_matchOne(TokenType.$default)) {
-      Expression expr;
-
-      if (_match(const [TokenType.plus, TokenType.minus])) {
-        // Signed number
-        final operator = _previous;
-        expr = UnaryExpression(operator, _numericLiteral())
-          ..setSpan(operator, _previous);
-      } else {
-        // Literal or an expression in parentheses
-        expr = _literalOrNull() ?? _expressionInParentheses();
-      }
+      final expr =
+          _signedNumberOrNull() ??
+          _literalOrNull() ??
+          _expressionInParentheses();
 
       return Default(resolvedName, expr)..setSpan(first, _previous);
     }

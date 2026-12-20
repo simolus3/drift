@@ -122,6 +122,26 @@ void main() {
       PragmaCommand(pragmaName: 'foo', value: NumericLiteral(1)),
     );
     testStatement(
+      'PRAGMA foo = -2000',
+      PragmaCommand(
+        pragmaName: 'foo',
+        value: UnaryExpression(
+          Token(TokenType.minus, fakeSpan('-')),
+          NumericLiteral(2000),
+        ),
+      ),
+    );
+    testStatement(
+      'PRAGMA foo(+2000)',
+      PragmaCommand(
+        pragmaName: 'foo',
+        value: UnaryExpression(
+          Token(TokenType.plus, fakeSpan('+')),
+          NumericLiteral(2000),
+        ),
+      ),
+    );
+    testStatement(
       'PRAGMA foo = true',
       PragmaCommand(pragmaName: 'foo', value: BooleanLiteral(true)),
     );
