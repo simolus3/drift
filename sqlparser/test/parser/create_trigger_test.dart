@@ -132,4 +132,15 @@ END;
       span: 'ON',
     );
   });
+
+  test('reports error for unterminated block', () {
+    expectParseError(
+      'CREATE TRIGGER t AFTER DELETE ON x BEGIN',
+      message: 'Expected END',
+    );
+    expectParseError(
+      'CREATE TRIGGER t AFTER DELETE ON x BEGIN SELECT 1;',
+      message: 'Expected END',
+    );
+  });
 }

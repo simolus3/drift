@@ -541,7 +541,7 @@ extension Parser on ParserState {
   List<CrudStatement> _crudStatements(bool Function() reachedEnd) {
     final stmts = <CrudStatement>[];
 
-    while (!reachedEnd()) {
+    while (!_isAtEnd && !reachedEnd()) {
       final stmt = _parseAsStatement(() {
         final stmt = _crud();
         if (stmt == null) {
