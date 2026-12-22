@@ -409,8 +409,50 @@ class Migrator {
   }
 
   /// Executes a `CREATE INDEX` statement to create the [index].
-  Future<void> createIndex(Index index) {
-    return _issueQueryByDialect(index.createStatementsByDialect);
+  ///
+  /// When [ifNotExists] is `true`, an `IF NOT EXISTS` clause is added to the
+  /// statement, so that it doesn't fail if an index with the same name already
+  /// exists. Note that the database does not check whether the existing index
+  /// has the same definition as [index] in that case.
+  /// By default, the statement is issued as it has been defined.
+  Future<void> createIndex(Index index, {bool ifNotExists = false}) async {
+    if (!ifNotExists) {
+      return _issueQueryByDialect(index.createStatementsByDialect);
+    }
+
+    final context = _createContext();
+    final sql = context.pickForDialect(index.createStatementsByDialect);
+    await _issueCustomQuery(_createIndexIfNotExists(sql), const []);
+  }
+
+  static final _createIndexPrefix = RegExp(
+    r'^\s*CREATE\s+(?:UNIQUE\s+)?INDEX\s+',
+    caseSensitive: false,
+  );
+  static final _ifNotExistsClause = RegExp(
+    r'IF\s+NOT\s+EXISTS\b',
+    caseSensitive: false,
+  );
+
+  /// Adds an `IF NOT EXISTS` clause to a `CREATE INDEX` statement [sql].
+  static String _createIndexIfNotExists(String sql) {
+    final prefix = _createIndexPrefix.matchAsPrefix(sql);
+    if (prefix == null) {
+      throw ArgumentError.value(
+        sql,
+        'index',
+        'Could not add IF NOT EXISTS, the statement does not start with '
+            'CREATE INDEX or CREATE UNIQUE INDEX.',
+      );
+    }
+
+    if (_ifNotExistsClause.matchAsPrefix(sql, prefix.end) != null) {
+      // The statement already uses IF NOT EXISTS.
+      return sql;
+    }
+
+    return '${sql.substring(0, prefix.end)}IF NOT EXISTS '
+        '${sql.substring(prefix.end)}';
   }
 
   /// Executes a `CREATE VIEW` statement to create the [view].

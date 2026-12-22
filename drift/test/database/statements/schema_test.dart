@@ -186,6 +186,73 @@ void main() {
       );
     });
 
+    group('creates indices', () {
+      test('as defined by default', () async {
+        await db.createMigrator().createIndex(db.categoriesDesc);
+
+        verify(
+          mockExecutor.runCustom(
+            'CREATE INDEX categories_desc ON categories ("desc" DESC, priority)',
+            [],
+          ),
+        );
+      });
+
+      test('with IF NOT EXISTS', () async {
+        await db.createMigrator().createIndex(
+          db.categoriesDesc,
+          ifNotExists: true,
+        );
+
+        verify(
+          mockExecutor.runCustom(
+            'CREATE INDEX IF NOT EXISTS categories_desc ON categories '
+            '("desc" DESC, priority)',
+            [],
+          ),
+        );
+      });
+
+      test('unique, with IF NOT EXISTS', () async {
+        await db.createMigrator().createIndex(
+          Index('idx', 'CREATE UNIQUE INDEX idx ON users (name)'),
+          ifNotExists: true,
+        );
+
+        verify(
+          mockExecutor.runCustom(
+            'CREATE UNIQUE INDEX IF NOT EXISTS idx ON users (name)',
+            [],
+          ),
+        );
+      });
+
+      test('does not add IF NOT EXISTS twice', () async {
+        await db.createMigrator().createIndex(
+          Index('idx', 'CREATE INDEX IF NOT EXISTS idx ON users (name)'),
+          ifNotExists: true,
+        );
+
+        verify(
+          mockExecutor.runCustom(
+            'CREATE INDEX IF NOT EXISTS idx ON users (name)',
+            [],
+          ),
+        );
+      });
+
+      test('rejects unknown statements with IF NOT EXISTS', () async {
+        expect(
+          () => db.createMigrator().createIndex(
+            Index('idx', 'SELECT 1'),
+            ifNotExists: true,
+          ),
+          throwsArgumentError,
+        );
+        verifyNever((mockExecutor as MockExecutor).runCustom(any, any));
+      });
+    });
+
     test('drops tables', () async {
       await db.createMigrator().deleteTable('users');
 
@@ -354,6 +421,27 @@ void main() {
         verify(executor.runCustom('trigger $dialect', []));
         verify(executor.runCustom('index $dialect', []));
         verify(executor.runCustom('@ $dialect', []));
+      });
+
+      test('index with IF NOT EXISTS and dialect $dialect', () async {
+        final executor = MockExecutor();
+        when(executor.dialect).thenReturn(dialect);
+
+        final migrator = TodoDb(executor).createMigrator();
+        await migrator.createIndex(
+          Index.byDialect('a', {
+            for (final dialect in SqlDialect.values)
+              dialect: 'CREATE INDEX a ON t (${dialect.name})',
+          }),
+          ifNotExists: true,
+        );
+
+        verify(
+          executor.runCustom(
+            'CREATE INDEX IF NOT EXISTS a ON t (${dialect.name})',
+            [],
+          ),
+        );
       });
     }
   });
