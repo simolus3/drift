@@ -132,11 +132,12 @@ class ValuesSelectStatement extends BaseSelectStatement
 
   @override
   void transformChildren<A>(Transformer<A> transformer, A arg) {
+    withClause = transformer.transformNullableChild(withClause, this, arg);
     values = transformer.transformChildren(values, this, arg);
   }
 
   @override
-  Iterable<AstNode> get childNodes => values;
+  Iterable<AstNode> get childNodes => [?withClause, ...values];
 }
 
 abstract class ResultColumn extends AstNode {

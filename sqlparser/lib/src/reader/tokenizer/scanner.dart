@@ -476,7 +476,16 @@ class Scanner {
   Token _identifier({int? escapeChar}) {
     if (escapeChar != null) {
       // find the closing quote
-      while (!_isAtEnd && _peek() != escapeChar) {
+      while (!_isAtEnd) {
+        if (_peek() == escapeChar) {
+          // A doubled quote is an escaped quote, except in [brackets]
+          final doubled =
+              escapeChar != $rbracket &&
+              _currentOffset + 1 < _charCodes.length &&
+              _charCodes[_currentOffset + 1] == escapeChar;
+          if (!doubled) break;
+          _nextChar();
+        }
         _nextChar();
       }
       // Issue an error if the column name is unterminated
