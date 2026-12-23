@@ -2,9 +2,10 @@ import 'dart:async';
 
 import 'package:async/async.dart';
 import 'package:drift/drift.dart';
-import 'package:drift/wasm.dart';
+import 'package:drift_sqlite/web.dart';
 import 'package:http/http.dart' as http;
 import 'package:sqlite3/wasm.dart';
+import 'package:sqlite3_web/sqlite3_web.dart';
 import 'package:web/web.dart'
     show document, window, EventStreamProviders, Window;
 import 'package:web_wasm/initialization_mode.dart';
@@ -12,8 +13,8 @@ import 'package:web_wasm/src/database.dart';
 import 'package:web_wasm/src/driver/protocol.dart';
 
 const dbName = 'drift_test';
-final sqlite3WasmUri = Uri.parse('sqlite3.wasm');
-var driftWorkerUri = Uri.parse('worker.dart.js');
+final sqlite3WasmUri = 'sqlite3.wasm';
+var driftWorkerUri = 'worker.dart.js';
 
 TestDatabase? openedDatabase;
 StreamQueue<void>? tableUpdates;
@@ -65,7 +66,7 @@ final commands = <String, Future<Object?> Function(Object?)>{
   'isDart2wasm': (_) async => const bool.fromEnvironment('dart.tool.dart2wasm'),
   'detectImplementations': (_) => _detectImplementations(),
   'detectImplementationsWrongUri': (_) {
-    driftWorkerUri = Uri.parse('wrong.js');
+    driftWorkerUri = 'wrong.js';
     return _detectImplementations();
   },
   'open': (arg) {
@@ -129,19 +130,20 @@ final commands = <String, Future<Object?> Function(Object?)>{
     return null;
   },
   'deleteDatabase': (arg) async {
-    final result = await WasmDatabase.probe(
-      sqlite3Uri: sqlite3WasmUri,
-      driftWorkerUri: driftWorkerUri,
+    final web = WebSqlite.open(
+      workers: .defaultWorkers(driftWorkerUri),
+      wasmModule: sqlite3WasmUri,
     );
-
-    await result.deleteDatabase(_existingDatabase(arg));
+    final (storage, name) = _existingDatabase(arg);
+    await web.deleteDatabase(name: name, storage: storage);
     return null;
   },
   'exportDatabase': (arg) async {
-    final result = await WasmDatabase.probe(
-      sqlite3Uri: sqlite3WasmUri,
-      driftWorkerUri: driftWorkerUri,
+    final web = WebSqlite.open(
+      workers: .defaultWorkers(driftWorkerUri),
+      wasmModule: sqlite3WasmUri,
     );
+    final opened = web.connect(name, implementation, onlyOpenVfs: true);
 
     final exported = await result.exportDatabase(_existingDatabase(arg));
     return exported != null;
@@ -276,7 +278,15 @@ Future<Object?> _open(
   String? implementationName,
   bool moveIndexedDbToOps,
 ) async {
-  DatabaseConnection connection;
+  final database = WasmDatabase(
+    WebSqlite.open(
+      workers: .defaultWorkers(driftWorkerUri),
+      wasmModule: sqlite3WasmUri,
+      controller: DriftDatabaseController(setup: _setupDatabase),
+    ),
+  );
+
+  DriftConnection connection;
 
   if (implementationName != null) {
     final probeResult = await WasmDatabase.probe(
@@ -289,7 +299,6 @@ Future<Object?> _open(
       WasmStorageImplementation.values.byName(implementationName),
       dbName,
       initializeDatabase: _initializeDatabase,
-      localSetup: _setupDatabase,
     );
   } else {
     final result = await WasmDatabase.open(
@@ -300,7 +309,6 @@ Future<Object?> _open(
       enableMigrations:
           initializationMode != InitializationMode.noneAndDisableMigrations,
       moveExistingIndexedDbToOpfs: moveIndexedDbToOps,
-      localSetup: _setupDatabase,
     );
 
     connection = result.resolvedExecutor;
@@ -314,7 +322,7 @@ Future<Object?> _open(
 
   if (initializationMode != InitializationMode.noneAndDisableMigrations) {
     // Can't listen without migrations, the table doesn't exist.
-    tableUpdates = StreamQueue(db.testTable.all().watch());
+    tableUpdates = StreamQueue(db.testTableQueries.all().watch());
     await tableUpdates!.next;
   }
   return null;

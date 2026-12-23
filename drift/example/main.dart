@@ -3,6 +3,8 @@
 
 import 'package:drift/drift.dart';
 import 'package:drift_sqlite/drift_sqlite.dart';
+import 'package:sqlite3/sqlite3.dart' show sqlite3;
+import 'package:drift_postgres/drift_postgres.dart';
 
 part 'main.g.dart';
 
@@ -31,10 +33,12 @@ abstract class TodoCategoryItemCount extends View {
   Expression<int> get itemCount => todoItems.id.count();
 
   @override
-  Query as() =>
-      select([todoCategories.name, itemCount]).from(todoCategories).join([
-        innerJoin(todoItems, todoItems.categoryId.equalsExp(todoCategories.id)),
-      ]);
+  BaseSelectStatement as() => select([todoCategories.name, itemCount])
+      .from(todoCategories)
+      .innerJoin(
+        todoItems,
+        on: todoItems.categoryId.equalsExp(todoCategories.id),
+      );
 }
 
 @DriftView(name: 'customViewName')
@@ -49,19 +53,19 @@ abstract class TodoItemWithCategoryNameView extends View {
       const Literal(')');
 
   @override
-  Query as() => select([todoItems.id, title]).from(todoItems).join([
-    innerJoin(
-      todoCategories,
-      todoCategories.id.equalsExp(todoItems.categoryId),
-    ),
-  ]);
+  BaseSelectStatement as() => select([todoItems.id, title])
+      .from(todoItems)
+      .innerJoin(
+        todoCategories,
+        on: todoCategories.id.equalsExp(todoItems.categoryId),
+      );
 }
 
 @DriftDatabase(
   tables: [TodoItems, TodoCategories],
   views: [TodoCategoryItemCount, TodoItemWithCategoryNameView],
 )
-class Database extends _$Database {
+final class Database extends _$Database {
   Database(super.e);
 
   @override
@@ -101,7 +105,7 @@ class Database extends _$Database {
 
 Future<void> main() async {
   // Create an in-memory instance of the database with todo items.
-  final db = Database(NativeDatabase.memory());
+  final db = Database(SqliteConnection.inMemory(sqlite3));
 
   db.allItems.listen((event) {
     print('Todo-item in database: $event');
@@ -123,9 +127,9 @@ Future<void> main() async {
       );
 
   final query = db.select(db.todoItems).join([
-    innerJoin(
+    .inner(
       db.todoCategories,
-      db.todoCategories.id.equalsExp(db.todoItems.categoryId),
+      on: db.todoCategories.id.equalsExp(db.todoItems.categoryId),
     ),
   ]);
 

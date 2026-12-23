@@ -302,9 +302,9 @@ abstract class View extends ResultSetDsl {
   ///   Expression<int> get itemCount => todos.id.count();
   ///
   ///   @override
-  ///   Query as() => select([categories.description, itemCount])
+  ///   BaseSelectStatement as() => select([categories.description, itemCount])
   ///       .from(categories)
-  ///       .join([innerJoin(todos, todos.category.equalsExp(categories.id))]);
+  ///       .innerJoin(todos, on: todos.category.equalsExp(categories.id));
   /// }
   /// ```
   @protected

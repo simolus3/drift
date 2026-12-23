@@ -1595,7 +1595,6 @@ class MyView
   @override
   CustomComponent? get sqlDefinition => CustomComponent(
     'CREATE VIEW my_view AS SELECT * FROM config WHERE sync_state = 2',
-    dialectSpecificSql: {},
   );
   @override
   MyView asSelfType() => this;
@@ -1697,16 +1696,10 @@ abstract base class _$CustomTablesDb extends GeneratedDatabase {
       storeDateTimesAsText: true,
       useBinaryJsonRepresentation: true,
     ),
-    KnownSqlDialect.postgres: const PostgresDialectOptions(useJsonb: true),
   };
   Future<int> writeConfig({required String key, DriftAny? value}) {
     return customInsert(
-      switch (dialect.known) {
-        KnownSqlDialect.sqlite =>
-          'REPLACE INTO config (config_key, config_value) VALUES (?1, ?2)',
-        KnownSqlDialect.postgres ||
-        _ => 'REPLACE INTO config (config_key, config_value) VALUES (\$1, \$2)',
-      },
+      'REPLACE INTO config (config_key, config_value) VALUES (?1, ?2)',
       variables: [
         Variable<String>(key, SqlType.text),
         Variable<DriftAny>(value, const AnyType()),
@@ -1717,12 +1710,8 @@ abstract base class _$CustomTablesDb extends GeneratedDatabase {
 
   Selectable<Config> readConfig(String var1) {
     return customSelectMapped<Config>(
-      query: switch (dialect.known) {
-        KnownSqlDialect.sqlite =>
+      query:
           'SELECT config_key AS ck, config_value AS cf, sync_state AS cs1, sync_state_implicit AS cs2 FROM config WHERE config_key = ?1',
-        KnownSqlDialect.postgres || _ =>
-          'SELECT config_key AS ck, config_value AS cf, sync_state AS cs1, sync_state_implicit AS cs2 FROM config WHERE config_key = \$1',
-      },
       variables: [Variable<String>(var1, SqlType.text)],
       readsFrom: {ConfigTable()},
       createMapper: (RawResultSet _) {
@@ -1775,9 +1764,7 @@ abstract base class _$CustomTablesDb extends GeneratedDatabase {
     var $arrayStartIndex = 0;
     final generatedpredicate = $write(
       predicate?.call(ConfigTable()) ??
-          const Expression.customComponent(
-            CustomComponent('(TRUE)', dialectSpecificSql: {}),
-          ),
+          const Expression.customComponent(CustomComponent('(TRUE)')),
       startIndex: $arrayStartIndex,
     );
     $arrayStartIndex += generatedpredicate.variables.length;
@@ -1807,21 +1794,15 @@ abstract base class _$CustomTablesDb extends GeneratedDatabase {
     var $arrayStartIndex = 1;
     final generatedpred = $write(
       pred?.call(ConfigTable()) ??
-          const Expression.customComponent(
-            CustomComponent('(TRUE)', dialectSpecificSql: {}),
-          ),
+          const Expression.customComponent(CustomComponent('(TRUE)')),
       startIndex: $arrayStartIndex,
     );
     $arrayStartIndex += generatedpred.variables.length;
     final expandedvar2 = $expandVar($arrayStartIndex, var2.length);
     $arrayStartIndex += var2.length;
     return customSelectMapped<String>(
-      query: switch (dialect.known) {
-        KnownSqlDialect.sqlite =>
+      query:
           'SELECT config_key FROM config WHERE ${generatedpred.buffer} AND (sync_state = ?1 OR sync_state_implicit IN ($expandedvar2))',
-        KnownSqlDialect.postgres || _ =>
-          'SELECT config_key FROM config WHERE ${generatedpred.buffer} AND (sync_state = \$1 OR sync_state_implicit IN ($expandedvar2))',
-      },
       variables: [
         Variable<int>(
           ConfigTable.$convertersyncStaten.toSql(var1),
@@ -1915,12 +1896,8 @@ abstract base class _$CustomTablesDb extends GeneratedDatabase {
 
   Selectable<EMail> searchEmails({required String? term}) {
     return customSelectMapped<EMail>(
-      query: switch (dialect.known) {
-        KnownSqlDialect.sqlite =>
+      query:
           'SELECT "_s:0".sender, "_s:0".title, "_s:0".body FROM email AS "_s:0" WHERE "_s:0".email MATCH ?1 ORDER BY "_s:0".rank',
-        KnownSqlDialect.postgres || _ =>
-          'SELECT "_s:0".sender, "_s:0".title, "_s:0".body FROM email AS "_s:0" WHERE "_s:0".email MATCH \$1 ORDER BY "_s:0".rank',
-      },
       variables: [Variable<String>(term, SqlType.text)],
       readsFrom: {Email()},
       createMapper: (RawResultSet _) {
@@ -1974,9 +1951,7 @@ abstract base class _$CustomTablesDb extends GeneratedDatabase {
     var $arrayStartIndex = 0;
     final generatedwhere = $write(
       where?.call(MyView()) ??
-          const Expression.customComponent(
-            CustomComponent('(TRUE)', dialectSpecificSql: {}),
-          ),
+          const Expression.customComponent(CustomComponent('(TRUE)')),
       startIndex: $arrayStartIndex,
     );
     $arrayStartIndex += generatedwhere.variables.length;
@@ -2075,12 +2050,8 @@ abstract base class _$CustomTablesDb extends GeneratedDatabase {
 
   Selectable<NestedResult> nested(String? var1) {
     return customSelectMappedAsync<NestedResult>(
-      query: switch (dialect.known) {
-        KnownSqlDialect.sqlite =>
+      query:
           'SELECT"defaults"."a", "defaults"."b", defaults.b AS "\$n_0" FROM with_defaults AS defaults WHERE a = ?1',
-        KnownSqlDialect.postgres || _ =>
-          'SELECT"defaults"."a", "defaults"."b", defaults.b AS "\$n_0" FROM with_defaults AS defaults WHERE a = \$1',
-      },
       variables: [Variable<String>(var1, const CustomTextType())],
       readsFrom: {WithConstraints(), WithDefaults()},
       createMapper: (RawResultSet _) {
@@ -2094,12 +2065,7 @@ abstract base class _$CustomTablesDb extends GeneratedDatabase {
           row: row,
           defaults: map_0(row)!,
           nestedQuery1: await customSelectMapped<WithConstraint>(
-            query: switch (dialect.known) {
-              KnownSqlDialect.sqlite =>
-                'SELECT * FROM with_constraints AS c WHERE c.b = ?1',
-              KnownSqlDialect.postgres ||
-              _ => 'SELECT * FROM with_constraints AS c WHERE c.b = \$1',
-            },
+            query: 'SELECT * FROM with_constraints AS c WHERE c.b = ?1',
             variables: [Variable(row[2], type$0)],
             readsFrom: {WithConstraints(), WithDefaults()},
             createMapper: (RawResultSet _) {
@@ -2173,14 +2139,12 @@ abstract base class _$CustomTablesDb extends GeneratedDatabase {
     'value_idx',
     CustomComponent(
       'CREATE INDEX IF NOT EXISTS value_idx ON config (config_value)',
-      dialectSpecificSql: {},
     ),
   );
   static final _$myTrigger = Trigger(
     'my_trigger',
     CustomComponent(
       'CREATE TRIGGER my_trigger AFTER INSERT ON config BEGIN INSERT INTO with_defaults VALUES (new.config_key, LENGTH(new.config_value)); END',
-      dialectSpecificSql: {},
     ),
   );
   static final DatabaseSchema _$schema = DatabaseSchema([
@@ -2197,12 +2161,6 @@ abstract base class _$CustomTablesDb extends GeneratedDatabase {
     OnCreateQuery(
       CustomComponent(
         'INSERT INTO config (config_key, config_value) VALUES (\'key\', \'values\')',
-        dialectSpecificSql: {
-          KnownSqlDialect.sqlite:
-              'INSERT INTO config (config_key, config_value) VALUES (\'key\', \'values\')',
-          KnownSqlDialect.postgres:
-              'INSERT INTO config (config_key, config_value) VALUES (\'key\', \'values\')',
-        },
       ),
     ),
   ]);

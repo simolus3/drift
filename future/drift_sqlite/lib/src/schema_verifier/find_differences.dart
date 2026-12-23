@@ -27,7 +27,7 @@ extension type SyntacticSchema(List<SyntacticSchemaElement> elements)
     implements List<SyntacticSchemaElement> {
   /// Reads the schema from a database connection.
   factory SyntacticSchema.readFromDatabase(CommonDatabase db) {
-    final rows = db.select(_query);
+    final rows = db.select(query);
     final elements = <SyntacticSchemaElement>[
       for (final row in rows)
         SyntacticSchemaElement(
@@ -44,7 +44,7 @@ extension type SyntacticSchema(List<SyntacticSchemaElement> elements)
     drift.DriftSession session,
   ) async {
     final result = await session.execute(
-      drift.StatementInfo(_query, needsResultSet: true),
+      drift.StatementInfo(query, needsResultSet: true),
     );
     final rows = result.resultSet!;
 
@@ -82,10 +82,10 @@ extension type SyntacticSchema(List<SyntacticSchemaElement> elements)
     return _FindSchemaDifferences(expected, this, options).compare();
   }
 
-  // Query all schema elements except for shadow tables.
-  // This also filters out an Android-specific table present when using native
-  // Android APIs: https://github.com/simolus3/drift/discussions/2042.
-  static const _query = '''
+  /// Query all schema elements except for shadow tables.
+  /// This also filters out an Android-specific table present when using native
+  /// Android APIs: https://github.com/simolus3/drift/discussions/2042.
+  static const query = '''
 SELECT s.name, s.sql
 FROM sqlite_schema s
   LEFT OUTER JOIN pragma_table_list(s.name) info

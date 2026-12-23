@@ -7,11 +7,8 @@ import 'package:devtools_extensions/devtools_extensions.dart';
 import 'package:drift/drift.dart';
 import 'package:drift/internal/versioned_schema.dart';
 // ignore: invalid_use_of_internal_member, implementation_imports
-import 'package:drift/src/runtime/devtools/shared.dart';
-// ignore: invalid_use_of_internal_member, implementation_imports
-import 'package:drift/src/runtime/executor/stream_queries.dart';
-// ignore: implementation_imports
-import 'package:drift/src/remote/protocol.dart';
+import 'package:drift/src/devtools/shared.dart';
+import 'package:drift_sqlite/drift_sqlite.dart';
 import 'package:logging/logging.dart';
 import 'list.dart';
 
@@ -44,10 +41,16 @@ class RemoteDatabase {
             return e.extensionKind == 'drift:event' &&
                 e.extensionData?.data['subscription'] == id;
           }).listen((event) {
-            final payload =
-                _protocol.decodePayload(event.extensionData?.data['payload'])
-                    as NotifyTablesUpdated;
-            _tableUpdates.add(payload.updates);
+            final payload = event.extensionData!.data['payload'] as List;
+
+            _tableUpdates.add([
+              for (final event in payload)
+                TableUpdate(event['table'],
+                    kind: switch (event['kind']) {
+                      final String kind => UpdateKind.values.byName(kind),
+                      _ => null,
+                    })
+            ]);
           });
         } catch (e, s) {
           _tableUpdates
@@ -64,15 +67,13 @@ class RemoteDatabase {
       };
   }
 
-  Future<List<Map<String, Object?>>> select(
-      String sql, List<Object?> args) async {
-    final result = await _executeQuery<SelectResult>(
-        ExecuteQuery(StatementMethod.select, sql, args));
-    return result.rows;
+  Future<RawResultSet> select(String sql, List<Object?> args) async {
+    final result = await _executeQuery(sql, args, includeResults: true);
+    return result!;
   }
 
   Future<void> execute(String sql, List<Object?> args) async {
-    await _executeQuery<void>(ExecuteQuery(StatementMethod.custom, sql, args));
+    await _executeQuery(sql, args, includeResults: false);
   }
 
   Future<List<String>> get createStatements async {
@@ -107,12 +108,27 @@ class RemoteDatabase {
     _tableNotifications = null;
   }
 
-  Future<T> _executeQuery<T>(ExecuteQuery e) async {
+  Future<RawResultSet?> _executeQuery(String sql, List<Object?> parameters,
+      {required bool includeResults}) async {
     final result = await _driftRequest('execute-query', payload: {
-      'query': json.encode(_protocol.encodePayload(e)),
+      'sql': sql,
+      'parameters':
+          json.encode([for (final p in parameters) encodeSqlValue(p)]),
+      'includeResults': includeResults.toString(),
     });
 
-    return _protocol.decodePayload(result) as T;
+    if (result == null) return null;
+
+    final {'columnNames': columnNames as List, 'rows': rows as List} =
+        (result as Map<String, Object?>);
+
+    return RawResultSet.fromRows(columnNames: columnNames.cast(), rows: [
+      for (final row in rows)
+        [
+          for (final value in row as List)
+            decodeSqlValue(const SqliteDialect.withOptions(), value)
+        ]
+    ]);
   }
 
   Future<Object?> _driftRequest(String method,
@@ -152,25 +168,28 @@ class RemoteDatabase {
   }
 
   static final _logger = Logger('RemoteDatabase');
-  static const _protocol = DriftProtocol();
 }
 
 /// Pretends to be a [GeneratedDatabase] by mirroring the schema from the
 /// description obtained by a [RemoteDatabase] and forwarding queries.
 final class RemoteDatabaseAsDatabase extends GeneratedDatabase {
   final RemoteDatabase database;
+
   @override
-  final List<DatabaseSchemaEntity> allSchemaEntities = [];
+  final DatabaseSchema schema = DatabaseSchema([]);
+
+  @override
+  int get schemaVersion => 1;
 
   RemoteDatabaseAsDatabase(this.database)
-      : super(DatabaseConnection(
-          RemoteQueryExecutor(database),
+      : super(DriftConnection(
+          dialect: SqliteDialect.new,
+          openConnection: (_) async => RemoteSession(database),
           streamQueries: RemoteStreamQueries(database),
         )) {
     for (final entry in database.description.entities) {
       final parsed = switch (entry.type) {
         'table' => VersionedTable(
-            attachedDatabase: this,
             columns: [
               for (final column in entry.columns ?? const <ColumnDescription>[])
                 column.columnIn,
@@ -181,7 +200,6 @@ final class RemoteDatabaseAsDatabase extends GeneratedDatabase {
             withoutRowId: false,
           ),
         'view' => VersionedView(
-            attachedDatabase: this,
             columns: [
               for (final column in entry.columns ?? const <ColumnDescription>[])
                 column.columnIn,
@@ -193,146 +211,107 @@ final class RemoteDatabaseAsDatabase extends GeneratedDatabase {
       };
 
       if (parsed != null) {
-        allSchemaEntities.add(parsed as DatabaseSchemaEntity);
+        schema.entities.add(parsed as DatabaseSchemaEntity);
       }
     }
   }
-
-  @override
-  Iterable<TableInfo<Table, dynamic>> get allTables =>
-      allSchemaEntities.whereType();
-
-  @override
-  DriftDatabaseOptions get options => DriftDatabaseOptions(
-      storeDateTimeAsText: database.description.dateTimeAsText);
-
-  @override
-  int get schemaVersion => 1;
 }
 
-final class RemoteQueryExecutor extends QueryExecutor {
+final class RemoteSession implements DriftSession {
   final RemoteDatabase remote;
 
-  RemoteQueryExecutor(this.remote);
+  RemoteSession(this.remote);
 
   @override
-  QueryExecutor beginExclusive() {
+  Future<void> close() async {}
+
+  @override
+  Future<void> get closed => Completer().future;
+
+  @override
+  bool get isClosed => false;
+
+  @override
+  DriftSessionWithInternalLocks? get locks => null;
+
+  @override
+  PersistentSchemaVersion? get persistentSchemaVersion => null;
+
+  @override
+  Object? get tag => null;
+
+  @override
+  DriftTransactionSession? get transaction => null;
+
+  @override
+  DriftTransactionParent? get transactionParent => null;
+
+  @override
+  Future<QueryResult> execute(StatementInfo statement, {AbortToken? abort}) {
+    // TODO: implement execute
     throw UnimplementedError();
   }
 
   @override
-  TransactionExecutor beginTransaction() {
+  Future<List<QueryResult>> executeBatch(StatementBatch batch,
+      {AbortToken? abort}) {
     throw UnimplementedError();
-  }
-
-  @override
-  SqlDialect get dialect => SqlDialect.sqlite;
-
-  @override
-  Future<bool> ensureOpen(QueryExecutorUser user) async {
-    return true;
-  }
-
-  @override
-  Future<void> runBatched(BatchedStatements statements) {
-    throw UnimplementedError();
-  }
-
-  @override
-  Future<void> runCustom(String statement, [List<Object?>? args]) async {
-    return await remote.execute(statement, args ?? const []);
-  }
-
-  @override
-  Future<int> runDelete(String statement, List<Object?> args) async {
-    await runCustom(statement, args);
-    return 0;
-  }
-
-  @override
-  Future<int> runInsert(String statement, List<Object?> args) async {
-    await runCustom(statement, args);
-    return 0;
-  }
-
-  @override
-  Future<List<Map<String, Object?>>> runSelect(
-      String statement, List<Object?> args) async {
-    return await remote.select(statement, args);
-  }
-
-  @override
-  Future<int> runUpdate(String statement, List<Object?> args) async {
-    await runCustom(statement, args);
-    return 0;
   }
 }
 
 // ignore: invalid_use_of_internal_member
 final class RemoteStreamQueries extends StreamQueryStore {
   final RemoteDatabase remote;
+  final StreamController<Set<TableUpdate>> _tableUpdates =
+      StreamController.broadcast(sync: true);
 
   RemoteStreamQueries(this.remote) {
     remote.tableUpdates.forEach((update) {
       _logger.fine('Received update notification: $update.');
 
-      handleTableUpdates(update.toSet(), true);
+      _tableUpdates.add(update.toSet());
     });
   }
 
   @override
-  void handleTableUpdates(Set<TableUpdate> updates,
-      [bool comesFromServer = false]) {
-    super.handleTableUpdates(updates);
+  Stream<Set<TableUpdate>> updatesForSync(TableUpdateQuery query) {
+    return _tableUpdates.stream
+        .map((e) => e.where(query.matches).toSet())
+        .where((e) => e.isNotEmpty);
+  }
 
-    if (!comesFromServer) {
-      remote._driftRequest(
-        'notify-update',
-        payload: {
-          'updates': json.encode([
-            for (final update in updates) {'table': update.table}
-          ])
-        },
-      );
-    }
+  @override
+  void handleTableUpdates(Set<TableUpdate> updates) {
+    if (isShuttingDown) return;
+    _tableUpdates.add(updates);
   }
 
   static final _logger = Logger('RemoteStreamQueries');
 }
 
 extension on ColumnDescription {
-  GeneratedColumn columnIn(String entityName) {
-    return GeneratedColumn(
-      name,
-      entityName,
-      isNullable,
-      type: type.type ?? _FakeCustomType(type.customTypeName!),
+  TableColumn columnIn() {
+    return TableColumn(
+      name: name,
+      sqlType: type.builtin ?? _FakeCustomType(type.sqlTypeName!),
     );
   }
 }
 
-final class _FakeCustomType implements CustomSqlType {
+final class _FakeCustomType extends PhysicalSqlType implements SqlType {
   final String sqlName;
 
   _FakeCustomType(this.sqlName);
 
   @override
-  String mapToSqlLiteral(Object dartValue) {
-    return dartValue.toString();
-  }
+  Object dartValue(Object databaseValue) => databaseValue;
 
   @override
-  Object mapToSqlParameter(Object dartValue) {
-    return dartValue;
-  }
+  String sqlLiteral(Object value) => value.toString();
 
   @override
-  Object read(Object fromSql) {
-    return fromSql;
-  }
+  Object? sqlParameter(Object? value) => value;
 
   @override
-  String sqlTypeName(GenerationContext context) {
-    return sqlName;
-  }
+  String get typeName => sqlName;
 }

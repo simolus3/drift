@@ -1,14 +1,17 @@
-import 'package:drift/wasm.dart';
+import 'package:drift_sqlite/web.dart';
 import 'package:sqlite3/wasm.dart';
+import 'package:sqlite3_web/sqlite3_web.dart';
 
 void main() {
-  WasmDatabase.workerMainForOpen(
-    setupAllDatabases: (db) {
-      db.createFunction(
-        functionName: 'database_host',
-        function: (args) => 'worker',
-        argumentCount: const AllowedArgumentCount(0),
-      );
-    },
+  WebSqlite.workerEntrypoint(
+    controller: DriftDatabaseController(
+      setup: (db) {
+        db.createFunction(
+          functionName: 'database_host',
+          function: (args) => 'worker',
+          argumentCount: const AllowedArgumentCount(0),
+        );
+      },
+    ),
   );
 }

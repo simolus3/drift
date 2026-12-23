@@ -1,14 +1,13 @@
 import 'package:devtools_app_shared/ui.dart';
-import 'package:drift_dev/api/migrations_common.dart';
-// ignore: implementation_imports
-import 'package:drift_dev/src/services/schema/find_differences.dart';
-// ignore: implementation_imports
-import 'package:drift_dev/src/services/schema/verifier_common.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart'; // ignore: deprecated_member_use
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sqlite3/wasm.dart' hide Row;
 import 'package:url_launcher/url_launcher.dart';
+// ignore: implementation_imports
+import 'package:drift_sqlite/src/schema_verifier/common.dart';
+// ignore: implementation_imports, invalid_use_of_internal_member
+import 'package:drift_sqlite/src/schema_verifier/find_differences.dart';
 
 import 'details.dart';
 import 'remote_database.dart';
@@ -56,20 +55,22 @@ class SchemaVerifier extends AsyncNotifier<SchemaStatus> {
           .toList();
 
       final expected = await _inputFromNewDatabase(virtualTables);
-      final actual = <Input>[];
+      final actual = SyntacticSchema([]);
 
-      for (final row in await database
-          .select('SELECT name, sql FROM sqlite_schema;', [])) {
-        final name = row['name'] as String;
-        final sql = row['sql'] as String?;
+      for (final row in await database.select(SyntacticSchema.query, [])) {
+        final name = row[0] as String;
+        final sql = row[1] as String;
 
-        if (!isInternalElement(name, virtualTables) && sql != null) {
-          actual.add(Input(name, sql));
-        }
+        actual.add(SyntacticSchemaElement(name: name, create: sql));
       }
 
       try {
-        verify(expected, actual, const ValidationOptions());
+        // ignore: invalid_use_of_internal_member
+        verify(
+          referenceSchema: expected,
+          actualSchema: actual,
+          options: const ValidationOptions(),
+        );
         return SchemaComparisonResult(
           schemaValid: true,
           message: 'The schema of the database matches its Dart and .drift '
@@ -84,27 +85,17 @@ class SchemaVerifier extends AsyncNotifier<SchemaStatus> {
     });
   }
 
-  Future<List<Input>> _inputFromNewDatabase(List<String> virtuals) async {
+  Future<SyntacticSchema> _inputFromNewDatabase(List<String> virtuals) async {
     final expectedStatements = await _database!.createStatements;
     final newDatabase = _sqlite3!.openInMemory();
-    final inputs = <Input>[];
 
     for (var statement in expectedStatements) {
       newDatabase.execute(statement);
     }
 
-    for (final row
-        in newDatabase.select('SELECT name, sql FROM sqlite_schema;', [])) {
-      final name = row['name'] as String;
-      final sql = row['sql'] as String?;
-
-      if (!isInternalElement(name, virtuals) && sql != null) {
-        inputs.add(Input(name, sql));
-      }
-    }
-
+    final schema = SyntacticSchema.readFromDatabase(newDatabase);
     newDatabase.close();
-    return inputs;
+    return schema;
   }
 }
 

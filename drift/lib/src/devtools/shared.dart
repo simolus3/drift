@@ -183,7 +183,7 @@ Object? encodeSqlValue(Object? value) {
   };
 }
 
-Object? decodeSqlValue(GeneratedDatabase db, Object? value) {
+Object? decodeSqlValue(DriftDialect dialect, Object? value) {
   final (type, mappedValue) = switch (value) {
     String() => (BuiltinSqlType.text, value),
     int() => (BuiltinSqlType.int, value),
@@ -195,5 +195,5 @@ Object? decodeSqlValue(GeneratedDatabase db, Object? value) {
     _ => (BuiltinSqlType.text, null),
   };
 
-  return type.sqlParameter(db.dialect, mappedValue);
+  return type.sqlParameter(dialect, mappedValue);
 }

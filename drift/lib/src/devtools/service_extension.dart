@@ -68,7 +68,7 @@ final class DriftServiceExtension {
             sql,
             variables: [
               for (final param in sqlParameters)
-                decodeSqlValue(tracked.database, param),
+                decodeSqlValue(tracked.database.dialect, param),
             ],
             needsResultSet: needResults,
           ),

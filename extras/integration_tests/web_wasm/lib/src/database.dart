@@ -1,14 +1,15 @@
 import 'package:drift/drift.dart';
+import 'package:drift_sqlite/drift_sqlite.dart';
 
 part 'database.g.dart';
 
 class TestTable extends Table {
-  IntColumn get id => integer().autoIncrement()();
-  TextColumn get content => text()();
+  IntColumn get id => integer().autoIncrement();
+  TextColumn get content => text();
 }
 
 @DriftDatabase(tables: [TestTable])
-class TestDatabase extends _$TestDatabase {
+final class TestDatabase extends _$TestDatabase {
   TestDatabase(super.e);
 
   @override

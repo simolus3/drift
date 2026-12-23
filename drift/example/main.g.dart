@@ -4,93 +4,77 @@ part of 'main.dart';
 
 // ignore_for_file: type=lint
 class $TodoCategoriesTable extends TodoCategories
-    with TableInfo<$TodoCategoriesTable, TodoCategory> {
+    with ResultSet<TodoCategory, $TodoCategoriesTable>
+    implements GeneratedTable<TodoCategory, $TodoCategoriesTable> {
   @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $TodoCategoriesTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  final String? alias;
+  $TodoCategoriesTable([this.alias]);
   @override
-  late final GeneratedColumn<int> id = GeneratedColumn<int>(
-    'id',
-    aliasedName,
-    false,
-    hasAutoIncrement: true,
-    type: DriftSqlType.int,
+  late final TableColumn<int> id = TableColumn<int>(
+    name: 'id',
+    sqlType: SqlType.int,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'PRIMARY KEY AUTOINCREMENT',
-    ),
-  );
-  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+    constraints: () => [
+      const ColumnPrimaryKeyConstraint(isAutoIncrementing: true),
+      const ColumnNotNullConstraint(),
+    ],
+  )..owningResultSet = this;
   @override
-  late final GeneratedColumn<String> name = GeneratedColumn<String>(
-    'name',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
+  late final TableColumn<String> name = TableColumn<String>(
+    name: 'name',
+    sqlType: SqlType.text,
     requiredDuringInsert: true,
-  );
+    constraints: () => [const ColumnNotNullConstraint()],
+  )..owningResultSet = this;
   @override
-  List<GeneratedColumn> get $columns => [id, name];
+  List<TableColumn> get columns => [id, name];
   @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
+  String get entityName => $name;
   static const String $name = 'todo_categories';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<TodoCategory> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    }
-    if (data.containsKey('name')) {
-      context.handle(
-        _nameMeta,
-        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+  $TodoCategoriesTable asSelfType() => this;
+
+  @override
+  Set<TableColumn> get resolvedPrimaryKey => {id};
+  @override
+  TodoCategory? Function(RawRow) createMapperFromPositions(
+    DriftDialect dialect,
+    List<ColumnPosition> positions,
+  ) {
+    final pos$id = positions[0].index;
+    final type$0 = dialect.intType;
+    final pos$name = positions[1].index;
+    final type$1 = dialect.textType;
+    return (RawRow row) {
+      // Not part of row if non-nullable column "id" is missing
+      if (row[pos$id] == null) {
+        return null;
+      }
+      return TodoCategory(
+        id: type$0.dartValue(row[pos$id]!),
+        name: type$1.dartValue(row[pos$name]!),
       );
-    } else if (isInserting) {
-      context.missing(_nameMeta);
-    }
-    return context;
+    };
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  TodoCategory map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return TodoCategory(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}id'],
-      )!,
-      name: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}name'],
-      )!,
-    );
+  $TodoCategoriesTable withAlias(String alias) {
+    return $TodoCategoriesTable(alias);
   }
 
   @override
-  $TodoCategoriesTable createAlias(String alias) {
-    return $TodoCategoriesTable(attachedDatabase, alias);
-  }
+  List<TableConstraint> get tableConstraints => [];
 }
 
-class TodoCategory extends DataClass implements Insertable<TodoCategory> {
+class TodoCategory extends LegacyDataClass implements Insertable<TodoCategory> {
   final int id;
   final String name;
   const TodoCategory({required this.id, required this.name});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    map['id'] = Variable<int>(id);
-    map['name'] = Variable<String>(name);
+    map['id'] = Variable<int>(id, SqlType.int);
+    map['name'] = Variable<String>(name, SqlType.text);
     return map;
   }
 
@@ -108,13 +92,6 @@ class TodoCategory extends DataClass implements Insertable<TodoCategory> {
       name: serializer.fromJson<String>(json['name']),
     );
   }
-  factory TodoCategory.fromJsonString(
-    String encodedJson, {
-    ValueSerializer? serializer,
-  }) => TodoCategory.fromJson(
-    DataClass.parseJson(encodedJson) as Map<String, dynamic>,
-    serializer: serializer,
-  );
   @override
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
@@ -179,10 +156,10 @@ class TodoCategoriesCompanion extends UpdateCompanion<TodoCategory> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     if (id.present) {
-      map['id'] = Variable<int>(id.value);
+      map['id'] = Variable<int>(id.value, SqlType.int);
     }
     if (name.present) {
-      map['name'] = Variable<String>(name.value);
+      map['name'] = Variable<String>(name.value, SqlType.text);
     }
     return map;
   }
@@ -198,75 +175,61 @@ class TodoCategoriesCompanion extends UpdateCompanion<TodoCategory> {
 }
 
 class $TodoItemsTable extends TodoItems
-    with TableInfo<$TodoItemsTable, TodoItem> {
+    with ResultSet<TodoItem, $TodoItemsTable>
+    implements GeneratedTable<TodoItem, $TodoItemsTable> {
   @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $TodoItemsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  final String? alias;
+  $TodoItemsTable([this.alias]);
   @override
-  late final GeneratedColumn<int> id = GeneratedColumn<int>(
-    'id',
-    aliasedName,
-    false,
-    hasAutoIncrement: true,
-    type: DriftSqlType.int,
+  late final TableColumn<int> id = TableColumn<int>(
+    name: 'id',
+    sqlType: SqlType.int,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'PRIMARY KEY AUTOINCREMENT',
-    ),
-  );
-  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+    constraints: () => [
+      const ColumnPrimaryKeyConstraint(isAutoIncrementing: true),
+      const ColumnNotNullConstraint(),
+    ],
+  )..owningResultSet = this;
   @override
-  late final GeneratedColumn<String> title = GeneratedColumn<String>(
-    'title',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
+  late final TableColumn<String> title = TableColumn<String>(
+    name: 'title',
+    sqlType: SqlType.text,
     requiredDuringInsert: true,
-  );
-  static const VerificationMeta _contentMeta = const VerificationMeta(
-    'content',
-  );
+    constraints: () => [const ColumnNotNullConstraint()],
+  )..owningResultSet = this;
   @override
-  late final GeneratedColumn<String> content = GeneratedColumn<String>(
-    'content',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
+  late final TableColumn<String> content = TableColumn<String>(
+    name: 'content',
+    sqlType: SqlType.text,
     requiredDuringInsert: false,
-  );
-  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
-    'categoryId',
-  );
+  )..owningResultSet = this;
   @override
-  late final GeneratedColumn<int> categoryId = GeneratedColumn<int>(
-    'category_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
+  late final TableColumn<int> categoryId = TableColumn<int>(
+    name: 'category_id',
+    sqlType: SqlType.int,
     requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES todo_categories (id)',
-    ),
-  );
-  static const VerificationMeta _generatedTextMeta = const VerificationMeta(
-    'generatedText',
-  );
+    constraints: () => [
+      const ColumnNotNullConstraint(),
+      const ColumnForeignKeyConstraint(
+        otherTableName: 'todo_categories',
+        otherColumnName: 'id',
+      ),
+    ],
+  )..owningResultSet = this;
   @override
-  late final GeneratedColumn<String> generatedText = GeneratedColumn<String>(
-    'generated_text',
-    aliasedName,
-    true,
-    generatedAs: GeneratedAs(
-      title + const Constant(' (') + content + const Constant(')'),
-      false,
-    ),
-    type: DriftSqlType.string,
+  late final TableColumn<String> generatedText = TableColumn<String>(
+    name: 'generated_text',
+    sqlType: SqlType.text,
     requiredDuringInsert: false,
-  );
+    constraints: () => [
+      ColumnGeneratedAs(
+        title + const Literal(' (') + content + const Literal(')'),
+        stored: false,
+      ),
+    ],
+  )..owningResultSet = this;
   @override
-  List<GeneratedColumn> get $columns => [
+  List<TableColumn> get columns => [
     id,
     title,
     content,
@@ -274,90 +237,50 @@ class $TodoItemsTable extends TodoItems
     generatedText,
   ];
   @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
+  String get entityName => $name;
   static const String $name = 'todo_items';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<TodoItem> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    }
-    if (data.containsKey('title')) {
-      context.handle(
-        _titleMeta,
-        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+  $TodoItemsTable asSelfType() => this;
+
+  @override
+  Set<TableColumn> get resolvedPrimaryKey => {id};
+  @override
+  TodoItem? Function(RawRow) createMapperFromPositions(
+    DriftDialect dialect,
+    List<ColumnPosition> positions,
+  ) {
+    final pos$id = positions[0].index;
+    final type$0 = dialect.intType;
+    final pos$title = positions[1].index;
+    final type$1 = dialect.textType;
+    final pos$content = positions[2].index;
+    final pos$categoryId = positions[3].index;
+    final pos$generatedText = positions[4].index;
+    return (RawRow row) {
+      // Not part of row if non-nullable column "id" is missing
+      if (row[pos$id] == null) {
+        return null;
+      }
+      return TodoItem(
+        id: type$0.dartValue(row[pos$id]!),
+        title: type$1.dartValue(row[pos$title]!),
+        content: type$1.nullableDartValue(row[pos$content]),
+        categoryId: type$0.dartValue(row[pos$categoryId]!),
+        generatedText: type$1.nullableDartValue(row[pos$generatedText]),
       );
-    } else if (isInserting) {
-      context.missing(_titleMeta);
-    }
-    if (data.containsKey('content')) {
-      context.handle(
-        _contentMeta,
-        content.isAcceptableOrUnknown(data['content']!, _contentMeta),
-      );
-    }
-    if (data.containsKey('category_id')) {
-      context.handle(
-        _categoryIdMeta,
-        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_categoryIdMeta);
-    }
-    if (data.containsKey('generated_text')) {
-      context.handle(
-        _generatedTextMeta,
-        generatedText.isAcceptableOrUnknown(
-          data['generated_text']!,
-          _generatedTextMeta,
-        ),
-      );
-    }
-    return context;
+    };
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  TodoItem map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return TodoItem(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}id'],
-      )!,
-      title: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}title'],
-      )!,
-      content: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}content'],
-      ),
-      categoryId: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}category_id'],
-      )!,
-      generatedText: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}generated_text'],
-      ),
-    );
+  $TodoItemsTable withAlias(String alias) {
+    return $TodoItemsTable(alias);
   }
 
   @override
-  $TodoItemsTable createAlias(String alias) {
-    return $TodoItemsTable(attachedDatabase, alias);
-  }
+  List<TableConstraint> get tableConstraints => [];
 }
 
-class TodoItem extends DataClass implements Insertable<TodoItem> {
+class TodoItem extends LegacyDataClass implements Insertable<TodoItem> {
   final int id;
   final String title;
   final String? content;
@@ -373,12 +296,12 @@ class TodoItem extends DataClass implements Insertable<TodoItem> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    map['id'] = Variable<int>(id);
-    map['title'] = Variable<String>(title);
+    map['id'] = Variable<int>(id, SqlType.int);
+    map['title'] = Variable<String>(title, SqlType.text);
     if (!nullToAbsent || content != null) {
-      map['content'] = Variable<String>(content);
+      map['content'] = Variable<String>(content, SqlType.text);
     }
-    map['category_id'] = Variable<int>(categoryId);
+    map['category_id'] = Variable<int>(categoryId, SqlType.int);
     return map;
   }
 
@@ -406,13 +329,6 @@ class TodoItem extends DataClass implements Insertable<TodoItem> {
       generatedText: serializer.fromJson<String?>(json['generatedText']),
     );
   }
-  factory TodoItem.fromJsonString(
-    String encodedJson, {
-    ValueSerializer? serializer,
-  }) => TodoItem.fromJson(
-    DataClass.parseJson(encodedJson) as Map<String, dynamic>,
-    serializer: serializer,
-  );
   @override
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
@@ -516,16 +432,16 @@ class TodoItemsCompanion extends UpdateCompanion<TodoItem> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     if (id.present) {
-      map['id'] = Variable<int>(id.value);
+      map['id'] = Variable<int>(id.value, SqlType.int);
     }
     if (title.present) {
-      map['title'] = Variable<String>(title.value);
+      map['title'] = Variable<String>(title.value, SqlType.text);
     }
     if (content.present) {
-      map['content'] = Variable<String>(content.value);
+      map['content'] = Variable<String>(content.value, SqlType.text);
     }
     if (categoryId.present) {
-      map['category_id'] = Variable<int>(categoryId.value);
+      map['category_id'] = Variable<int>(categoryId.value, SqlType.int);
     }
     return map;
   }
@@ -542,7 +458,7 @@ class TodoItemsCompanion extends UpdateCompanion<TodoItem> {
   }
 }
 
-class TodoCategoryItemCountData extends DataClass {
+class TodoCategoryItemCountData extends LegacyDataClass {
   final String name;
   final int? itemCount;
   const TodoCategoryItemCountData({required this.name, this.itemCount});
@@ -556,13 +472,6 @@ class TodoCategoryItemCountData extends DataClass {
       itemCount: serializer.fromJson<int?>(json['itemCount']),
     );
   }
-  factory TodoCategoryItemCountData.fromJsonString(
-    String encodedJson, {
-    ValueSerializer? serializer,
-  }) => TodoCategoryItemCountData.fromJson(
-    DataClass.parseJson(encodedJson) as Map<String, dynamic>,
-    serializer: serializer,
-  );
   @override
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
@@ -598,73 +507,74 @@ class TodoCategoryItemCountData extends DataClass {
           other.itemCount == this.itemCount);
 }
 
-class $TodoCategoryItemCountView
-    extends ViewInfo<$TodoCategoryItemCountView, TodoCategoryItemCountData>
-    implements HasResultSet {
-  final String? _alias;
+class $TodoCategoryItemCountView extends TodoCategoryItemCount
+    with ResultSet<TodoCategoryItemCountData, $TodoCategoryItemCountView>
+    implements
+        GeneratedView<TodoCategoryItemCountData, $TodoCategoryItemCountView> {
   @override
-  final _$Database attachedDatabase;
-  $TodoCategoryItemCountView(this.attachedDatabase, [this._alias]);
-  $TodoItemsTable get todoItems => attachedDatabase.todoItems.createAlias('t0');
+  final String? alias;
+  $TodoCategoryItemCountView([this.alias]);
+  $TodoItemsTable get todoItems => $TodoItemsTable().withAlias('t0');
   $TodoCategoriesTable get todoCategories =>
-      attachedDatabase.todoCategories.createAlias('t1');
+      $TodoCategoriesTable().withAlias('t1');
   @override
-  List<GeneratedColumn> get $columns => [name, itemCount];
-  @override
-  String get aliasedName => _alias ?? entityName;
+  List<SchemaColumn> get columns => [name, itemCount];
   @override
   String get entityName => 'todo_category_item_count';
   @override
-  Map<SqlDialect, String>? get createViewStatements => null;
+  Null get sqlDefinition => null;
   @override
-  $TodoCategoryItemCountView get asDslTable => this;
-  @override
-  TodoCategoryItemCountData map(
-    Map<String, dynamic> data, {
-    String? tablePrefix,
-  }) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return TodoCategoryItemCountData(
-      name: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}name'],
-      )!,
-      itemCount: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}item_count'],
-      ),
-    );
-  }
-
-  late final GeneratedColumn<String> name = GeneratedColumn<String>(
-    'name',
-    aliasedName,
-    false,
-    generatedAs: GeneratedAs(todoCategories.name, false),
-    type: DriftSqlType.string,
-  );
-  late final GeneratedColumn<int> itemCount = GeneratedColumn<int>(
-    'item_count',
-    aliasedName,
-    true,
-    generatedAs: GeneratedAs(BaseAggregate(todoItems.id).count(), false),
-    type: DriftSqlType.int,
-  );
-  @override
-  $TodoCategoryItemCountView createAlias(String alias) {
-    return $TodoCategoryItemCountView(attachedDatabase, alias);
-  }
+  $TodoCategoryItemCountView asSelfType() => this;
 
   @override
-  Query? get query =>
-      (attachedDatabase.selectOnly(todoCategories)..addColumns($columns)).join([
-        innerJoin(todoItems, todoItems.categoryId.equalsExp(todoCategories.id)),
-      ]);
+  TodoCategoryItemCountData? Function(RawRow) createMapperFromPositions(
+    DriftDialect dialect,
+    List<ColumnPosition> positions,
+  ) {
+    final pos$name = positions[0].index;
+    final type$0 = dialect.textType;
+    final pos$itemCount = positions[1].index;
+    final type$1 = dialect.intType;
+    return (RawRow row) {
+      // Not part of row if non-nullable column "name" is missing
+      if (row[pos$name] == null) {
+        return null;
+      }
+      return TodoCategoryItemCountData(
+        name: type$0.dartValue(row[pos$name]!),
+        itemCount: type$1.nullableDartValue(row[pos$itemCount]),
+      );
+    };
+  }
+
+  late final ViewColumn<String> name = ViewColumn<String>(
+    name: 'name',
+    sqlType: SqlType.text,
+    expression: todoCategories.name,
+  )..owningResultSet = this;
+  late final ViewColumn<int> itemCount = ViewColumn<int>(
+    name: 'item_count',
+    sqlType: SqlType.int,
+    expression: BaseAggregate(todoItems.id).count(),
+  )..owningResultSet = this;
   @override
-  Set<String> get readTables => const {'todo_items', 'todo_categories'};
+  $TodoCategoryItemCountView withAlias(String alias) {
+    return $TodoCategoryItemCountView(alias);
+  }
+
+  @override
+  SelectStatement? get query =>
+      (GeneratedView.defineStatementForView(
+        todoCategories,
+      )..addColumns(columns)).innerJoin(
+        todoItems,
+        on: todoItems.categoryId.equalsExp(todoCategories.id),
+      );
+  @override
+  Set<String> get readsFrom => const {'todo_items', 'todo_categories'};
 }
 
-class TodoItemWithCategoryNameViewData extends DataClass {
+class TodoItemWithCategoryNameViewData extends LegacyDataClass {
   final int id;
   final String? title;
   const TodoItemWithCategoryNameViewData({required this.id, this.title});
@@ -678,13 +588,6 @@ class TodoItemWithCategoryNameViewData extends DataClass {
       title: serializer.fromJson<String?>(json['title']),
     );
   }
-  factory TodoItemWithCategoryNameViewData.fromJsonString(
-    String encodedJson, {
-    ValueSerializer? serializer,
-  }) => TodoItemWithCategoryNameViewData.fromJson(
-    DataClass.parseJson(encodedJson) as Map<String, dynamic>,
-    serializer: serializer,
-  );
   @override
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
@@ -720,654 +623,128 @@ class TodoItemWithCategoryNameViewData extends DataClass {
           other.title == this.title);
 }
 
-class $TodoItemWithCategoryNameViewView
-    extends
-        ViewInfo<
-          $TodoItemWithCategoryNameViewView,
-          TodoItemWithCategoryNameViewData
+class $TodoItemWithCategoryNameViewView extends TodoItemWithCategoryNameView
+    with
+        ResultSet<
+          TodoItemWithCategoryNameViewData,
+          $TodoItemWithCategoryNameViewView
         >
-    implements HasResultSet {
-  final String? _alias;
+    implements
+        GeneratedView<
+          TodoItemWithCategoryNameViewData,
+          $TodoItemWithCategoryNameViewView
+        > {
   @override
-  final _$Database attachedDatabase;
-  $TodoItemWithCategoryNameViewView(this.attachedDatabase, [this._alias]);
-  $TodoItemsTable get todoItems => attachedDatabase.todoItems.createAlias('t0');
+  final String? alias;
+  $TodoItemWithCategoryNameViewView([this.alias]);
+  $TodoItemsTable get todoItems => $TodoItemsTable().withAlias('t0');
   $TodoCategoriesTable get todoCategories =>
-      attachedDatabase.todoCategories.createAlias('t1');
+      $TodoCategoriesTable().withAlias('t1');
   @override
-  List<GeneratedColumn> get $columns => [id, title];
-  @override
-  String get aliasedName => _alias ?? entityName;
+  List<SchemaColumn> get columns => [id, title];
   @override
   String get entityName => 'customViewName';
   @override
-  Map<SqlDialect, String>? get createViewStatements => null;
+  Null get sqlDefinition => null;
   @override
-  $TodoItemWithCategoryNameViewView get asDslTable => this;
+  $TodoItemWithCategoryNameViewView asSelfType() => this;
+
   @override
-  TodoItemWithCategoryNameViewData map(
-    Map<String, dynamic> data, {
-    String? tablePrefix,
-  }) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return TodoItemWithCategoryNameViewData(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}id'],
-      )!,
-      title: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}title'],
-      ),
-    );
+  TodoItemWithCategoryNameViewData? Function(RawRow) createMapperFromPositions(
+    DriftDialect dialect,
+    List<ColumnPosition> positions,
+  ) {
+    final pos$id = positions[0].index;
+    final type$0 = dialect.intType;
+    final pos$title = positions[1].index;
+    final type$1 = dialect.textType;
+    return (RawRow row) {
+      // Not part of row if non-nullable column "id" is missing
+      if (row[pos$id] == null) {
+        return null;
+      }
+      return TodoItemWithCategoryNameViewData(
+        id: type$0.dartValue(row[pos$id]!),
+        title: type$1.nullableDartValue(row[pos$title]),
+      );
+    };
   }
 
-  late final GeneratedColumn<int> id = GeneratedColumn<int>(
-    'id',
-    aliasedName,
-    false,
-    generatedAs: GeneratedAs(todoItems.id, false),
-    type: DriftSqlType.int,
-  );
-  late final GeneratedColumn<String> title = GeneratedColumn<String>(
-    'title',
-    aliasedName,
-    true,
-    generatedAs: GeneratedAs(
-      todoItems.title +
-          const Constant('(') +
-          todoCategories.name +
-          const Constant(')'),
-      false,
+  late final ViewColumn<int> id = ViewColumn<int>(
+    name: 'id',
+    sqlType: SqlType.int,
+    expression: todoItems.id,
+  )..owningResultSet = this;
+  late final ViewColumn<String> title = ViewColumn<String>(
+    name: 'title',
+    sqlType: SqlType.text,
+    expression:
+        todoItems.title +
+        const Literal('(') +
+        todoCategories.name +
+        const Literal(')'),
+  )..owningResultSet = this;
+  @override
+  $TodoItemWithCategoryNameViewView withAlias(String alias) {
+    return $TodoItemWithCategoryNameViewView(alias);
+  }
+
+  @override
+  SelectStatement? get query =>
+      (GeneratedView.defineStatementForView(
+        todoItems,
+      )..addColumns(columns)).innerJoin(
+        todoCategories,
+        on: todoCategories.id.equalsExp(todoItems.categoryId),
+      );
+  @override
+  Set<String> get readsFrom => const {'todo_items', 'todo_categories'};
+}
+
+abstract base class _$Database extends GeneratedDatabase {
+  _$Database(super.implementation);
+  $TodoCategoriesTable get todoCategories => $TodoCategoriesTable();
+  $TodoItemsTable get todoItems => $TodoItemsTable();
+  $TodoCategoryItemCountView get todoCategoryItemCount =>
+      $TodoCategoryItemCountView();
+  $TodoItemWithCategoryNameViewView get customViewName =>
+      $TodoItemWithCategoryNameViewView();
+  Index get itemTitle => _$itemTitle;
+  TableOrViewStatements<TodoCategory, $TodoCategoriesTable>
+  get todoCategoriesQueries => this.todoCategories.statements(this);
+  TableOrViewStatements<TodoItem, $TodoItemsTable> get todoItemsQueries =>
+      this.todoItems.statements(this);
+  TableOrViewStatements<TodoCategoryItemCountData, $TodoCategoryItemCountView>
+  get todoCategoryItemCountQueries =>
+      this.todoCategoryItemCount.statements(this);
+  TableOrViewStatements<
+    TodoItemWithCategoryNameViewData,
+    $TodoItemWithCategoryNameViewView
+  >
+  get customViewNameQueries => this.customViewName.statements(this);
+  @override
+  Map<KnownSqlDialect, Object> get dialectOptions => {
+    KnownSqlDialect.sqlite: const SqliteOptions(
+      strictTablesByDefault: true,
+      storeDateTimesAsText: true,
+      useBinaryJsonRepresentation: true,
     ),
-    type: DriftSqlType.string,
-  );
+    KnownSqlDialect.postgres: const PostgresDialectOptions(useJsonb: true),
+  };
   @override
-  $TodoItemWithCategoryNameViewView createAlias(String alias) {
-    return $TodoItemWithCategoryNameViewView(attachedDatabase, alias);
-  }
-
-  @override
-  Query? get query =>
-      (attachedDatabase.selectOnly(todoItems)..addColumns($columns)).join([
-        innerJoin(
-          todoCategories,
-          todoCategories.id.equalsExp(todoItems.categoryId),
-        ),
-      ]);
-  @override
-  Set<String> get readTables => const {'todo_items', 'todo_categories'};
-}
-
-abstract class _$Database extends GeneratedDatabase {
-  _$Database(QueryExecutor e) : super(e);
-  $DatabaseManager get managers => $DatabaseManager(this);
-  late final $TodoCategoriesTable todoCategories = $TodoCategoriesTable(this);
-  late final $TodoItemsTable todoItems = $TodoItemsTable(this);
-  late final $TodoCategoryItemCountView todoCategoryItemCount =
-      $TodoCategoryItemCountView(this);
-  late final $TodoItemWithCategoryNameViewView customViewName =
-      $TodoItemWithCategoryNameViewView(this);
-  late final Index itemTitle = Index.byDialect('item_title', {
-    SqlDialect.sqlite: 'CREATE INDEX item_title ON todo_items (title)',
-    SqlDialect.postgres: 'CREATE INDEX item_title ON todo_items (title)',
-  });
-  @override
-  Iterable<TableInfo<Table, Object?>> get allTables =>
-      allSchemaEntities.whereType<TableInfo<Table, Object?>>();
-  @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [
-    todoCategories,
-    todoItems,
-    todoCategoryItemCount,
-    customViewName,
-    itemTitle,
-  ];
-}
-
-typedef $$TodoCategoriesTableCreateCompanionBuilder =
-    TodoCategoriesCompanion Function({Value<int> id, required String name});
-typedef $$TodoCategoriesTableUpdateCompanionBuilder =
-    TodoCategoriesCompanion Function({Value<int> id, Value<String> name});
-
-final class $$TodoCategoriesTableReferences
-    extends BaseReferences<_$Database, $TodoCategoriesTable, TodoCategory> {
-  $$TodoCategoriesTableReferences(
-    super.$_db,
-    super.$_table,
-    super.$_typedResult,
+  DatabaseSchema get schema => _$schema;
+  static final _$itemTitle = Index(
+    'item_title',
+    CustomComponent(
+      'CREATE INDEX item_title ON todo_items (title)',
+      dialectSpecificSql: {},
+    ),
   );
-
-  static MultiTypedResultKey<$TodoItemsTable, List<TodoItem>>
-  _todoItemsRefsTable(_$Database db) => MultiTypedResultKey.fromTable(
-    db.todoItems,
-    aliasName: 'todo_categories__id__todo_items__category_id',
-  );
-
-  $$TodoItemsTableProcessedTableManager get todoItemsRefs {
-    final manager = $$TodoItemsTableTableManager(
-      $_db,
-      $_db.todoItems,
-    ).filter((f) => f.categoryId.id.sqlEquals($_itemColumn<int>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_todoItemsRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-}
-
-class $$TodoCategoriesTableFilterComposer
-    extends Composer<_$Database, $TodoCategoriesTable> {
-  $$TodoCategoriesTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get name => $composableBuilder(
-    column: $table.name,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  Expression<bool> todoItemsRefs(
-    Expression<bool> Function($$TodoItemsTableFilterComposer f) f,
-  ) {
-    final $$TodoItemsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.todoItems,
-      getReferencedColumn: (t) => t.categoryId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$TodoItemsTableFilterComposer(
-            $db: $db,
-            $table: $db.todoItems,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-}
-
-class $$TodoCategoriesTableOrderingComposer
-    extends Composer<_$Database, $TodoCategoriesTable> {
-  $$TodoCategoriesTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get name => $composableBuilder(
-    column: $table.name,
-    builder: (column) => ColumnOrderings(column),
-  );
-}
-
-class $$TodoCategoriesTableAnnotationComposer
-    extends Composer<_$Database, $TodoCategoriesTable> {
-  $$TodoCategoriesTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<int> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get name =>
-      $composableBuilder(column: $table.name, builder: (column) => column);
-
-  Expression<T> todoItemsRefs<T extends Object>(
-    Expression<T> Function($$TodoItemsTableAnnotationComposer a) f,
-  ) {
-    final $$TodoItemsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.todoItems,
-      getReferencedColumn: (t) => t.categoryId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$TodoItemsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.todoItems,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-}
-
-class $$TodoCategoriesTableTableManager
-    extends
-        RootTableManager<
-          _$Database,
-          $TodoCategoriesTable,
-          TodoCategory,
-          $$TodoCategoriesTableFilterComposer,
-          $$TodoCategoriesTableOrderingComposer,
-          $$TodoCategoriesTableAnnotationComposer,
-          $$TodoCategoriesTableCreateCompanionBuilder,
-          $$TodoCategoriesTableUpdateCompanionBuilder,
-          (TodoCategory, $$TodoCategoriesTableReferences),
-          TodoCategory,
-          PrefetchHooks Function({bool todoItemsRefs})
-        > {
-  $$TodoCategoriesTableTableManager(_$Database db, $TodoCategoriesTable table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$TodoCategoriesTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$TodoCategoriesTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$TodoCategoriesTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                Value<String> name = const Value.absent(),
-              }) => TodoCategoriesCompanion(id: id, name: name),
-          createCompanionCallback:
-              ({Value<int> id = const Value.absent(), required String name}) =>
-                  TodoCategoriesCompanion.insert(id: id, name: name),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$TodoCategoriesTable, TodoCategory>(table),
-                  $$TodoCategoriesTableReferences(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: ({todoItemsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (todoItemsRefs) db.todoItems],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (todoItemsRefs)
-                    await $_getPrefetchedDataByColumns<
-                      TodoCategory,
-                      $TodoCategoriesTable,
-                      TodoItem,
-                      $TodoItemsTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$TodoCategoriesTableReferences
-                          ._todoItemsRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$TodoCategoriesTableReferences(
-                            db,
-                            table,
-                            p0,
-                          ).todoItemsRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'category_id',
-                      typedResults: items,
-                    ),
-                ];
-              },
-            );
-          },
-        ),
-      );
-}
-
-typedef $$TodoCategoriesTableProcessedTableManager =
-    ProcessedTableManager<
-      _$Database,
-      $TodoCategoriesTable,
-      TodoCategory,
-      $$TodoCategoriesTableFilterComposer,
-      $$TodoCategoriesTableOrderingComposer,
-      $$TodoCategoriesTableAnnotationComposer,
-      $$TodoCategoriesTableCreateCompanionBuilder,
-      $$TodoCategoriesTableUpdateCompanionBuilder,
-      (TodoCategory, $$TodoCategoriesTableReferences),
-      TodoCategory,
-      PrefetchHooks Function({bool todoItemsRefs})
-    >;
-typedef $$TodoItemsTableCreateCompanionBuilder =
-    TodoItemsCompanion Function({
-      Value<int> id,
-      required String title,
-      Value<String?> content,
-      required int categoryId,
-    });
-typedef $$TodoItemsTableUpdateCompanionBuilder =
-    TodoItemsCompanion Function({
-      Value<int> id,
-      Value<String> title,
-      Value<String?> content,
-      Value<int> categoryId,
-    });
-
-final class $$TodoItemsTableReferences
-    extends BaseReferences<_$Database, $TodoItemsTable, TodoItem> {
-  $$TodoItemsTableReferences(super.$_db, super.$_table, super.$_typedResult);
-
-  static $TodoCategoriesTable _categoryIdTable(_$Database db) => db
-      .todoCategories
-      .createAlias('todo_items__category_id__todo_categories__id');
-
-  $$TodoCategoriesTableProcessedTableManager get categoryId {
-    final $_column = $_itemColumn<int>('category_id')!;
-
-    final manager = $$TodoCategoriesTableTableManager(
-      $_db,
-      $_db.todoCategories,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_categoryIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
-    );
-  }
-}
-
-class $$TodoItemsTableFilterComposer
-    extends Composer<_$Database, $TodoItemsTable> {
-  $$TodoItemsTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get title => $composableBuilder(
-    column: $table.title,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get content => $composableBuilder(
-    column: $table.content,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get generatedText => $composableBuilder(
-    column: $table.generatedText,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  $$TodoCategoriesTableFilterComposer get categoryId {
-    final $$TodoCategoriesTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.categoryId,
-      referencedTable: $db.todoCategories,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$TodoCategoriesTableFilterComposer(
-            $db: $db,
-            $table: $db.todoCategories,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$TodoItemsTableOrderingComposer
-    extends Composer<_$Database, $TodoItemsTable> {
-  $$TodoItemsTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get title => $composableBuilder(
-    column: $table.title,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get content => $composableBuilder(
-    column: $table.content,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get generatedText => $composableBuilder(
-    column: $table.generatedText,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  $$TodoCategoriesTableOrderingComposer get categoryId {
-    final $$TodoCategoriesTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.categoryId,
-      referencedTable: $db.todoCategories,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$TodoCategoriesTableOrderingComposer(
-            $db: $db,
-            $table: $db.todoCategories,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$TodoItemsTableAnnotationComposer
-    extends Composer<_$Database, $TodoItemsTable> {
-  $$TodoItemsTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<int> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get title =>
-      $composableBuilder(column: $table.title, builder: (column) => column);
-
-  GeneratedColumn<String> get content =>
-      $composableBuilder(column: $table.content, builder: (column) => column);
-
-  GeneratedColumn<String> get generatedText => $composableBuilder(
-    column: $table.generatedText,
-    builder: (column) => column,
-  );
-
-  $$TodoCategoriesTableAnnotationComposer get categoryId {
-    final $$TodoCategoriesTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.categoryId,
-      referencedTable: $db.todoCategories,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$TodoCategoriesTableAnnotationComposer(
-            $db: $db,
-            $table: $db.todoCategories,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$TodoItemsTableTableManager
-    extends
-        RootTableManager<
-          _$Database,
-          $TodoItemsTable,
-          TodoItem,
-          $$TodoItemsTableFilterComposer,
-          $$TodoItemsTableOrderingComposer,
-          $$TodoItemsTableAnnotationComposer,
-          $$TodoItemsTableCreateCompanionBuilder,
-          $$TodoItemsTableUpdateCompanionBuilder,
-          (TodoItem, $$TodoItemsTableReferences),
-          TodoItem,
-          PrefetchHooks Function({bool categoryId})
-        > {
-  $$TodoItemsTableTableManager(_$Database db, $TodoItemsTable table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$TodoItemsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$TodoItemsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$TodoItemsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                Value<String> title = const Value.absent(),
-                Value<String?> content = const Value.absent(),
-                Value<int> categoryId = const Value.absent(),
-              }) => TodoItemsCompanion(
-                id: id,
-                title: title,
-                content: content,
-                categoryId: categoryId,
-              ),
-          createCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                required String title,
-                Value<String?> content = const Value.absent(),
-                required int categoryId,
-              }) => TodoItemsCompanion.insert(
-                id: id,
-                title: title,
-                content: content,
-                categoryId: categoryId,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$TodoItemsTable, TodoItem>(table),
-                  $$TodoItemsTableReferences(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: ({categoryId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (categoryId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.categoryId,
-                                referencedTable: $$TodoItemsTableReferences
-                                    ._categoryIdTable(db),
-                                referencedColumn: $$TodoItemsTableReferences
-                                    ._categoryIdTable(db)
-                                    .id,
-                              )
-                              as T;
-                    }
-
-                    return state;
-                  },
-              getPrefetchedDataCallback: (items) async {
-                return [];
-              },
-            );
-          },
-        ),
-      );
-}
-
-typedef $$TodoItemsTableProcessedTableManager =
-    ProcessedTableManager<
-      _$Database,
-      $TodoItemsTable,
-      TodoItem,
-      $$TodoItemsTableFilterComposer,
-      $$TodoItemsTableOrderingComposer,
-      $$TodoItemsTableAnnotationComposer,
-      $$TodoItemsTableCreateCompanionBuilder,
-      $$TodoItemsTableUpdateCompanionBuilder,
-      (TodoItem, $$TodoItemsTableReferences),
-      TodoItem,
-      PrefetchHooks Function({bool categoryId})
-    >;
-
-class $DatabaseManager {
-  final _$Database _db;
-  $DatabaseManager(this._db);
-  $$TodoCategoriesTableTableManager get todoCategories =>
-      $$TodoCategoriesTableTableManager(_db, _db.todoCategories);
-  $$TodoItemsTableTableManager get todoItems =>
-      $$TodoItemsTableTableManager(_db, _db.todoItems);
+  static final DatabaseSchema _$schema = DatabaseSchema([
+    $TodoCategoriesTable(),
+    $TodoItemsTable(),
+    $TodoCategoryItemCountView(),
+    $TodoItemWithCategoryNameViewView(),
+    _$itemTitle,
+  ]);
 }
