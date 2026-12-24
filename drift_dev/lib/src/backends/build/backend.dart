@@ -7,6 +7,7 @@ import 'package:build/build.dart';
 import 'package:drift_dev/src/analysis/driver/state.dart';
 import 'package:drift_dev/src/analysis/results/element.dart';
 import 'package:logging/logging.dart';
+import 'package:pool/pool.dart';
 
 import '../../analysis/backend.dart';
 import '../../analysis/driver/driver.dart';
@@ -16,6 +17,14 @@ import '../../analysis/resolver/dart/helper.dart';
 class DriftBuildBackend extends DriftBackend {
   final BuildStep _buildStep;
   final bool forDrift3Preview;
+
+  /// Cached calls to [Resolver.astNodeFor].
+  ///
+  /// We call [loadElementDeclaration] multiple times on the same element tree,
+  /// but build runner can't always cache this because any other builder reading
+  /// a file invalidates that.
+  final Map<LibraryFragment, CompilationUnit?> _resolvedUnits = {};
+  final Pool _loadUnit = Pool(1);
 
   DriftBuildBackend(this._buildStep, {this.forDrift3Preview = false});
 
@@ -66,7 +75,19 @@ class DriftBuildBackend extends DriftBackend {
 
   @override
   Future<AstNode?> loadElementDeclaration(Element element) {
-    return _buildStep.resolver.astNodeFor(element.firstFragment, resolve: true);
+    return _loadUnit.withResource(() => _loadDeclaration(element));
+  }
+
+  Future<AstNode?> _loadDeclaration(Element element) async {
+    final fragment = element.firstFragment;
+    final file = fragment.libraryFragment;
+    final nameOffset = fragment.nameOffset;
+    if (file == null || nameOffset == null) return null;
+
+    final unit = _resolvedUnits[file] ??=
+        await _buildStep.resolver.astNodeFor(file, resolve: true)
+            as CompilationUnit?;
+    return unit?.nodeCovering(offset: nameOffset);
   }
 
   @override
@@ -100,7 +121,7 @@ class DriftBuildBackend extends DriftBackend {
     final field = library.firstFragment.topLevelVariables.firstWhere(
       (element) => element.name == getter,
     );
-    final fieldAst = await _buildStep.resolver.astNodeFor(field, resolve: true);
+    final fieldAst = await loadElementDeclaration(field.element);
 
     final initializer = (fieldAst as VariableDeclaration).initializer;
     if (initializer == null) {
