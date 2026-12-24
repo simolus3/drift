@@ -31,6 +31,8 @@ class LazyDatabase extends QueryExecutor {
 
   /// The function that will open the database when this [LazyDatabase] gets
   /// opened for the first time.
+  ///
+  /// If it throws, it is called again for the next query.
   final DatabaseOpener opener;
 
   /// Declares a [LazyDatabase] that will run [opener] when the database is
@@ -58,11 +60,18 @@ class LazyDatabase extends QueryExecutor {
       return _openDelegate!.future;
     } else {
       final delegate = _openDelegate = Completer();
-      Future.sync(opener).then((database) {
-        _delegate = database;
-        _delegateAvailable = true;
-        delegate.complete();
-      }, onError: delegate.completeError);
+      Future.sync(opener).then(
+        (database) {
+          _delegate = database;
+          _delegateAvailable = true;
+          delegate.complete();
+        },
+        onError: (Object error, StackTrace stackTrace) {
+          // Don't keep the failed attempt, so that the next query tries again.
+          _openDelegate = null;
+          delegate.completeError(error, stackTrace);
+        },
+      );
       return delegate.future;
     }
   }

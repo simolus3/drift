@@ -297,17 +297,16 @@ class DriftServerController {
             }
           : null;
 
-      final server = DriftServer(
-        LazyDatabase(
-          () => openConnection(
-            sqlite3WasmUri: message.sqlite3WasmUri,
-            databaseName: message.databaseName,
-            storage: message.storage,
-            initializer: initializer,
-            enableMigrations: message.enableMigrations,
-          ),
-        ),
+      // The initializer only responds once, so don't open the database again if
+      // the first attempt failed.
+      late final connection = openConnection(
+        sqlite3WasmUri: message.sqlite3WasmUri,
+        databaseName: message.databaseName,
+        storage: message.storage,
+        initializer: initializer,
+        enableMigrations: message.enableMigrations,
       );
+      final server = DriftServer(LazyDatabase(() => connection));
 
       final wasmServer = RunningWasmServer(message.storage, server);
       wasmServer.lastClientDisconnected.whenComplete(() {
