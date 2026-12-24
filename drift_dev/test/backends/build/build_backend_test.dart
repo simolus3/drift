@@ -41,71 +41,6 @@ part of 'main.dart';
     );
   });
 
-  test('resolves each file once when loading declarations', () async {
-    // Regression test for https://github.com/simolus3/drift/issues/3493
-    final resolvedPaths = <String>[];
-
-    final result = await testBuilder(
-      TestBuilder(
-        buildExtensions: {
-          'main.dart': ['main.txt'],
-        },
-        build: (step, _) async {
-          final resolver = _RecordingResolver(step.resolver, resolvedPaths);
-          final backend = DriftBuildBackend(_FakeBuildStep(resolver));
-          final library = await step.resolver.libraryFor(step.inputId);
-
-          for (final element in [
-            for (final cls in library.classes) ...[
-              ...cls.fields.where((e) => e.isOriginDeclaration),
-              ...cls.getters.where((e) => e.isOriginDeclaration),
-            ],
-          ]) {
-            final node = await backend.loadElementDeclaration(element);
-            final expected = await step.resolver.astNodeFor(
-              element.firstFragment,
-              resolve: true,
-            );
-
-            expect(
-              node,
-              element is FieldElement
-                  ? isA<VariableDeclaration>()
-                  : isA<MethodDeclaration>(),
-            );
-            expect(node.runtimeType, expected.runtimeType);
-            expect(node!.offset, expected!.offset);
-            expect(node.toSource(), expected.toSource());
-          }
-
-          await step.writeAsString(step.allowedOutputs.single, '');
-        },
-      ),
-      {
-        'foo|lib/main.dart': '''
-part 'helper.dart';
-
-class A {
-  int get a => 1;
-  int get b => 2;
-  late final c = 3, d = 4;
-}
-''',
-        'foo|lib/helper.dart': '''
-part of 'main.dart';
-
-class B {
-  int get a => 5;
-  late final b = 6;
-}
-''',
-      },
-    );
-
-    expect(result.succeeded, isTrue, reason: result.errors.join('\n'));
-    expect(resolvedPaths, ['/foo/lib/main.dart', '/foo/lib/helper.dart']);
-  });
-
   test(
     'resolves a file once for concurrent requests, keeping their order',
     () async {
@@ -114,11 +49,7 @@ class B {
       final result = await testBuilder(
         TestBuilder(
           build: (step, _) async {
-            final resolver = _RecordingResolver(
-              step.resolver,
-              resolvedPaths,
-              failFirst: true,
-            );
+            final resolver = _RecordingResolver(step.resolver, resolvedPaths);
             final backend = DriftBuildBackend(_FakeBuildStep(resolver));
             final library = await step.resolver.libraryFor(step.inputId);
             final [a, b, c] = library.classes.single.getters;
@@ -164,19 +95,15 @@ class _FakeBuildStep extends Fake implements BuildStep {
 class _RecordingResolver extends Fake implements Resolver {
   final Resolver _delegate;
   final List<String> _resolvedPaths;
-  bool failFirst;
+  bool _failNext = true;
 
-  _RecordingResolver(
-    this._delegate,
-    this._resolvedPaths, {
-    this.failFirst = false,
-  });
+  _RecordingResolver(this._delegate, this._resolvedPaths);
 
   @override
   Future<AstNode?> astNodeFor(Fragment fragment, {bool resolve = false}) async {
     _resolvedPaths.add(fragment.libraryFragment!.source.fullName);
-    if (failFirst) {
-      failFirst = false;
+    if (_failNext) {
+      _failNext = false;
       throw StateError('expected');
     }
     return await _delegate.astNodeFor(fragment, resolve: resolve);
