@@ -17,6 +17,14 @@ class DriftBuildBackend extends DriftBackend {
   final BuildStep _buildStep;
   final bool forDrift3Preview;
 
+  /// Resolved syntax trees of files containing elements passed to
+  /// [loadElementDeclaration].
+  ///
+  /// [Resolver.astNodeFor] resolves the entire library on each call, which is
+  /// too slow to repeat for every column of a table.
+  final Map<LibraryFragment, CompilationUnit?> _resolvedUnits = {};
+  Future<void> _lastLoad = Future.value();
+
   DriftBuildBackend(this._buildStep, {this.forDrift3Preview = false});
 
   @override
@@ -66,7 +74,26 @@ class DriftBuildBackend extends DriftBackend {
 
   @override
   Future<AstNode?> loadElementDeclaration(Element element) {
-    return _buildStep.resolver.astNodeFor(element.firstFragment, resolve: true);
+    // Run one at a time so that concurrent calls can use [_resolvedUnits]. The
+    // new event loop turn lets earlier callers continue first, builders rely on
+    // that order.
+    final result = _lastLoad.then(
+      (_) => Future(() => _loadDeclaration(element)),
+    );
+    _lastLoad = result.then((_) {}, onError: (_) {});
+    return result;
+  }
+
+  Future<AstNode?> _loadDeclaration(Element element) async {
+    final fragment = element.firstFragment;
+    final file = fragment.libraryFragment;
+    final nameOffset = fragment.nameOffset;
+    if (file == null || nameOffset == null) return null;
+
+    final unit = _resolvedUnits[file] ??=
+        await _buildStep.resolver.astNodeFor(file, resolve: true)
+            as CompilationUnit?;
+    return unit?.nodeCovering(offset: nameOffset);
   }
 
   @override
@@ -100,7 +127,7 @@ class DriftBuildBackend extends DriftBackend {
     final field = library.firstFragment.topLevelVariables.firstWhere(
       (element) => element.name == getter,
     );
-    final fieldAst = await _buildStep.resolver.astNodeFor(field, resolve: true);
+    final fieldAst = await loadElementDeclaration(field.element);
 
     final initializer = (fieldAst as VariableDeclaration).initializer;
     if (initializer == null) {

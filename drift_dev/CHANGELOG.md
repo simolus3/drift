@@ -1,3 +1,8 @@
+## 2.36.1
+
+- Fix slow builds for files declaring many tables by resolving each file only
+  once per build step ([#3493](https://github.com/simolus3/drift/issues/3493)).
+
 ## 2.36.0
 
 - Support `collate` method added in drift 2.36.0
