@@ -338,6 +338,7 @@ class DataClassWriter {
       if (column.isGenerated) continue;
 
       final dartName = column.nameInDart;
+      final getterName = thisIfNeeded(dartName, const {'nullToAbsent'});
       _buffer
         ..write(dartName)
         ..write(': ');
@@ -345,7 +346,7 @@ class DataClassWriter {
       final needsNullCheck = column.nullableInDart;
       if (needsNullCheck) {
         _buffer
-          ..write(dartName)
+          ..write(getterName)
           ..write(
             ' == null && nullToAbsent ? '
             'const ${_emitter.drift('Value')}.absent() : ',
@@ -356,7 +357,7 @@ class DataClassWriter {
       _buffer
         ..write(_emitter.drift('Value'))
         ..write('(')
-        ..write(dartName)
+        ..write(getterName)
         ..write('),');
     }
 

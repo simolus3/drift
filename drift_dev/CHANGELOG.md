@@ -1,3 +1,8 @@
+## 2.36.1 (unreleased)
+
+- Fix `toCompanion` using its parameter instead of the column value for columns
+  named `nullToAbsent` ([#613](https://github.com/simolus3/drift/issues/613)).
+
 ## 2.36.0
 
 - Support `collate` method added in drift 2.36.0
