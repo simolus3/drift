@@ -3,6 +3,7 @@
 - Managers: Fix `update()` and `delete()` with a filter on a referenced table changing every row of a table
   without a primary key, and rows that only match part of a composite primary key. Tables without a single-column
   primary key or a rowid now throw an `UnsupportedError` instead.
+- Don't reopen a database while a statement-based transaction is still running on the old connection.
 
 ## 2.36.0
 

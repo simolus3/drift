@@ -219,6 +219,30 @@ void main() {
       await db.runSelect('SELECT 1', const []);
     });
 
+    test('does not reopen the database during a transaction', () async {
+      when(
+        delegate.transactionDelegate,
+      ).thenReturn(const NoTransactionDelegate());
+      when(delegate.versionDelegate).thenReturn(const NoVersionDelegate());
+      await db.ensureOpen(_FakeExecutorUser());
+
+      final transaction = db.beginTransaction();
+      await transaction.ensureOpen(_FakeExecutorUser());
+      await transaction.runSelect('SELECT 1;', const []);
+
+      // The connection is lost while the transaction is active.
+      when(delegate.isOpen).thenAnswer((_) => Future.value(false));
+      final reopened = db.ensureOpen(_FakeExecutorUser());
+
+      // The rest of the transaction must not be sent to a new connection.
+      await pumpEventQueue();
+      verifyNever(delegate.open(any));
+
+      await transaction.rollback();
+      await reopened;
+      verify(delegate.open(any));
+    });
+
     test('when the database supports transactions', () async {
       final transactionDelegate = MockSupportedTransactionDelegate();
       when(transactionDelegate.startTransaction(any)).thenAnswer((i) {
