@@ -103,4 +103,40 @@ void main() {
 
     expect(lazy.ensureOpen(user), throwsA(exception));
   });
+
+  test('calls the opening method again after it failed', () async {
+    final exception = Exception('expected');
+    final inner = MockExecutor();
+    var openCount = 0;
+    final lazy = LazyDatabase(() {
+      openCount++;
+      return openCount == 1 ? throw exception : inner;
+    });
+    final user = _LazyQueryUserForTest();
+
+    // Concurrent calls share the same attempt
+    final first = lazy.ensureOpen(user);
+    final second = lazy.ensureOpen(user);
+    await expectLater(first, throwsA(exception));
+    await expectLater(second, throwsA(exception));
+    expect(openCount, 1);
+
+    await lazy.ensureOpen(user);
+    await lazy.ensureOpen(user);
+    expect(openCount, 2);
+
+    await lazy.close();
+    verify(inner.close());
+  });
+
+  test('can be closed after the opening method failed', () async {
+    final exception = Exception('expected');
+    final lazy = LazyDatabase(() => throw exception);
+
+    await expectLater(
+      lazy.ensureOpen(_LazyQueryUserForTest()),
+      throwsA(exception),
+    );
+    await lazy.close();
+  });
 }
