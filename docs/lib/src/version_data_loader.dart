@@ -3,6 +3,7 @@ import 'dart:isolate';
 
 import 'package:jaspr_content/jaspr_content.dart';
 import 'package:package_config/package_config.dart';
+import 'package:pub_semver/pub_semver.dart';
 import 'package:yaml/yaml.dart';
 
 /// A [DataLoader] that contributes the current version of relevant packages
@@ -35,7 +36,12 @@ final class PackageVersionDataLoader implements DataLoader {
         resolvedPackage.root.resolve('pubspec.yaml').toFilePath(),
       ).readAsString();
       final parsedPubspec = loadYaml(pubspec);
-      resolvedVersions[package] = (parsedPubspec as Map)['version'].toString();
+      final version = Version.parse(
+        (parsedPubspec as Map)['version'].toString(),
+      );
+
+      resolvedVersions[package] = version.toString();
+      resolvedVersions['$package-nextminor'] = version.nextMinor.toString();
     }
 
     await Future.wait([
