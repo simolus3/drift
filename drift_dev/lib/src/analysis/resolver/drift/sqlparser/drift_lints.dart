@@ -320,7 +320,7 @@ class _LintingVisitor extends RecursiveVisitor<void, void> {
           relevantNode: e.table,
         ),
       );
-    } else {
+    } else if (!_isFts5Command(e, targeted)) {
       final notPresent = required.where((c) {
         return !targeted.any(
           (t) => t?.name.toUpperCase() == c.nameInSql.toUpperCase(),
@@ -343,6 +343,22 @@ class _LintingVisitor extends RecursiveVisitor<void, void> {
     }
 
     visitChildren(e, arg);
+  }
+
+  /// Whether an insert runs a [special FTS5 command](https://www.sqlite.org/fts5.html#special_insert_commands)
+  /// that doesn't need values for regular columns.
+  ///
+  /// This excludes `delete`, which corrupts the index if columns are missing.
+  bool _isFts5Command(InsertStatement e, List<Column?> targeted) {
+    final table = e.table.resolved;
+
+    return table is Fts5Table &&
+        targeted.any(
+          (t) => t?.name.toLowerCase() == table.name.toLowerCase(),
+        ) &&
+        !e.source.allDescendants.any(
+          (n) => n is StringLiteral && n.value.toLowerCase() == 'delete',
+        );
   }
 
   @override

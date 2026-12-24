@@ -1,3 +1,8 @@
+## 2.36.1-wip
+
+- Don't warn about missing columns for special FTS5 insert commands like
+  `optimize` ([#3322](https://github.com/simolus3/drift/issues/3322)).
+
 ## 2.36.0
 
 - Support `collate` method added in drift 2.36.0
