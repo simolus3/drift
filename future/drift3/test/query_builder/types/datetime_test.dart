@@ -41,6 +41,18 @@ void main() {
       final local = DateTime(2022, 07, 21, 22, 53, 12, 888, 999);
       final utc = DateTime.utc(2022, 07, 21, 22, 53, 12, 888, 999);
 
+      test('rounds timestamps before the epoch down', () {
+        const dialect = SqliteDialect.withOptions(
+          options: SqliteOptions(storeDateTimesAsText: false),
+        );
+        final date = DateTime.fromMillisecondsSinceEpoch(-500, isUtc: true);
+        expect(
+          Variable(date),
+          generatesWithDialect('?1', dialect: dialect, variables: [-1]),
+        );
+        expect(Literal(date), generatesWithDialect(' -1', dialect: dialect));
+      });
+
       test('as unix timestamp', () {
         const dialect = SqliteDialect.withOptions(
           options: SqliteOptions(storeDateTimesAsText: false),

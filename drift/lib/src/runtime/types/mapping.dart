@@ -74,7 +74,9 @@ final class SqlTypes {
           return '${dartValue.toIso8601String()}$prefix$formattedOffset';
         }
       } else {
-        return dartValue.millisecondsSinceEpoch ~/ 1000;
+        // Integer division alone rounds pre-epoch timestamps towards zero.
+        final ms = dartValue.millisecondsSinceEpoch;
+        return (ms - ms % 1000) ~/ 1000;
       }
     }
 
@@ -113,12 +115,8 @@ final class SqlTypes {
     } else if (dart is num || dart is BigInt) {
       return dart.toString();
     } else if (dart is DateTime) {
-      if (storeDateTimesAsText) {
-        final encoded = mapToSqlVariable(dart).toString();
-        return "'$encoded'";
-      } else {
-        return (dart.millisecondsSinceEpoch ~/ 1000).toString();
-      }
+      final encoded = mapToSqlVariable(dart).toString();
+      return storeDateTimesAsText ? "'$encoded'" : encoded;
     } else if (dart is Uint8List) {
       final String hexString = hex.encode(dart);
 
