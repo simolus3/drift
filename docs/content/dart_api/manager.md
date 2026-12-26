@@ -149,6 +149,14 @@ The joins will be created automatically by the manager.
 
 <Snippet href="/lib/src/snippets/dart_api/manager.dart" name="referenced_annotations" />
 
+!!! note "Joins for reference columns"
+
+    Reading the column that a foreign key points to usually doesn't need a join.
+    For example, `computedField((o) => o.category.id)` reads the `category` column of the todo item instead of joining the categories table.
+    Reading any other column of the referenced table, like `o.category.description`, does add a join.
+
+    [Type converters](../type_converters.md) can be an exception: For nullable reference columns with a type converter, the referenced table is currently joined in most cases, even if only the column that the foreign key points to is used.
+
 You can also use [aggregate](./expressions.md#aggregate-functions-like-count-and-sum) functions too.
 
 <Snippet href="/lib/src/snippets/dart_api/manager.dart" name="aggregated_annotations" />
