@@ -5,6 +5,10 @@
   version before 3.39.
 - Fix the parser hanging on a trigger `BEGIN` block that is missing `END`.
 - Minor AI-driven fixes.
+- Support doubled quotes in quoted identifiers, like `"a""b"`.
+- Fix `toSql` dropping the schema of table-valued functions, `WITH` clauses
+  before `VALUES`, and parentheses in `IS NOT DISTINCT FROM NOT x`.
+- Fix the analyzer crashing on a top-level `VALUES` with a `WITH` clause.
 
 ## 0.46.0
 
