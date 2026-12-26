@@ -4,6 +4,9 @@
   once per build step ([#3493](https://github.com/simolus3/drift/issues/3493)).
 - Don't warn about missing columns for special FTS5 insert commands like
   `optimize` ([#3322](https://github.com/simolus3/drift/issues/3322)).
+- Fix generated part files using the import alias of an unrelated class with
+  the same name ([#2919](https://github.com/simolus3/drift/issues/2919),
+  [#3034](https://github.com/simolus3/drift/issues/3034)).
 
 ## 2.36.0
 

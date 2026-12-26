@@ -1,6 +1,7 @@
 import 'package:analyzer/dart/element/element.dart';
 import 'package:path/path.dart' show url;
 
+import '../analysis/results/dart.dart';
 import '../utils/string_escaper.dart';
 import 'writer.dart';
 
@@ -10,33 +11,43 @@ abstract interface class ImportManager {
 
 class ImportManagerForPartFiles implements ImportManager {
   final LibraryElement mainLibrary;
-  final Map<String, Map<String, Element>> _namedImports = {};
+  final Uri _mainUri;
+  final List<LibraryImport> _imports;
 
-  ImportManagerForPartFiles(this.mainLibrary) {
-    for (final import in mainLibrary.fragments.expand(
-      (f) => f.libraryImports,
-    )) {
-      if (import.prefix case final prefix?) {
-        // Not using import.namespace here because that contains the prefix
-        // everywhere. We want to look up the prefix from the raw name.
-        final library = import.importedLibrary;
-        if (library != null) {
-          _namedImports[prefix.element.name!] =
-              library.exportNamespace.definedNames2;
-        }
-      }
-    }
-  }
+  ImportManagerForPartFiles(this.mainLibrary)
+    : _mainUri = mainLibrary.importUri,
+      _imports = [
+        for (final fragment in mainLibrary.fragments)
+          ...fragment.libraryImports,
+      ];
 
   @override
   String? prefixFor(Uri definitionUri, String elementName) {
+    if (definitionUri == _mainUri) return null;
+
     // Part files can't add their own imports, so try to find the element in an
     // existing import.
-    for (final MapEntry(:key, :value) in _namedImports.entries) {
-      final foundHere = value[elementName];
-      if (foundHere != null && _matchingUrl(definitionUri, foundHere)) {
-        return key;
+    Element? withoutPrefix;
+    final likelyMatches = <(String, Element)>[];
+
+    for (final import in _imports) {
+      final prefix = import.prefix?.element.name;
+      final element = prefix == null
+          ? import.namespace.get2(elementName)
+          : import.namespace.getPrefixed2(prefix, elementName);
+      if (element == null) continue;
+
+      if (import.importedLibrary?.importUri == definitionUri ||
+          element.library?.importUri == definitionUri) {
+        if (prefix != null) return prefix;
+        withoutPrefix = element;
+      } else if (prefix != null && _matchingUrl(definitionUri, element)) {
+        likelyMatches.add((prefix, element));
       }
+    }
+
+    for (final (prefix, element) in likelyMatches) {
+      if (withoutPrefix == null || element == withoutPrefix) return prefix;
     }
 
     return null;
@@ -49,7 +60,15 @@ class ImportManagerForPartFiles implements ImportManager {
   /// as many parts use URLs relying on re-exports. For instance, this should
   /// return true for a wanted URI of `package:drift/drift.dart` when the
   /// element is actually defined in `package:drift/src/runtime/table.dart`.
-  static bool _matchingUrl(Uri wanted, Element target) {
+  bool _matchingUrl(Uri wanted, Element target) {
+    // Generated row classes reference a library that only exists in modular
+    // builds. Classes generated for this package aren't visible in imports yet,
+    // so any element found there is unrelated.
+    if (wanted.path.endsWith('.drift.dart') &&
+        wanted.pathSegments.first == _mainUri.pathSegments.first) {
+      return false;
+    }
+
     final targetUri = target.library?.uri;
     if (targetUri == null || targetUri.scheme != wanted.scheme) {
       return false;
