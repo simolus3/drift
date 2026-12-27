@@ -42,8 +42,7 @@ final class UuidType extends PhysicalPostgresType<UuidValue> {
 
   @override
   String sqlLiteral(UuidValue value) {
-    // UUIDs can't contain escape characters, so we don't check these values.
-    return "'${value.uuid}'";
+    return PhysicalPostgresType._encoder.convert(value.uuid);
   }
 
   @override

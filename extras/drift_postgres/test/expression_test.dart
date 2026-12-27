@@ -86,4 +86,14 @@ void main() {
 
     expect(uuid.version, 4);
   });
+
+  test('escapes uuid', () async {
+    // Invalid raw uuid values used to cause a SQL injection when embedded in
+    // constants.
+    final uuid = await eval(
+      Literal(UuidValue.raw("invalid 'uuid"), PgTypes.uuid).dartCast<String>(),
+    );
+
+    expect(uuid, "invalid 'uuid");
+  });
 }
