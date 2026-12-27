@@ -86,3 +86,12 @@ Map<String, dynamic> _$Drift3PostgresDialectToJson(
 ) => <String, dynamic>{
   'use_binary_json_representation': instance.useBinaryJsonRepresentation,
 };
+
+Drift3MariaDbDialect _$Drift3MariaDbDialectFromJson(Map json) =>
+    Drift3MariaDbDialect.withOptions(
+      backslashEscapes: json['backslash_escapes'] as bool? ?? true,
+    );
+
+Map<String, dynamic> _$Drift3MariaDbDialectToJson(
+  Drift3MariaDbDialect instance,
+) => <String, dynamic>{'backslash_escapes': instance.backslashEscapes};

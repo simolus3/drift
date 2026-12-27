@@ -148,7 +148,7 @@ final class DriftViewResolver
             driftTableName: null,
           ).toSqlWithoutDriftSpecificSyntax(
             resolver.driver.options,
-            KnownSqlDialect.sqlite,
+            KnownSqlDialect.sqlite.resolveDefaultDrift2(),
           );
 
       return DriftView(

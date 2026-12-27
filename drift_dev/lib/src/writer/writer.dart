@@ -340,7 +340,7 @@ abstract class _NodeOrWriter {
 
   /// Writes a drift3 `CustomComponent` for all configured SQL dialects.
   AnnotatedDartCode customComponent(sql.AstNode node) {
-    final dialects = writer.options.supportedDialects;
+    final dialects = writer.options.resolvedDialects;
 
     return AnnotatedDartCode.build((b) {
       final defaultText = StringBuffer();
@@ -459,7 +459,7 @@ abstract class _NodeOrWriter {
     return buffer.toString();
   }
 
-  String sqlCode(sql.AstNode node, KnownSqlDialect dialect) {
+  String sqlCode(sql.AstNode node, ResolvedDialect dialect) {
     return SqlWriter(
       writer.options,
       dialect: dialect,
@@ -476,9 +476,9 @@ abstract class _NodeOrWriter {
   /// The boolean component in the record describes whether the code will be
   /// dialect specific.
   (String, bool) sqlByDialect(sql.AstNode node) {
-    final dialects = writer.options.supportedDialects;
+    final dialects = writer.options.resolvedDialects;
 
-    if (dialects case [KnownSqlDialect.sqlite]) {
+    if (dialects case [ResolvedDialect(dialect: .sqlite)]) {
       // Even if we only have a single dialect enabled, we should generate a
       // dialect-specific map if that dialect is not sqlite3. The reason is that
       // APIs in drift that aren't dialect-specific all assume sqlite3.
@@ -503,7 +503,7 @@ abstract class _NodeOrWriter {
   ]) {
     buffer.write('{');
 
-    for (final dialect in writer.options.supportedDialects) {
+    for (final dialect in writer.options.resolvedDialects) {
       final dialectBuffer = StringBuffer();
       SqlWriter(
         writer.options,
@@ -517,7 +517,7 @@ abstract class _NodeOrWriter {
               writer.options.drift3Preview ? 'KnownSqlDialect' : 'SqlDialect',
             ),
           )
-          ..write(".${dialect.name}: '")
+          ..write(".${dialect.dialect.name}: '")
           ..write(dialectBuffer)
           ..writeln("',");
       }
@@ -645,7 +645,7 @@ class TextEmitter extends _Node {
 
   void writeSql(
     sql.AstNode node, {
-    required KnownSqlDialect dialect,
+    required ResolvedDialect dialect,
     bool escapeForDartString = true,
   }) {
     SqlWriter(

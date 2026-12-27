@@ -559,6 +559,9 @@ abstract base class _$Database extends GeneratedDatabase {
         KnownSqlDialect.postgres: const PostgresDialectOptions(
           useJsonb: true,
         ),
+        KnownSqlDialect.mariadb: const MariaDbDialectOptions(
+          backslashEscapes: true,
+        ),
       };
   Selectable<User> mostPopularUsers(int amount) {
     return customSelectMapped<User>(

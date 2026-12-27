@@ -11,7 +11,7 @@ void main() {
     String sql,
     String expectedDart, {
     DriftOptions options = const DriftOptions.defaults(),
-    KnownSqlDialect dialect = KnownSqlDialect.sqlite,
+    ResolvedDialect dialect = const ResolvedDialect(.sqlite),
   }) {
     final engine = SqlEngine();
     final context = engine.analyze(sql);
@@ -49,7 +49,25 @@ void main() {
     check(
       'SELECT * FROM user',
       "'SELECT * FROM \"user\"'",
-      dialect: KnownSqlDialect.postgres,
+      dialect: ResolvedDialect(.postgres),
+    );
+  });
+
+  test('escapes backslashes for mariadb', () {
+    check(
+      r"SELECT 'foo\nbar'",
+      r"'SELECT \'foo\\\\nbar\''",
+      dialect: const Drift3MariaDbDialect.withOptions(),
+    );
+    check(
+      r"SELECT 'foo\nbar'",
+      r"'SELECT \'foo\\nbar\''",
+      dialect: const Drift3MariaDbDialect.withOptions(backslashEscapes: false),
+    );
+    check(
+      r"SELECT 'foo\nbar'",
+      r"'SELECT \'foo\\\\nbar\''",
+      dialect: KnownSqlDialect.mariadb.resolveDefaultDrift2(),
     );
   });
 }

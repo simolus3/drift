@@ -328,19 +328,23 @@ class DriftOptions {
   }
 
   List<KnownSqlDialect> get supportedDialects {
+    return [for (final resolved in resolvedDialects) resolved.dialect];
+  }
+
+  List<ResolvedDialect> get resolvedDialects {
     if (drift3Preview) {
-      return [for (final dialect in drift3Dialects) dialect.dialect];
+      return drift3Dialects;
     }
 
     final dialects = dialect?.dialects;
     final singleDialect = dialect?.dialect;
 
     if (dialects != null) {
-      return dialects;
+      return dialects.map((e) => e.resolveDefaultDrift2()).toList();
     } else if (singleDialect != null) {
-      return [singleDialect];
+      return [singleDialect.resolveDefaultDrift2()];
     } else {
-      return const [KnownSqlDialect.sqlite];
+      return [KnownSqlDialect.sqlite.resolveDefaultDrift2()];
     }
   }
 

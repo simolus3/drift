@@ -28,7 +28,7 @@ String placeholderContextName(FoundDartPlaceholder placeholder) {
 extension ToSqlText on AstNode {
   String toSqlWithoutDriftSpecificSyntax(
     DriftOptions options,
-    KnownSqlDialect dialect,
+    ResolvedDialect dialect,
   ) {
     final writer = SqlWriter(options, dialect: dialect, escapeForDart: false);
     return writer.writeSql(this);
@@ -39,10 +39,10 @@ final class SqlWriter extends NodeSqlBuilder {
   final StringBuffer _out;
   final SqlQuery? query;
   final DriftOptions options;
-  final KnownSqlDialect dialect;
+  final ResolvedDialect dialect;
   final Map<NestedStarResultColumn, NestedResultTable> _starColumnToResolved;
 
-  bool get _isPostgres => dialect == KnownSqlDialect.postgres;
+  bool get _isPostgres => dialect.dialect == KnownSqlDialect.postgres;
 
   SqlWriter._(
     this.query,
@@ -56,7 +56,7 @@ final class SqlWriter extends NodeSqlBuilder {
 
   factory SqlWriter(
     DriftOptions options, {
-    required KnownSqlDialect dialect,
+    required ResolvedDialect dialect,
     SqlQuery? query,
     bool escapeForDart = true,
     StringBuffer? buffer,
@@ -102,7 +102,7 @@ final class SqlWriter extends NodeSqlBuilder {
   @override
   bool isKeyword(String lexeme) {
     return isKeywordLexeme(lexeme) ||
-        switch (dialect) {
+        switch (dialect.dialect) {
           KnownSqlDialect.postgres => isPostgresKeywordLexeme(lexeme),
           KnownSqlDialect.mariadb => _additionalMariaDBKeywords.contains(
             lexeme.toUpperCase(),
@@ -113,7 +113,16 @@ final class SqlWriter extends NodeSqlBuilder {
 
   @override
   String escapeIdentifier(String identifier) {
-    return dialect.escape(identifier);
+    return dialect.identifier(identifier);
+  }
+
+  @override
+  void stringLiteral(String content, {bool isBinary = false}) {
+    if (isBinary) {
+      super.stringLiteral(content, isBinary: true);
+    } else {
+      symbol(dialect.stringLiteral(content), .word);
+    }
   }
 
   FoundVariable? _findVariable(Variable target) {
@@ -129,7 +138,7 @@ final class SqlWriter extends NodeSqlBuilder {
       closeParen();
     } else {
       final mark = _isPostgres ? '\\\$' : '?';
-      final syntax = dialect.supportsIndexedParameters
+      final syntax = dialect.dialect.supportsIndexedParameters
           ? '$mark${variable.index}'
           : mark;
 
@@ -274,7 +283,7 @@ final class SqlWriter extends NodeSqlBuilder {
 
   static String escapeIdentifierIfNeeded(
     String identifier,
-    KnownSqlDialect dialect,
+    ResolvedDialect dialect,
   ) {
     final writer = SqlWriter(
       const DriftOptions.defaults(),
@@ -309,7 +318,7 @@ class _DartEscapingSink implements StringSink {
 
   @override
   void writeCharCode(int charCode) {
-    const needsEscape = {$$, $single_quote};
+    const needsEscape = {$$, $single_quote, $backslash};
     if (needsEscape.contains(charCode)) {
       _inner.writeCharCode($backslash);
     }

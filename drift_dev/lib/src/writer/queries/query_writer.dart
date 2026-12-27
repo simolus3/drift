@@ -587,14 +587,14 @@ class QueryWriter {
   String _queryCode(SqlQuery query) {
     final dialectForCode = <String, List<KnownSqlDialect>>{};
 
-    for (final dialect in scope.options.supportedDialects) {
+    for (final dialect in scope.options.resolvedDialects) {
       final code = SqlWriter(
         scope.options,
         dialect: dialect,
         query: query,
       ).write();
 
-      dialectForCode.putIfAbsent(code, () => []).add(dialect);
+      dialectForCode.putIfAbsent(code, () => []).add(dialect.dialect);
     }
 
     if (dialectForCode.length == 1) {

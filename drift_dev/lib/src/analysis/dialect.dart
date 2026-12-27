@@ -22,6 +22,15 @@ enum KnownSqlDialect {
     final source = original.replaceAll(escapeChar, escapeChar * 2);
     return '$escapeChar$source$escapeChar';
   }
+
+  ResolvedDialect resolveDefaultDrift2() {
+    return switch (this) {
+      // For MariaDB/MySQL, we need to know whether to escape backslashes in
+      // strings. We have no configuration support in drift2 for that.
+      .mariadb || .mysql => const Drift3MariaDbDialect.withOptions(),
+      _ => ResolvedDialect(this),
+    };
+  }
 }
 
 base class ResolvedDialect {
@@ -33,7 +42,7 @@ base class ResolvedDialect {
   factory ResolvedDialect.fromJson(Map json) {
     return switch (json['dialect']) {
       'sqlite' => _$Drift3SqliteDialectFromJson(json),
-      'mysql' || 'mariadb' => ResolvedDialect(KnownSqlDialect.mariadb),
+      'mysql' || 'mariadb' => _$Drift3MariaDbDialectFromJson(json),
       'postgres' => _$Drift3PostgresDialectFromJson(json),
       'duckdb' => ResolvedDialect(KnownSqlDialect.duckdb),
       // TODO: Support custom dialects?
@@ -73,6 +82,16 @@ base class ResolvedDialect {
 
   Map<String, Object?> toJson() {
     return {'dialect': dialect.name};
+  }
+
+  String identifier(String original) => dialect.escape(original);
+
+  String stringLiteral(String value) {
+    var escaped = value.replaceAll("'", "''");
+    if (this case Drift3MariaDbDialect(backslashEscapes: true)) {
+      escaped = escaped.replaceAll(r'\', r'\\');
+    }
+    return "'$escaped'";
   }
 }
 
@@ -162,5 +181,36 @@ final class Drift3PostgresDialect extends ResolvedDialect {
 
   static final _driftPostgres = Uri.parse(
     'package:drift_postgres/drift_postgres.dart',
+  );
+}
+
+@JsonSerializable(constructor: 'withOptions')
+final class Drift3MariaDbDialect extends ResolvedDialect {
+  final bool backslashEscapes;
+
+  const Drift3MariaDbDialect.withOptions({this.backslashEscapes = true})
+    : super(KnownSqlDialect.mariadb);
+
+  @override
+  Map<String, Object?> toJson() => {
+    ...super.toJson(),
+    ..._$Drift3MariaDbDialectToJson(this),
+  };
+
+  @override
+  bool get canInstantiateOptions => true;
+
+  @override
+  void writeOptions(TextEmitter scope) {
+    scope
+      ..write('const ')
+      ..writeUriRef(_driftMariadb, 'MariaDbDialectOptions')
+      ..write('(')
+      ..write('backslashEscapes: $backslashEscapes,')
+      ..write(')');
+  }
+
+  static final _driftMariadb = Uri.parse(
+    'package:drift_mariadb/drift_mariadb.dart',
   );
 }

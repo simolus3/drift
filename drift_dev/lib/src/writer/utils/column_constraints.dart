@@ -53,13 +53,17 @@ Map<KnownSqlDialect, String> defaultConstraints(DriftColumn column) {
   for (final feature in column.constraints) {
     if (feature is ForeignKeyReference) {
       for (final dialect in KnownSqlDialect.values) {
+        // TODO: Pass actual list of dialects towards this.
+        // This is fine though, escaping identifier doesn't depend on dialect
+        // options.
+        final defaultInstantiation = dialect.resolveDefaultDrift2();
         final tableName = SqlWriter.escapeIdentifierIfNeeded(
           feature.otherColumn.owner.id.name,
-          dialect,
+          defaultInstantiation,
         );
         final columnName = SqlWriter.escapeIdentifierIfNeeded(
           feature.otherColumn.nameInSql,
-          dialect,
+          defaultInstantiation,
         );
 
         var constraint = 'REFERENCES $tableName ($columnName)';

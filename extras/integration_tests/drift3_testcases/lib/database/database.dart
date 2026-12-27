@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:drift_sqlite/drift_sqlite.dart';
 import 'package:drift_postgres/drift_postgres.dart' show PostgresDialectOptions;
+// ignore: experimental_member_use
+import 'package:drift_mariadb/drift_mariadb.dart' show MariaDbDialectOptions;
 import 'package:drift3_preview/drift.dart';
 import 'package:json_annotation/json_annotation.dart' as j;
 

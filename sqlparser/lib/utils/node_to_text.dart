@@ -491,7 +491,7 @@ base class NodeSqlBuilder extends AstVisitor<void, void> {
       }
     } else if (e is ImportStatement) {
       keyword(TokenType.import);
-      _stringLiteral(e.importedFile);
+      stringLiteral(e.importedFile);
       symbol(';', .semicolon);
     } else if (e is StatementParameter) {
       if (e is VariableTypeHint) {
@@ -1123,7 +1123,7 @@ base class NodeSqlBuilder extends AstVisitor<void, void> {
 
     if (e.errorMessage != null) {
       comma();
-      _stringLiteral(e.errorMessage!);
+      stringLiteral(e.errorMessage!);
     }
     closeParen();
   }
@@ -1250,7 +1250,7 @@ base class NodeSqlBuilder extends AstVisitor<void, void> {
 
   @override
   void visitStringLiteral(StringLiteral e, void arg) {
-    _stringLiteral(e.value, isBinary: e.isBinary);
+    stringLiteral(e.value, isBinary: e.isBinary);
   }
 
   @override
@@ -1639,7 +1639,8 @@ base class NodeSqlBuilder extends AstVisitor<void, void> {
     }
   }
 
-  void _stringLiteral(String content, {bool isBinary = false}) {
+  @protected
+  void stringLiteral(String content, {bool isBinary = false}) {
     final escapedChars = content.replaceAll("'", "''");
     symbol("${isBinary ? 'X' : ''}'$escapedChars'", .word);
   }

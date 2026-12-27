@@ -1,6 +1,7 @@
 import 'package:drift_mariadb/drift_mariadb.dart';
 import 'package:drift3_testcases/tests.dart';
 import 'package:mysql_client_plus/mysql_client_plus.dart';
+import 'package:test/test.dart';
 
 class MariaDbExecutor extends TestExecutor {
   @override
@@ -37,5 +38,25 @@ class MariaDbExecutor extends TestExecutor {
 }
 
 void main() {
-  runAllTests(MariaDbExecutor());
+  final executor = MariaDbExecutor();
+  runAllTests(executor);
+
+  test('throws when backslash escapes are disabled in dialect only', () async {
+    // The test server uses the default sql_mode, which doesn't include
+    // NO_BACKSLASH_ESCAPES.
+    const dialect = MariaDbDialect.withOptions(
+      MariaDbDialectOptions(backslashEscapes: false),
+    );
+
+    await expectLater(
+      executor.createConnection().open(dialect),
+      throwsA(
+        isStateError.having(
+          (e) => e.message,
+          'message',
+          contains('server has NO_BACKSLASH_ESCAPES disabled'),
+        ),
+      ),
+    );
+  });
 }

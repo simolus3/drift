@@ -12,6 +12,7 @@ dependencies:
   drift_manager:
   drift_sqlite:
   drift_postgres:
+  drift_mariadb:
   json_annotation: ^4.5.0
   test: ^1.22.0
 

@@ -3,10 +3,37 @@ import 'dart:typed_data';
 
 import 'package:drift3_preview/drift.dart';
 import 'package:drift3_preview/internal/common_dialect.dart';
+import 'package:meta/meta.dart';
+
+/// Dialect configuration for [MariaDbDialect].
+final class MariaDbDialectOptions {
+  /// Whether to generate string literals for databases without
+  /// `NO_BACKSLASH_ESCAPES` enabled.
+  ///
+  /// When this is enabled (the default), drift escapes backslashes in string
+  /// literals.
+  final bool backslashEscapes;
+
+  const MariaDbDialectOptions({this.backslashEscapes = true});
+}
 
 /// A [DriftDialect] implementation for MariaDB and MySQL.
 final class MariaDbDialect extends DriftDialect {
-  const MariaDbDialect();
+  final MariaDbDialectOptions _options;
+
+  factory MariaDbDialect(Map<KnownSqlDialect, Object> options) {
+    final mariadbOptions =
+        options[KnownSqlDialect.mariadb] as MariaDbDialectOptions?;
+
+    return MariaDbDialect.withOptions(
+      mariadbOptions ?? const MariaDbDialectOptions(),
+    );
+  }
+
+  /// @nodoc
+  const MariaDbDialect.withOptions([
+    this._options = const MariaDbDialectOptions(),
+  ]);
 
   @override
   bool get supportsIndexedParameters => false;
@@ -15,38 +42,61 @@ final class MariaDbDialect extends DriftDialect {
   StatementCompiler createCompiler() => _MariaDbStatementCompiler(this);
 
   @override
-  PhysicalSqlType<bool> get boolType => const _MySqlType(
-    'BOOL',
-    _MySqlType._parseBool,
-    needsStringLiteral: false,
-  );
+  PhysicalSqlType<bool> get boolType =>
+      const _MySqlType('BOOL', _MySqlType._parseBool, _StringMode.none);
 
   @override
   PhysicalSqlType<Uint8List> get byteArrayType =>
       const CommonByteArrayType('BLOB');
 
   @override
-  PhysicalSqlType<DateTime> get dateTimeType => const _DateTimeType();
+  PhysicalSqlType<DateTime> get dateTimeType {
+    if (_options.backslashEscapes) {
+      return const _DateTimeType(.includingBackslash);
+    } else {
+      return const _DateTimeType(.sql);
+    }
+  }
 
   @override
   PhysicalSqlType<double> get doubleType =>
-      const _MySqlType('REAL', double.parse, needsStringLiteral: false);
+      const _MySqlType('REAL', double.parse, _StringMode.none);
 
   @override
   PhysicalSqlType<BigInt> get int64Type =>
-      const _MySqlType('INT8', BigInt.parse);
+      const _MySqlType('INT8', BigInt.parse, _StringMode.none);
 
   @override
-  PhysicalSqlType<int> get intType => const _MySqlType('INT8', int.parse);
+  PhysicalSqlType<int> get intType =>
+      const _MySqlType('INT8', int.parse, _StringMode.none);
 
   @override
-  PhysicalSqlType<DatabaseJson> get jsonType => const _JsonType();
+  PhysicalSqlType<DatabaseJson> get jsonType {
+    if (_options.backslashEscapes) {
+      return const _JsonType(.includingBackslash);
+    } else {
+      return const _JsonType(.sql);
+    }
+  }
 
   @override
   KnownSqlDialect? get known => .mariadb;
 
   @override
-  PhysicalSqlType<String> get textType => const CommonTextType();
+  PhysicalSqlType<String> get textType {
+    if (_options.backslashEscapes) {
+      return const _MySqlType('TEXT', _dbStringToDart, .includingBackslash);
+    } else {
+      return const CommonTextType();
+    }
+  }
+}
+
+String _dbStringToDart(String a) => a;
+
+@internal
+extension InternalMariaDbDialect on MariaDbDialect {
+  MariaDbDialectOptions get options => _options;
 }
 
 final class _MariaDbStatementCompiler extends StatementCompiler {
@@ -74,7 +124,7 @@ final class _MariaDbStatementCompiler extends StatementCompiler {
   void addReference(String name) {
     statement.buffer
       ..write('`')
-      ..write(name)
+      ..write(name.replaceAll('`', '``'))
       ..write('`');
   }
 
@@ -171,28 +221,17 @@ final class _MariaDbStatementCompiler extends StatementCompiler {
 final class _MySqlType<T extends Object> extends PhysicalSqlType<T> {
   @override
   final String typeName;
-  final bool needsStringLiteral;
+  final _StringMode stringMode;
 
   final T Function(String) readValue;
 
-  const _MySqlType(
-    this.typeName,
-    this.readValue, {
-    this.needsStringLiteral = true,
-  });
+  const _MySqlType(this.typeName, this.readValue, this.stringMode);
 
   @override
   T dartValue(Object databaseValue) => readValue(databaseValue as String);
 
   @override
-  String sqlLiteral(T value) {
-    final asString = value.toString();
-    if (needsStringLiteral) {
-      return const CommonTextType().sqlLiteral(asString);
-    } else {
-      return asString;
-    }
-  }
+  String sqlLiteral(T value) => stringMode.wrap(value.toString());
 
   @override
   Object? sqlParameter(T? value) => value;
@@ -202,17 +241,59 @@ final class _MySqlType<T extends Object> extends PhysicalSqlType<T> {
   }
 }
 
+enum _StringMode {
+  /// Escape MariaDB strings with `NO_BACKSLASH_ESCAPES` disabled (the default).
+  ///
+  /// Unlike in ASCII SQL, backslashes in string literals need to be escaped
+  /// with backslashes.
+  includingBackslash,
+
+  /// Backslashes in string literals don't need to be escaped.
+  ///
+  /// This is the case when `NO_BACKSLASH_ESCAPES` is enabled on the MariaDB
+  /// server.
+  sql,
+
+  /// For literals that aren't strings.
+  none;
+
+  String wrap(String source) {
+    switch (this) {
+      case _StringMode.includingBackslash:
+        final escaped = source.replaceAllMapped(_backslashOrQuote, (match) {
+          assert(match.end - match.start == 1);
+          // This matches either a backslash or a single quote. Both escape
+          // themselves.
+          return source.substring(match.start, match.start + 1) * 2;
+        });
+
+        return "'$escaped'";
+      case _StringMode.sql:
+        return const CommonTextType().sqlLiteral(source);
+      case _StringMode.none:
+        return source;
+    }
+  }
+
+  static final _backslashOrQuote = RegExp(r"[\\']");
+}
+
 final class _JsonType extends _MySqlType<DatabaseJson> {
-  const _JsonType() : super('JSON', _read);
+  const _JsonType(_StringMode mode) : super('JSON', _read, mode);
 
   @override
   String? sqlParameter(DatabaseJson? value) {
     return value == null ? null : json.encode(value.dartValue);
   }
 
+  @override
+  String sqlLiteral(DatabaseJson value) =>
+      stringMode.wrap(json.encode(value.dartValue));
+
   static DatabaseJson _read(String value) => DatabaseJson(json.decode(value));
 }
 
 final class _DateTimeType extends _MySqlType<DateTime> {
-  const _DateTimeType() : super('DATETIME', DateTime.parse);
+  const _DateTimeType(_StringMode mode)
+    : super('DATETIME', DateTime.parse, mode);
 }

@@ -178,6 +178,12 @@ abstract base class _$DriftMariadbDatabase extends GeneratedDatabase {
   TableOrViewStatements<User, $UsersTable> get usersQueries =>
       this.users.statements(this);
   @override
+  Map<KnownSqlDialect, Object> get dialectOptions => {
+    KnownSqlDialect.mariadb: const MariaDbDialectOptions(
+      backslashEscapes: true,
+    ),
+  };
+  @override
   DatabaseSchema get schema => _$schema;
   static final DatabaseSchema _$schema = DatabaseSchema([$UsersTable()]);
 }
