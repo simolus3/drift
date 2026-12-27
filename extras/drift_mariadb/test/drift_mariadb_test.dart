@@ -59,4 +59,18 @@ void main() {
       ),
     );
   });
+
+  test('can include backtick in identifier', () async {
+    final db = Database(executor.createConnection());
+    addTearDown(db.close);
+    addTearDown(executor.deleteData);
+
+    final aliased = db.users.withAlias('u`');
+    final stmt = db
+        .select(db.friendships)
+        .innerJoin(aliased, on: aliased.id.equalsExp(db.friendships.firstUser));
+
+    expect(db.dialect.compile(stmt).sql, contains('AS `u```'));
+    await stmt.get();
+  });
 }
