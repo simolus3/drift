@@ -16,6 +16,10 @@ final class SqlTypes {
     r' ?([-+])(\d\d)(?::?(\d\d))?$',
   );
 
+  // The format of sqlite's `CURRENT_DATE` and `date()`. The day would also match
+  // [_timeZoneInDateTime] as an UTC offset, so this needs to be checked first.
+  static final RegExp _dateOnly = RegExp(r'^\d{4}-\d\d-\d\d$');
+
   /// Whether these type mappings have been configured to store date time values
   /// as text.
   ///
@@ -162,7 +166,10 @@ final class SqlTypes {
       // `datetime` sqlite call, which doesn't append a `Z` or a time zone
       // offset. As sqlite3 always uses UTC for these computations
       // internally, we'll return a UTC datetime as well.
-      if (_timeZoneInDateTime.hasMatch(rawValue)) {
+      if (_dateOnly.hasMatch(rawValue)) {
+        // Date without a time, which sqlite3 interprets as midnight in UTC.
+        result = DateTime.parse('${rawValue}T00:00:00Z');
+      } else if (_timeZoneInDateTime.hasMatch(rawValue)) {
         // Case 2: Explicit time zone offset given, we do this for local
         // dates.
         result = DateTime.parse(rawValue).toLocal();

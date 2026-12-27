@@ -412,6 +412,12 @@ void _testDateTimes(TodoDb Function() openDb, {bool dateTimeAsText = false}) {
         expect(await eval(Variable(local)), local);
       });
 
+      test('currentDate is midnight in UTC', () async {
+        final date = await eval(currentDate);
+
+        expect(date, DateTime.utc(date!.year, date.month, date.day));
+      });
+
       test('preserves milliseconds', () async {
         final local = DateTime(2020, 09, 03, 23, 55, 0, 123);
 
