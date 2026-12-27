@@ -119,23 +119,32 @@ final class _AcquireNavigatorLockInterceptor extends QueryInterceptor {
     );
     await acquired;
 
-    return executor.ensureOpen(user);
+    try {
+      return await executor.ensureOpen(user);
+    } catch (_) {
+      _returnLock();
+      rethrow;
+    }
+  }
+
+  void _returnLock() {
+    if (!_returnNavigatorLocks.isCompleted) {
+      _returnNavigatorLocks.complete();
+    }
   }
 
   @override
   Future<void> close(QueryExecutor inner) {
-    return inner.close().whenComplete(() => _returnNavigatorLocks.complete());
+    return inner.close().whenComplete(_returnLock);
   }
 
   @override
   Future<void> commitTransaction(TransactionExecutor inner) {
-    return inner.send().whenComplete(() => _returnNavigatorLocks.complete());
+    return inner.send().whenComplete(_returnLock);
   }
 
   @override
   Future<void> rollbackTransaction(TransactionExecutor inner) {
-    return inner.rollback().whenComplete(
-      () => _returnNavigatorLocks.complete(),
-    );
+    return inner.rollback().whenComplete(_returnLock);
   }
 }
