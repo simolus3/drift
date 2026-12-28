@@ -31,6 +31,10 @@ class LazyDatabase extends QueryExecutor {
 
   /// The function that will open the database when this [LazyDatabase] gets
   /// opened for the first time.
+  ///
+  /// If this function throws, it is not called again and every use of the
+  /// database fails with the same error. If opening the database can fail
+  /// temporarily, handle the error and retry inside of this function.
   final DatabaseOpener opener;
 
   /// Declares a [LazyDatabase] that will run [opener] when the database is
