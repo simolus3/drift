@@ -2,6 +2,8 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:drift_website/src/snippets/dart_api/datetime_conversion.dart';
 import 'package:drift_website/src/snippets/log_interceptor.dart';
+import 'package:drift_website/src/snippets/modular/many_to_many/relational.dart';
+import 'package:drift_website/src/snippets/modular/many_to_many/shared.drift.dart';
 import 'package:drift_website/src/snippets/modular/schema_inspection.dart';
 import 'package:drift_website/src/snippets/setup/testing_deterministic.dart'
     as test_deterministic;
@@ -14,6 +16,24 @@ import 'generated/database.dart';
 /// that they are still up to date and work as intended with the latest drift
 /// version.
 void main() {
+  test('replace the items in an existing shopping cart', () async {
+    final db = RelationalDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    final empty = await db.createEmptyCart();
+    final item = await db
+        .into(db.buyableItems)
+        .insertReturning(
+          BuyableItemsCompanion.insert(description: 'Apple', price: 1),
+        );
+
+    await db.updateCart((cart: empty.cart, items: [item]));
+    expect((await db.watchCart(empty.cart.id).first).items, [item]);
+
+    await db.updateCart(empty);
+    expect((await db.watchCart(empty.cart.id).first).items, isEmpty);
+  });
+
   group('changing datetime format', () {
     test('unix timestamp to text', () async {
       final db = Database(DatabaseConnection(NativeDatabase.memory()));

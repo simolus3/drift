@@ -62,10 +62,10 @@ carts or product items.
 <Snippet href="/lib/src/snippets/modular/many_to_many/relational.dart" name="cart_tables" />
 
 ### Inserts
-We want to write a `CartWithItems` instance into the database. We assume that
-all the `BuyableItem`s included already exist in the database (we could store
-them via `into(buyableItems).insert(BuyableItemsCompanion(...))`). Then,
-we can replace a full cart with
+To replace the items in an existing cart, we delete its entries and insert
+the new ones in a single transaction. We assume that all the `BuyableItem`s
+already exist in the database (we could store them via
+`into(buyableItems).insert(BuyableItemsCompanion(...))`).
 
 <Snippet href="/lib/src/snippets/modular/many_to_many/relational.dart" name="updateCart" />
 
