@@ -73,25 +73,25 @@ final class PgTypes {
   static const PhysicalSqlType<pg.Point> point = PointType();
 
   /// A postgres array of [bool] values.
-  static const PhysicalSqlType<List<bool>> booleanArray = ArrayType(
+  static const PhysicalSqlType<List<bool?>> booleanArray = ArrayType(
     pg.Type.booleanArray,
     'boolean[]',
   );
 
   /// A postgres array of [int] values, with each element being a 64bit integer.
-  static const PhysicalSqlType<List<int>> bigIntArray = ArrayType(
+  static const PhysicalSqlType<List<int?>> bigIntArray = ArrayType(
     pg.Type.bigIntegerArray,
     'int8[]',
   );
 
   /// A postgres array of [String] values.
-  static const PhysicalSqlType<List<String>> textArray = ArrayType(
+  static const PhysicalSqlType<List<String?>> textArray = ArrayType(
     pg.Type.textArray,
     'text[]',
   );
 
   /// A postgres array of [double] values.
-  static const PhysicalSqlType<List<double>> doubleArray = ArrayType(
+  static const PhysicalSqlType<List<double?>> doubleArray = ArrayType(
     pg.Type.doubleArray,
     'float8[]',
   );
@@ -216,7 +216,7 @@ extension ArrayExpressions<T extends Object> on Expression<List<T?>> {
   ///
   /// See also: https://www.postgresql.org/docs/current/arrays.html#ARRAYS-ACCESSING
   Expression<T> operator [](Expression<int> index) {
-    final inner = (sqlType as ArrayType<T?>).innerType;
+    final inner = (sqlType as ArrayType<T>).innerType;
 
     return ArrayAccessExpression(
       array: this,
@@ -234,9 +234,9 @@ extension ArrayExpressions<T extends Object> on Expression<List<T?>> {
   }
 
   /// Concatenates `this` and the [other] array into a single array.
-  Expression<List<T>> operator +(Expression<List<T>> other) {
+  Expression<List<T?>> operator +(Expression<List<T?>> other) {
     return (dartCast<String>() + other.dartCast()).dartCast(
-      customType: sqlType as SqlType<List<T>>,
+      customType: sqlType,
     );
   }
 }

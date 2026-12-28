@@ -134,7 +134,7 @@ final class DateType<T extends PgTimeValue> extends PhysicalPostgresType<T> {
 }
 
 /// An implementation for postgres array types.
-final class ArrayType<T> extends PhysicalPostgresType<List<T>> {
+final class ArrayType<T extends Object> extends PhysicalPostgresType<List<T?>> {
   /// The inner postgres type.
   final PhysicalPostgresType? innerType;
 
@@ -142,7 +142,7 @@ final class ArrayType<T> extends PhysicalPostgresType<List<T>> {
   const ArrayType(super.postgresType, super.typeName, {this.innerType});
 
   @override
-  String sqlLiteral(List<T> value) {
+  String sqlLiteral(List<T?> value) {
     // This gives us the `{array, initializer}` syntax, but without the
     // surrounding quotes.
     final encoded = PhysicalPostgresType._encoder.convert(value);
