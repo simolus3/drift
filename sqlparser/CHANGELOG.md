@@ -1,5 +1,7 @@
 ## 0.47.0-wip
 
+- Infer comparisons, `BETWEEN`, `IN`, `AND`, `OR` and bitwise operators as
+  nullable when an operand is nullable.
 - __Breaking__: Remove `tokenize`, `tokenizeString` and `CumulatedTokenizerException`.
 - Parse `HAVING` without `GROUP BY`, and report it when targeting a sqlite
   version before 3.39.

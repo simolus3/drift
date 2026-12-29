@@ -364,7 +364,7 @@ class TypeResolver extends RecursiveVisitor<TypeExpectation, void> {
     visitChildren(e, _expectNum);
 
     session
-      .._checkAndResolve(e, const ResolvedType.bool(), arg)
+      .._checkAndResolve(e, const ResolvedType.bool(nullable: null), arg)
       .._addRelation(NullableIfSomeOtherIs(e, e.childNodes))
       .._addRelation(HaveSameType([e.lower, e.upper, e.check]));
   }
@@ -374,7 +374,11 @@ class TypeResolver extends RecursiveVisitor<TypeExpectation, void> {
     switch (e.operator.type) {
       case TokenType.and:
       case TokenType.or:
-        session._checkAndResolve(e, const ResolvedType.bool(), arg);
+        session._checkAndResolve(
+          e,
+          const ResolvedType.bool(nullable: null),
+          arg,
+        );
         session._addRelation(NullableIfSomeOtherIs(e, [e.left, e.right]));
 
         // logic expressions, so children must be boolean
@@ -389,7 +393,11 @@ class TypeResolver extends RecursiveVisitor<TypeExpectation, void> {
       case TokenType.more:
       case TokenType.moreEqual:
         // comparison. Returns bool, copying nullability from children.
-        session._checkAndResolve(e, const ResolvedType.bool(), arg);
+        session._checkAndResolve(
+          e,
+          const ResolvedType.bool(nullable: null),
+          arg,
+        );
         session._addRelation(NullableIfSomeOtherIs(e, [e.left, e.right]));
         // Not technically a requirement, but assume lhs and rhs have the same
         // type.
@@ -411,9 +419,13 @@ class TypeResolver extends RecursiveVisitor<TypeExpectation, void> {
       case TokenType.pipe:
       case TokenType.ampersand:
       case TokenType.percent:
-        const type = ResolvedType(type: BasicType.int);
-        session._checkAndResolve(e, type, arg);
+        session._checkAndResolve(
+          e,
+          const ResolvedType(type: BasicType.int, nullable: null),
+          arg,
+        );
         session._addRelation(NullableIfSomeOtherIs(e, [e.left, e.right]));
+        const type = ResolvedType(type: BasicType.int);
         visitChildren(e, const ExactTypeExpectation.laxly(type));
         break;
       case TokenType.doublePipe:
@@ -465,10 +477,16 @@ class TypeResolver extends RecursiveVisitor<TypeExpectation, void> {
 
   @override
   void visitInExpression(InExpression e, TypeExpectation arg) {
-    session._checkAndResolve(e, const ResolvedType.bool(), arg);
+    session._checkAndResolve(e, const ResolvedType.bool(nullable: null), arg);
 
     if (e.inside case Expression inExpr) {
-      session._addRelation(NullableIfSomeOtherIs(e, [e.left, inExpr]));
+      session._addRelation(
+        NullableIfSomeOtherIs(e, [
+          e.left,
+          // The items of a list, a tuple has no nullability of its own.
+          if (inExpr is Tuple) ...inExpr.expressions else inExpr,
+        ]),
+      );
       session._addRelation(CopyTypeFrom(inExpr, e.left, array: true));
     }
 
