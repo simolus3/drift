@@ -24,9 +24,6 @@ void main() {
       wasmModule: sqliteWasmUri.toString(),
     );
     final db = await sqlite.connect('db-${dbCounter++}', .inMemoryLocal);
-    return OpenedDriftConnection(
-      WasmDatabase.wrapDatabase(db),
-      InMemoryStreamQueryStore(),
-    );
+    return OpenedDriftConnection(WebSession(db), InMemoryStreamQueryStore());
   });
 }

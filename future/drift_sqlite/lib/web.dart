@@ -1,10 +1,21 @@
+/// @docImport 'package:sqlite3/common.dart';
+library;
+
 export 'src/connection/web/worker.dart';
 
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:collection/collection.dart';
 import 'package:drift3_preview/drift.dart';
+import 'package:meta/meta.dart';
 import 'package:sqlite3_web/sqlite3_web.dart';
 
-import 'src/connection/web/session.dart';
+import 'src/connection/web/open.dart';
 import 'src/connection/web/worker.dart';
+
+export 'src/connection/web/worker.dart' show WasmDatabaseSetup;
+export 'src/connection/web/session.dart' show WebSession;
 
 /// Utilities for opening databases based on a version of SQLite that has been
 /// compiled to WebAssembly.
@@ -20,56 +31,117 @@ final class WasmDatabase {
   /// Creates a [WasmDatabase] from the `sqlite3.wasm` and `drift_worker.js`
   /// URIs.
   ///
+  /// [setup] is only invoked for databases created without workers. Compile a
+  /// worker using [DriftDatabaseController] or [workerMainForOpen] with the
+  /// same callback to use it consistently.
+  ///
   /// The `drift_worker.js` file can be downloaded from a
   /// [drift release](https://github.com/simolus3/drift/releases).
   /// Alternatively, workers can be compiled from Dart. See
-  /// [driftDatabaseController] for more details on that.
+  /// [DriftDatabaseController] for more details on that.
   static WasmDatabase withWorker({
     required String databaseWorker,
     required String sqlite3Uri,
+    WasmDatabaseSetup? setup,
   }) {
     final sqlite = WebSqlite.open(
       workers: WorkerConnector.defaultWorkers(databaseWorker),
       wasmModule: sqlite3Uri,
-      controller: DriftDatabaseController(),
+      controller: DriftDatabaseController(setup: setup),
     );
     return WasmDatabase(sqlite);
   }
 
   /// Opens a database identified by its name with default options suitable for
   /// the current browser.
-  Future<WasmDatabaseResult> open(String name) async {
-    final result = await webSqlite.connectToRecommended(name);
+  Future<WasmDatabaseResult> open(
+    String name, {
+    FutureOr<Uint8List?> Function()? initializeDatabase,
+    bool moveExistingIndexedDbToOpfs = false,
+  }) async {
+    final features = await probe(databaseName: name);
+    final availableImplementations = features.features.availableImplementations;
 
-    return WasmDatabaseResult._(WebSession(result.database), result);
+    for (final (location, existingName)
+        in features.features.existingDatabases) {
+      if (existingName != name) continue;
+
+      // If we have an existing database, don't use implementations that would
+      // make us loose data (e.g. when a browser update unlocks new impls).
+      availableImplementations.removeWhere((impl) {
+        if (impl.storage == location) return false;
+        if (moveExistingIndexedDbToOpfs &&
+            impl.storage == .opfs &&
+            location == .indexedDb) {
+          return false;
+        }
+
+        return true;
+      });
+    }
+
+    availableImplementations.sort(_preferrableMode);
+    final selectedImplementation =
+        availableImplementations.firstOrNull ?? .inMemoryLocal;
+
+    final (db, connection) = await features._open(
+      selectedImplementation,
+      migrateFromIndexedDbToOpfs: moveExistingIndexedDbToOpfs,
+      initializeDatabase: initializeDatabase,
+    );
+    return WasmDatabaseResult._(
+      connection,
+      ConnectToRecommendedResult(
+        database: db,
+        features: features.features,
+        implementation: selectedImplementation,
+      ),
+    );
   }
 
-  /// Wraps a [Database] from the `sqlite3_web` package as a [DriftSession].
+  /// Probes for:
   ///
-  /// This can be used for custom database instances. Using [open] is a suitable
-  /// default though.
-  static DriftSession wrapDatabase(Database database) {
-    return WebSession(database);
+  /// - available storage implementations based on supported web APIs.
+  /// - APIs not currently supported by the browser.
+  /// - existing drift databases in the current browsing context.
+  ///
+  /// This information can be used to control whether to open a drift database,
+  /// or whether the current browser is unsuitable for the persistence
+  /// requirements of your app.
+  /// For most apps, using [open] directly is easier. It calls [probe]
+  /// internally and uses the best storage implementation available.
+  ///
+  /// The [databaseName] option is not strictly required. But drift can't list
+  /// databases stored in IndexedDb, they are not part of
+  /// [WasmProbeResult.existingDatabases] by default. This is because drift
+  /// databases can't be distinguished from other IndexedDb databases without
+  /// opening them, which might disturb the running operation of them. When a
+  /// [databaseName] is passed, drift will explicitly probe whether a database
+  /// with that name exists in IndexedDb and whether it is a drift database.
+  /// Drift is always able to list databases stored in OPFS, regardless of
+  /// whether [databaseName] is passed or not.
+  Future<WasmProbeResult> probe({required String databaseName}) async {
+    final raw = await webSqlite.runFeatureDetection(databaseName: databaseName);
+    return WasmProbeResult._(webSqlite, databaseName, raw);
   }
 
-  /// Returns a [DatabaseController] suitable for hosting drift databases.
+  /// The entrypoint for a web worker suitable for use with [open].
   ///
-  /// This can be used to compile a custom `drift_worker.js` file by writing a
-  /// Dart program with a main method similar to this:
+  /// Generally, you can grab a pre-compiled worker file from a
+  /// [drift release](https://github.com/simolus3/drift/releases) and don't need
+  /// to call this method in your app.
   ///
-  /// ```dart
-  /// import 'package:drift_sqlite/web.dart`;
-  /// import 'package:sqlite3_web/sqlite3_web.dart';
+  /// If you prefer to compile the worker yourself, write a simple Dart program
+  /// that calls this method in its `main()` function and compile that with
+  /// `dart2js`.
   ///
-  /// void main() {
-  ///   WebSqlite.workerEntrypoint(controller:
-  ///     WasmDatabase.driftDatabaseController());
-  /// }
-  /// ```
-  ///
-  /// Compiling such file with `dart compile js` creates a drift worker.
-  static DatabaseController driftDatabaseController() {
-    return DriftDatabaseController();
+  /// This is particularly useful when using [setupAllDatabases], a callback
+  /// that will be invoked on every new [CommonDatabase] created by the web
+  /// worker. This is a suitable place to register custom functions.
+  static void workerMainForOpen({WasmDatabaseSetup? setupAllDatabases}) {
+    WebSqlite.workerEntrypoint(
+      controller: DriftDatabaseController(setup: setupAllDatabases),
+    );
   }
 }
 
@@ -77,10 +149,129 @@ final class WasmDatabase {
 final class WasmDatabaseResult {
   /// The drift database connection to return from the [DriftConnection]
   /// callback to use the database.
-  final DriftSession session;
+  final OpenedDriftConnection connection;
 
   /// Results with information about available browser features.
   final ConnectToRecommendedResult result;
 
-  WasmDatabaseResult._(this.session, this.result);
+  WasmDatabaseResult._(this.connection, this.result);
+}
+
+/// The result of probing the current browser for wasm compatibility.
+///
+/// This reports available storage implementations ([availableStorages]) and
+/// [missingFeatures] that contributed to some storage implementations not being
+/// available.
+///
+/// In addition, [existingDatabases] reports a list of existing databases. Note
+/// that databases stored in IndexedDb can't be listed reliably. Only databases
+/// with the name given in [WasmDatabase.probe] are listed. Databases stored in
+/// OPFS are always listed.
+final class WasmProbeResult {
+  final WebSqlite _sqlite;
+  final String _databaseName;
+
+  /// Browser features returned by the `sqlite3_web` package.
+  final FeatureDetectionResult features;
+
+  WasmProbeResult._(this._sqlite, this._databaseName, this.features);
+
+  /// All available [DatabaseImplementation]s supported by the current
+  /// browsing context.
+  ///
+  /// Depending on the features available in the browser your app runs on and
+  /// whether your app is served with the required headers for shared array
+  /// buffers, different implementations might be available.
+  ///
+  /// You can see the [DatabaseImplementation]s and
+  /// [the web documentation](https://drift.simonbinder.eu/web/#storages) to
+  /// learn more about which implementations drift can use.
+  @Deprecated('Use features.availableImplementations directly')
+  List<DatabaseImplementation> get availableStorages =>
+      features.availableImplementations;
+
+  /// For every storage found, drift also reports existing drift databases.
+  @Deprecated('Use features.existingDatabases directly')
+  List<ExistingDatabase> get existingDatabases => features.existingDatabases;
+
+  /// An enumeration of missing browser features probed by drift.
+  ///
+  /// Missing browser features limit the available storage implementations.
+  @Deprecated('Use features.missingFeatures directly')
+  List<MissingBrowserFeature> get missingFeatures => features.missingFeatures;
+
+  /// Opens a connection to a database via the chosen [implementation].
+  ///
+  /// When this database doesn't exist, [initializeDatabase] is invoked to
+  /// optionally return the initial bytes of the database.
+  Future<OpenedDriftConnection> open(
+    DatabaseImplementation implementation, {
+    FutureOr<Uint8List?> Function()? initializeDatabase,
+  }) async {
+    final (_, db) = await _open(
+      implementation,
+      initializeDatabase: initializeDatabase,
+    );
+    return db;
+  }
+
+  Future<(Database, OpenedDriftConnection)> _open(
+    DatabaseImplementation implementation, {
+    FutureOr<Uint8List?> Function()? initializeDatabase,
+    bool migrateFromIndexedDbToOpfs = false,
+  }) async {
+    final db = await _sqlite.connect(_databaseName, implementation);
+
+    final canMigrateFromIndexedDb =
+        migrateFromIndexedDbToOpfs &&
+        implementation.storage == .opfs &&
+        features.existingDatabases.any(
+          (e) => e.$1 == .indexedDb && e.$2 == _databaseName,
+        );
+
+    return openDatabase(
+      _sqlite,
+      db,
+      _databaseName,
+      implementation,
+      initializeDatabase,
+      canMigrateFromIndexedDb,
+    );
+  }
+
+  /// Deletes an [ExistingDatabase] from storage.
+  ///
+  /// This method should not be called while a connection to the database is
+  /// opened.
+  @Deprecated('Use WebSqlite.deleteDatabase instead')
+  Future<void> deleteDatabase(ExistingDatabase database) {
+    return _sqlite.deleteDatabase(name: database.$2, storage: database.$1);
+  }
+
+  /// Attempts to read an [ExistingDatabase] from storage.
+  @experimental
+  @Deprecated('Use WebSqlite.exportDatabase instead')
+  Future<ExportedDatabase> exportDatabase(ExistingDatabase database) {
+    return _sqlite.exportDatabase(name: database.$2, storage: database.$1);
+  }
+}
+
+int _preferrableMode(DatabaseImplementation a, DatabaseImplementation b) {
+  // Copied from sqlite3_web, should be a public API of that package.
+
+  // First, prefer OPFS (an actual file system API) over IndexedDB, a custom
+  // file system implementation.
+  if (a.storage != b.storage) {
+    return a.storage.index.compareTo(b.storage.index);
+  }
+
+  // In a storage API, prefer shared workers which cause less contention
+  // because we can actually share database resources between tabs.
+  if (a.access != b.access) {
+    return a.access.index.compareTo(b.access.index);
+  }
+
+  // Storage and access are only equal between opfsAtomics and
+  // opfsWithExternalLocks. We prefer the latter.
+  return a.index.compareTo(b.index);
 }

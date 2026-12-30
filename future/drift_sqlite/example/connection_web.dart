@@ -8,9 +8,9 @@ Future<DriftSession> openConnection(DriftDialect _) async {
     // For a real setup, consider using a database with web workers for better
     // performance and multi-tab support: https://drift.simonbinder.eu/platforms/web/
     workers: .defaultWorkers(''),
-    controller: WasmDatabase.driftDatabaseController(),
+    controller: DriftDatabaseController(),
   );
 
   final rawDb = await web.connect('memory', .inMemoryLocal);
-  return WasmDatabase.wrapDatabase(rawDb);
+  return WebSession(rawDb);
 }

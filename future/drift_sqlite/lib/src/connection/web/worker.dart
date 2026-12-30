@@ -1,14 +1,44 @@
+import 'dart:async';
 import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
 
 import 'package:sqlite3/wasm.dart';
 
 import 'package:sqlite3_web/sqlite3_web.dart';
 import 'package:sqlite3_web/protocol_utils.dart' as utils;
+import 'package:web/web.dart' as web;
 
 import 'protocol.dart';
 
+/// Signature of a function that can perform setup work on a [database] before
+/// drift is fully ready.
+///
+/// This could be used to, for instance, register custom user-defined functions
+/// on the database.
+typedef WasmDatabaseSetup = void Function(CommonDatabase database);
+
 /// A [DatabaseController] opening [DriftWorkerDatabase]s.
-final class DriftDatabaseController extends DatabaseController {
+///
+/// This can be used to compile a custom `drift_worker.js` file by writing a
+/// Dart program with a main method similar to this:
+///
+/// ```dart
+/// import 'package:drift_sqlite/web.dart`;
+/// import 'package:sqlite3_web/sqlite3_web.dart';
+///
+/// void main() {
+///   WebSqlite.workerEntrypoint(controller: DriftDatabaseController());
+/// }
+/// ```
+///
+/// Compiling such file with `dart compile js` creates a drift worker.
+base class DriftDatabaseController extends DatabaseController {
+  /// An optional setup callback invoked for new database connections.
+  final WasmDatabaseSetup? setup;
+
+  /// Creates a database controller for drift databases.
+  DriftDatabaseController({this.setup});
+
   @override
   Future<JSAny?> handleCustomRequest(
     ClientConnection connection,
@@ -24,18 +54,37 @@ final class DriftDatabaseController extends DatabaseController {
     String vfs,
     JSAny? additionalData,
   ) async {
-    return DriftWorkerDatabase(sqlite3.open(path, vfs: vfs));
+    final opened = sqlite3.open(path, vfs: vfs);
+    setup?.call(opened);
+
+    return DriftWorkerDatabase(opened);
   }
 }
 
 /// A [WorkerDatabase] handling custom requests sent by the drift client to
 /// execute statements.
-final class DriftWorkerDatabase extends WorkerDatabase {
+base class DriftWorkerDatabase extends WorkerDatabase {
   @override
   final CommonDatabase database;
 
+  final StreamController<JSAny?> _updates = StreamController.broadcast();
+  final Set<StreamSubscription<void>> _streamSubscriptions = {};
+  web.BroadcastChannel? _broadcastUpdates;
+
   /// Wraps a synchronous database instance for the worker.
   DriftWorkerDatabase(this.database);
+
+  @override
+  void close() {
+    super.close();
+
+    for (final sub in _streamSubscriptions) {
+      sub.cancel();
+    }
+    _streamSubscriptions.clear();
+    _updates.close();
+    _broadcastUpdates?.close();
+  }
 
   @override
   Future<JSAny?> handleCustomRequest(
@@ -45,22 +94,51 @@ final class DriftWorkerDatabase extends WorkerDatabase {
     final data = request.request as BaseRequest;
 
     return request.useLock(() {
-      if (data.requireInTransaction && database.autocommit) {
-        throw SqliteException(
-          extendedResultCode: 0,
-          message: 'Not in a transaction',
-        );
-      }
-
       switch (data.type) {
         case BaseRequest.typeExecute:
-          return _handleExecuteRequest(data as ExecuteRequest);
+          _checkInTransaction((data as ExecuteRequest).requireInTransaction);
+          return _handleExecuteRequest(data);
         case BaseRequest.typeExecuteBatch:
-          return _handleExecuteBatchRequest(data as ExecuteBatchRequest);
+          _checkInTransaction(
+            (data as ExecuteBatchRequest).requireInTransaction,
+          );
+          return _handleExecuteBatchRequest(data);
+        case BaseRequest.typeReceiveTableUpdates:
+          final payload = data as ReceiveTableUpdates;
+          if (payload.name case final name?) {
+            _enableBroadcastUpdates(name.toDart);
+          }
+
+          final port = payload.port;
+          port.start();
+          final subscription = _updates.stream.listen(
+            (p) => port.postMessage(p),
+          );
+          _streamSubscriptions.add(subscription);
+
+          connection.closed.whenComplete(() {
+            if (_streamSubscriptions.remove(subscription)) {
+              subscription.cancel();
+            }
+          });
+          return null;
+        case BaseRequest.typeSendTableUpdates:
+          final payload = (data as SendTableUpdates).updates;
+          _sendRawUpdates(payload);
+          return null;
         default:
           throw UnsupportedError('Unknown request type ${data.type}');
       }
     });
+  }
+
+  void _checkInTransaction(bool requireInTransaction) {
+    if (requireInTransaction && database.autocommit) {
+      throw SqliteException(
+        extendedResultCode: 0,
+        message: 'Not in a transaction',
+      );
+    }
   }
 
   SerializedQueryResult _handleExecuteRequest(ExecuteRequest data) {
@@ -128,5 +206,27 @@ final class DriftWorkerDatabase extends WorkerDatabase {
       lastInsertRowId: database.lastInsertRowId.toJS,
       serializedResultSet: resultSet,
     );
+  }
+
+  void _enableBroadcastUpdates(String name) {
+    if (_broadcastUpdates == null && globalContext.has('BroadcastChannel')) {
+      final broadcast = _broadcastUpdates = web.BroadcastChannel(name);
+
+      _streamSubscriptions.add(
+        web.EventStreamProviders.messageEvent.forTarget(broadcast).listen((
+          event,
+        ) {
+          final updates = SerializedTableUpdate.read(event.data);
+          if (updates != null) {
+            _updates.add(event.data);
+          }
+        }),
+      );
+    }
+  }
+
+  void _sendRawUpdates(JSArray<SerializedTableUpdate> updates) {
+    _broadcastUpdates?.postMessage(updates);
+    _updates.add(updates);
   }
 }

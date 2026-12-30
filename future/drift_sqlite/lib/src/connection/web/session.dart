@@ -1,4 +1,5 @@
 /// @docImport 'worker.dart';
+/// @docImport '../../../web.dart';
 library;
 
 import 'dart:async';
@@ -93,6 +94,9 @@ abstract base class _BaseWebSession implements DriftSession {
 }
 
 /// A drift session implementation based on the `sqlite3_web` package.
+///
+/// This should typically not be used directly. To open a database on the web
+/// with a matching implementation for stream queries, use [WasmDatabase.open].
 final class WebSession extends _BaseWebSession
     implements DriftSessionWithInternalLocks, DriftTransactionParent {
   @override

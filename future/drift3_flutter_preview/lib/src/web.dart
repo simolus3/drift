@@ -1,7 +1,6 @@
 import 'package:drift3_preview/drift.dart';
 import 'package:drift_sqlite/drift_sqlite.dart';
 import 'package:drift_sqlite/web.dart' hide WasmDatabaseResult;
-import 'package:sqlite3_web/sqlite3_web.dart';
 
 import 'connect.dart';
 
@@ -17,25 +16,27 @@ DriftConnection driftDatabase({
     );
   }
 
-  return DriftConnection(
+  return DriftConnection.withImplementation(
     dialect: SqliteDialect.new,
-    openConnection: (_) async {
-      final sqlite = WebSqlite.open(
-        workers: .defaultWorkers(web.driftWorker.toString()),
-        wasmModule: web.sqlite3Wasm.toString(),
+    implementation: (_) async {
+      final helper = WasmDatabase.withWorker(
+        databaseWorker: web.driftWorker.toString(),
+        sqlite3Uri: web.sqlite3Wasm.toString(),
       );
-      final result = await sqlite.connectToRecommended(name);
+      final opened = await helper.open(
+        name,
+        initializeDatabase: web.initializeDatabase,
+      );
       final resultHandler = web.onResult ?? _defaultResultHandler;
-      final session = WasmDatabase.wrapDatabase(result.database);
       resultHandler(
         WasmDatabaseResult(
-          resolvedSession: session,
-          features: result.features,
-          databaseImplementation: result.implementation,
+          connection: opened.connection,
+          features: opened.result.features,
+          databaseImplementation: opened.result.implementation,
         ),
       );
 
-      return WasmDatabase.wrapDatabase(result.database);
+      return opened.connection;
     },
   );
 }

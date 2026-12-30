@@ -52,7 +52,7 @@ final class DriftWebOptions {
 final class WasmDatabaseResult {
   /// The opened [DriftSession] that will be used to run queries on the drift
   /// database.
-  final DriftSession resolvedSession;
+  final OpenedDriftConnection connection;
 
   /// An enumeration of missing browser features probed by drift.
   ///
@@ -73,7 +73,7 @@ final class WasmDatabaseResult {
 
   /// @nodoc
   WasmDatabaseResult({
-    required this.resolvedSession,
+    required this.connection,
     required this.features,
     required this.databaseImplementation,
   });
