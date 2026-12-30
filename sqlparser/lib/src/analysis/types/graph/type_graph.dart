@@ -135,7 +135,14 @@ class TypeGraph {
       } else if (edge is MultiSourceRelation) {
         // handle many-to-one changes, if all targets have been resolved or
         // lax handling is enabled.
-        if (laxMultiSourcePropagation || edge.from.every(knowsType)) {
+        // NullableIfSomeOtherIs can't decide that the target is non-null
+        // before it knows the nullability of every source.
+        final canPropagate = edge is NullableIfSomeOtherIs
+            ? edge.from.any((e) => _knownNullability[e] == true) ||
+                  edge.from.every(knowsNullability)
+            : edge.from.every(knowsType);
+
+        if (laxMultiSourcePropagation || canPropagate) {
           _propagateManyToOne(edge, resolved);
 
           _candidateForLaxMultiPropagation.removeAll(edge.from);

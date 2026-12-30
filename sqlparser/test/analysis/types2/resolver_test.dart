@@ -790,4 +790,41 @@ WITH RECURSIVE
       const ResolvedType(type: BasicType.int, nullable: false),
     );
   });
+
+  group('operators are nullable when an operand is', () {
+    ResolvedType? columnType(String expression) {
+      final engine = SqlEngine()
+        ..registerTableFromSql(
+          'CREATE TABLE t (a INTEGER NOT NULL, c INTEGER)',
+        );
+      final result = engine.analyze('SELECT $expression FROM t');
+      final column = (result.root as SelectStatement).resolvedColumns!.single;
+      return result.typeOf(column).type;
+    }
+
+    for (final operator in [
+      '{} = 1',
+      '{} != 1',
+      '{} < 1',
+      '{} >= 1',
+      '{} > 0 AND 1',
+      '{} > 0 OR 0',
+      '{} BETWEEN 0 AND 1',
+      '1 BETWEEN 0 AND {}',
+      '{} IN (1, 2)',
+      '1 IN ({})',
+      '{} & 1',
+      '{} << 1',
+      // Nested operators, where the operand's nullability is found later
+      'NOT ({} = 1)',
+    ]) {
+      test(operator, () {
+        final nullable = columnType(operator.replaceAll('{}', 'c'));
+        expect(nullable?.nullable, isTrue);
+
+        final nonNullable = columnType(operator.replaceAll('{}', 'a'));
+        expect(nonNullable?.nullable, isFalse);
+      });
+    }
+  });
 }
