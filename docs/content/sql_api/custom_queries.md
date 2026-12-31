@@ -74,9 +74,9 @@ writing to.
 
 ## Custom select statements
 If you don't want to use the statements with an generated api, you can
-still send custom queries by calling `customSelect` for a one-time query or
-`customSelectStream` for a query stream that automatically emits a new set of items when
-the underlying data changes. Using the todo example introduced in the
+still send custom queries by calling `customSelect`. Call `get()` on the
+result for a one-time query or `watch()` for a query stream that automatically emits a new set of
+items when the underlying data changes. Using the todo example introduced in the
 [getting started guide](../setup.md), we can
 write this query which will load the amount of todo entries in each category:
 
