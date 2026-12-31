@@ -14,7 +14,7 @@ a expression that wraps a column name in some kind of comparison.
 
 ## Comparisons
 Every expression can be compared to a value by using `equals`. If you want to compare
-an expression to another expression, you can use `equalsExpr`. For numeric and datetime
+an expression to another expression, you can use `equalsExp`. For numeric and datetime
 expressions, you can also use a variety of methods like `isSmallerThan`, `isSmallerOrEqual`
 and so on to compare them:
 
