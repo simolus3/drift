@@ -183,6 +183,11 @@ class InsertStatement<T extends Table, D> {
   /// new row. With [insertOnConflictUpdate], columns from the old row that are
   /// not present on [entity] are unchanged, and no row will be deleted.
   ///
+  /// Since this is still an insert, [entity] needs a value for every required
+  /// column, even if the row already exists. Otherwise, an
+  /// [InvalidDataException] is thrown. To only change some columns of an
+  /// existing row, use an update statement instead.
+  ///
   /// Be aware that [insertOnConflictUpdate] uses an upsert clause, which is not
   /// available on older sqlite implementations.
   /// Note: By default, only the primary key is used for detect uniqueness

@@ -147,6 +147,12 @@ When calling `createOrUpdateUser()` with an email address that already exists,
 that user's name will be updated. Otherwise, a new user will be inserted into
 the database.
 
+An upsert is still an insert, so the entity needs a value for every required
+column, even if the row already exists. A companion that only contains the
+primary key and the columns to change throws an `InvalidDataException`. To
+change some columns of an existing row, use an [update](#updates-and-deletes)
+instead.
+
 Inserts can also be used with more advanced queries. For instance, let's say
 we're building a dictionary and want to keep track of how many times we
 encountered a word. A table for that might look like
