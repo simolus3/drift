@@ -176,7 +176,7 @@ extension SqliteMigrator on Migrator {
       compiler.statement.buffer.write(' FROM ');
       compiler.addReference(tableName);
       compiler.statement.buffer.write(';');
-      (await database.currentSession()).execute(
+      await (await database.currentSession()).execute(
         compiler.statement.toStatementInfo(),
       );
 

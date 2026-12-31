@@ -136,6 +136,44 @@ void main() {
     expect(item.category, isNull);
   });
 
+  test('keeps the old table if copying rows fails', () async {
+    final raw = sqlite3.openInMemory()
+      ..execute('''
+        CREATE TABLE todos (
+          id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+          title TEXT NULL,
+          content TEXT NULL,
+          target_date INTEGER NULL,
+          category INTEGER NULL,
+          status TEXT NULL
+        );
+      ''')
+      // content is not nullable in the new schema.
+      ..execute("INSERT INTO todos (title, content) VALUES ('title', NULL)");
+    addTearDown(raw.close);
+
+    final db = TodoDb(
+      DriftConnection(
+        dialect: SqliteDialect.new,
+        openConnection: (_) async =>
+            SqliteConnection(raw, closeUnderlyingWhenClosed: false),
+      ),
+    );
+    addTearDown(db.close);
+    db.migration = MigrationStrategy(
+      onCreate: (m) => m.alterTable(TableMigration(db.todosTable)),
+    );
+
+    await expectLater(
+      db.customSelect('SELECT 1').get(),
+      throwsA(isA<SqliteException>()),
+    );
+    expect(raw.select('SELECT title, content FROM todos'), [
+      {'title': 'title', 'content': null},
+    ]);
+    expect(raw.userVersion, 0);
+  });
+
   test('delete column', () async {
     // Create todos table with an additional column
     final executor = DriftConnection(
