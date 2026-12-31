@@ -4,7 +4,7 @@ import 'package:drift3_preview/drift.dart';
 /// the steps described in [Making other kinds of table schema changes](https://www.sqlite.org/lang_altertable.html#otheralter).
 ///
 /// For examples and more details, see [the documentation](https://drift.simonbinder.eu/docs/advanced-features/migrations/#complex-migrations).
-class TableMigration {
+final class TableMigration {
   /// The table to migrate. It is assumed that this table already exists at the
   /// time the migration is running. If you need to create a new table, use
   /// [Migrator.createTable] instead of the more complex [TableMigration].
@@ -176,7 +176,7 @@ extension SqliteMigrator on Migrator {
       compiler.statement.buffer.write(' FROM ');
       compiler.addReference(tableName);
       compiler.statement.buffer.write(';');
-      (await database.currentSession()).execute(
+      await (await database.currentSession()).execute(
         compiler.statement.toStatementInfo(),
       );
 
