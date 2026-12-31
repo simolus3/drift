@@ -192,6 +192,17 @@ void main() {
           ).add(const Duration(hours: 3)).toLocal(),
         );
       });
+
+      test('as text, date without a time is midnight in UTC', () {
+        const dialect = SqliteDialect.withOptions(
+          options: SqliteOptions(storeDateTimesAsText: true),
+        );
+
+        expect(
+          SqlType.dateTime.resolveIn(dialect).dartValue('2022-07-21'),
+          DateTime.utc(2022, 07, 21),
+        );
+      });
     });
   });
 }

@@ -4,6 +4,7 @@
   without a primary key, and rows that only match part of a composite primary key. Tables without a single-column
   primary key or a rowid now throw an `UnsupportedError` instead.
 - Don't reopen a database while a statement-based transaction is still running on the old connection.
+- Fix `currentDate` being read as midnight in the local time zone instead of UTC when date times are stored as text.
 
 ## 2.36.0
 

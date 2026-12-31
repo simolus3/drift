@@ -160,6 +160,20 @@ void main() {
           ).add(const Duration(hours: 3)).toLocal(),
         );
       });
+
+      test('as text, date without a time is midnight in UTC', () {
+        const types = SqlTypes(true);
+
+        for (final day in [1, 9, 14, 27]) {
+          expect(
+            types.read(
+              DriftSqlType.dateTime,
+              '2022-07-${day.toString().padLeft(2, '0')}',
+            ),
+            DateTime.utc(2022, 07, day),
+          );
+        }
+      });
     });
   });
 }
