@@ -52,5 +52,34 @@ import 'package:drift/drift.dart' as i1;
         contains("import 'imported.dart' as i0;"),
       );
     });
+
+    test('only rewrites public drift libraries for drift3', () {
+      writer = Writer(
+        const DriftOptions.defaults(drift3Preview: true),
+        generationOptions: GenerationOptions(imports: imports, isModular: true),
+      );
+      imports.linkToWriter(writer);
+
+      expect(
+        imports.prefixFor(AnnotatedDartCode.drift, 'GeneratedDatabase'),
+        'i0',
+      );
+      // package:drift3_preview only exports public libraries, so elements
+      // resolved to their definition in src/ must keep the original import.
+      expect(
+        imports.prefixFor(
+          Uri.parse(
+            'package:drift/src/drift3_preview/src/query_builder/expressions/variables.dart',
+          ),
+          'Literal',
+        ),
+        'i1',
+      );
+
+      expect(writer.writeGenerated(), '''
+import 'package:drift3_preview/drift.dart' as i0;
+import 'package:drift/src/drift3_preview/src/query_builder/expressions/variables.dart' as i1;
+''');
+    });
   });
 }

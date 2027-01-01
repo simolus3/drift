@@ -128,7 +128,8 @@ class LibraryImportManager implements ImportManager {
         );
       } else if (_isDrift3 &&
           importedScheme == 'package' &&
-          definitionUri.path.startsWith('drift/')) {
+          definitionUri.path.startsWith('drift/') &&
+          !definitionUri.path.startsWith('drift/src/')) {
         final originalLibrary = url.relative(
           definitionUri.path,
           from: 'drift/',
