@@ -373,7 +373,8 @@ class InsertStatement<T extends Table, D> {
     }
 
     if (onConflict is DoUpdate<T, D>) {
-      if (onConflict._usesExcludedTable) {
+      if (onConflict._usesExcludedTable ||
+          ctx.dialect == SqlDialect.postgres) {
         ctx.hasMultipleTables = true;
       }
 
