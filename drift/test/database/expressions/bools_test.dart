@@ -18,6 +18,15 @@ void main() {
     expectNotEquals(a | b, b | a);
   });
 
+  test('parenthesizes a negated operand inside a comparison', () {
+    // SQLite binds NOT tighter than AND but looser than the comparison
+    // operators, so `NOT a IS NULL` parses as `NOT (a IS NULL)`. The operand
+    // has to be parenthesized to keep the meaning of the Dart expression.
+    expect(a.not().isNull(), generates('(NOT a) IS NULL'));
+    expect(a.not().isNotNull(), generates('(NOT a) IS NOT NULL'));
+    expect(a.not().equals(true), generates('(NOT a) = ?', [1]));
+  });
+
   test('respects precedence', () {
     expect(a | b & c, generates('a OR b AND c'));
     expect(a | (b & c), generates('a OR b AND c'));
