@@ -32,6 +32,20 @@ void main() {
       final local = DateTime(2022, 07, 21, 22, 53, 12, 888, 999);
       final utc = DateTime.utc(2022, 07, 21, 22, 53, 12, 888, 999);
 
+      test('uses the containing Unix second on both sides of the epoch', () {
+        for (final (ms, seconds) in [
+          (-1500, -2),
+          (-1000, -1),
+          (-500, -1),
+          (0, 0),
+          (500, 0),
+        ]) {
+          final date = DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);
+          expect(Variable(date), generates('?', [seconds]));
+          expect(stubContext().typeMapping.mapToSqlLiteral(date), '$seconds');
+        }
+      });
+
       test('as unix timestamp', () {
         expect(
           Variable(local),
