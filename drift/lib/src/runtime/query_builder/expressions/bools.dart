@@ -27,7 +27,7 @@ class _NotExpression extends Expression<bool> {
   _NotExpression(this.inner);
 
   @override
-  Precedence get precedence => Precedence.unary;
+  Precedence get precedence => Precedence.not;
 
   @override
   void writeInto(GenerationContext context) {
