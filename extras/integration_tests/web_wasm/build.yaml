@@ -20,6 +20,9 @@ targets:
 
   $default:
     builders:
+      drift_dev:
+        options:
+          drift3_preview: true
       build_web_compilers:entrypoint:
         generate_for:
           include:

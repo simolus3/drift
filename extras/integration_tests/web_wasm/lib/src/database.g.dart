@@ -4,95 +4,78 @@ part of 'database.dart';
 
 // ignore_for_file: type=lint
 class $TestTableTable extends TestTable
-    with TableInfo<$TestTableTable, TestTableData> {
+    with ResultSet<TestTableData, $TestTableTable>
+    implements GeneratedTable<TestTableData, $TestTableTable> {
   @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $TestTableTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  final String? alias;
+  $TestTableTable([this.alias]);
   @override
-  late final GeneratedColumn<int> id = GeneratedColumn<int>(
-    'id',
-    aliasedName,
-    false,
-    hasAutoIncrement: true,
-    type: DriftSqlType.int,
+  late final TableColumn<int> id = TableColumn<int>(
+    name: 'id',
+    sqlType: SqlType.int,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'PRIMARY KEY AUTOINCREMENT',
-    ),
-  );
-  static const VerificationMeta _contentMeta = const VerificationMeta(
-    'content',
-  );
+    constraints: () => [
+      const ColumnPrimaryKeyConstraint(isAutoIncrementing: true),
+      const ColumnNotNullConstraint(),
+    ],
+  )..owningResultSet = this;
   @override
-  late final GeneratedColumn<String> content = GeneratedColumn<String>(
-    'content',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
+  late final TableColumn<String> content = TableColumn<String>(
+    name: 'content',
+    sqlType: SqlType.text,
     requiredDuringInsert: true,
-  );
+    constraints: () => [const ColumnNotNullConstraint()],
+  )..owningResultSet = this;
   @override
-  List<GeneratedColumn> get $columns => [id, content];
+  List<TableColumn> get columns => [id, content];
   @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
+  String get entityName => $name;
   static const String $name = 'test_table';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<TestTableData> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    }
-    if (data.containsKey('content')) {
-      context.handle(
-        _contentMeta,
-        content.isAcceptableOrUnknown(data['content']!, _contentMeta),
+  $TestTableTable asSelfType() => this;
+
+  @override
+  Set<TableColumn> get resolvedPrimaryKey => {id};
+  @override
+  TestTableData? Function(RawRow) createMapperFromPositions(
+    DriftDialect dialect,
+    List<ColumnPosition> positions,
+  ) {
+    final pos$id = positions[0].index;
+    final type$0 = dialect.intType;
+    final pos$content = positions[1].index;
+    final type$1 = dialect.textType;
+    return (RawRow row) {
+      // Not part of row if non-nullable column "id" is missing
+      if (row[pos$id] == null) {
+        return null;
+      }
+      return TestTableData(
+        id: type$0.dartValue(row[pos$id]!),
+        content: type$1.dartValue(row[pos$content]!),
       );
-    } else if (isInserting) {
-      context.missing(_contentMeta);
-    }
-    return context;
+    };
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  TestTableData map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return TestTableData(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}id'],
-      )!,
-      content: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}content'],
-      )!,
-    );
+  $TestTableTable withAlias(String alias) {
+    return $TestTableTable(alias);
   }
 
   @override
-  $TestTableTable createAlias(String alias) {
-    return $TestTableTable(attachedDatabase, alias);
-  }
+  List<TableConstraint> get tableConstraints => [];
 }
 
-class TestTableData extends DataClass implements Insertable<TestTableData> {
+class TestTableData extends LegacyDataClass
+    implements Insertable<TestTableData> {
   final int id;
   final String content;
   const TestTableData({required this.id, required this.content});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
-    map['id'] = Variable<int>(id);
-    map['content'] = Variable<String>(content);
+    map['id'] = Variable<int>(id, SqlType.int);
+    map['content'] = Variable<String>(content, SqlType.text);
     return map;
   }
 
@@ -179,10 +162,10 @@ class TestTableCompanion extends UpdateCompanion<TestTableData> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     if (id.present) {
-      map['id'] = Variable<int>(id.value);
+      map['id'] = Variable<int>(id.value, SqlType.int);
     }
     if (content.present) {
-      map['content'] = Variable<String>(content.value);
+      map['content'] = Variable<String>(content.value, SqlType.text);
     }
     return map;
   }
@@ -197,155 +180,20 @@ class TestTableCompanion extends UpdateCompanion<TestTableData> {
   }
 }
 
-abstract class _$TestDatabase extends GeneratedDatabase {
-  _$TestDatabase(QueryExecutor e) : super(e);
-  $TestDatabaseManager get managers => $TestDatabaseManager(this);
-  late final $TestTableTable testTable = $TestTableTable(this);
+abstract base class _$TestDatabase extends GeneratedDatabase {
+  _$TestDatabase(super.implementation);
+  $TestTableTable get testTable => $TestTableTable();
+  TableOrViewStatements<TestTableData, $TestTableTable> get testTableQueries =>
+      this.testTable.statements(this);
   @override
-  Iterable<TableInfo<Table, Object?>> get allTables =>
-      allSchemaEntities.whereType<TableInfo<Table, Object?>>();
+  Map<KnownSqlDialect, Object> get dialectOptions => {
+    KnownSqlDialect.sqlite: const SqliteOptions(
+      strictTablesByDefault: true,
+      storeDateTimesAsText: true,
+      useBinaryJsonRepresentation: true,
+    ),
+  };
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [testTable];
-}
-
-typedef $$TestTableTableCreateCompanionBuilder =
-    TestTableCompanion Function({Value<int> id, required String content});
-typedef $$TestTableTableUpdateCompanionBuilder =
-    TestTableCompanion Function({Value<int> id, Value<String> content});
-
-class $$TestTableTableFilterComposer
-    extends Composer<_$TestDatabase, $TestTableTable> {
-  $$TestTableTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get content => $composableBuilder(
-    column: $table.content,
-    builder: (column) => ColumnFilters(column),
-  );
-}
-
-class $$TestTableTableOrderingComposer
-    extends Composer<_$TestDatabase, $TestTableTable> {
-  $$TestTableTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get content => $composableBuilder(
-    column: $table.content,
-    builder: (column) => ColumnOrderings(column),
-  );
-}
-
-class $$TestTableTableAnnotationComposer
-    extends Composer<_$TestDatabase, $TestTableTable> {
-  $$TestTableTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<int> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get content =>
-      $composableBuilder(column: $table.content, builder: (column) => column);
-}
-
-class $$TestTableTableTableManager
-    extends
-        RootTableManager<
-          _$TestDatabase,
-          $TestTableTable,
-          TestTableData,
-          $$TestTableTableFilterComposer,
-          $$TestTableTableOrderingComposer,
-          $$TestTableTableAnnotationComposer,
-          $$TestTableTableCreateCompanionBuilder,
-          $$TestTableTableUpdateCompanionBuilder,
-          (
-            TestTableData,
-            BaseReferences<_$TestDatabase, $TestTableTable, TestTableData>,
-          ),
-          TestTableData,
-          PrefetchHooks Function()
-        > {
-  $$TestTableTableTableManager(_$TestDatabase db, $TestTableTable table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$TestTableTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$TestTableTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$TestTableTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                Value<String> content = const Value.absent(),
-              }) => TestTableCompanion(id: id, content: content),
-          createCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                required String content,
-              }) => TestTableCompanion.insert(id: id, content: content),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$TestTableTable, TestTableData>(table),
-                  BaseReferences<
-                    _$TestDatabase,
-                    $TestTableTable,
-                    TestTableData
-                  >(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $$TestTableTableProcessedTableManager =
-    ProcessedTableManager<
-      _$TestDatabase,
-      $TestTableTable,
-      TestTableData,
-      $$TestTableTableFilterComposer,
-      $$TestTableTableOrderingComposer,
-      $$TestTableTableAnnotationComposer,
-      $$TestTableTableCreateCompanionBuilder,
-      $$TestTableTableUpdateCompanionBuilder,
-      (
-        TestTableData,
-        BaseReferences<_$TestDatabase, $TestTableTable, TestTableData>,
-      ),
-      TestTableData,
-      PrefetchHooks Function()
-    >;
-
-class $TestDatabaseManager {
-  final _$TestDatabase _db;
-  $TestDatabaseManager(this._db);
-  $$TestTableTableTableManager get testTable =>
-      $$TestTableTableTableManager(_db, _db.testTable);
+  DatabaseSchema get schema => _$schema;
+  static final DatabaseSchema _$schema = DatabaseSchema([$TestTableTable()]);
 }

@@ -7,6 +7,9 @@ import 'dart:async';
 import 'package:drift3_preview/drift.dart';
 
 import 'compute_with_database/unsupported.dart'
+    // This line skips pulling in supported.dart when compiling with dart2wasm
+    // through build_runner.
+    if (dart.library.js_interop) 'compute_with_database/unsupported.dart'
     if (dart.library.ffi) 'compute_with_database/supported.dart';
 
 /// Extension providing [computeWithDatabase] to run computations using a drift

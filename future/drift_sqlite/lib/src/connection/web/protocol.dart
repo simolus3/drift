@@ -13,9 +13,24 @@ extension type BaseRequest._(JSObject _) implements JSObject {
   external String get type;
 
   static const String typeExecuteBatch = 'b';
+  static const String typeCheckInitialized = 'c';
   static const String typeExecute = 'e';
   static const String typeReceiveTableUpdates = 'r';
   static const String typeSendTableUpdates = 's';
+}
+
+/// Asks the worker whether a non-empty database file already exists.
+///
+/// This is sent when we might have to initialize the database.
+@JS()
+@anonymous
+@internal
+extension type CheckExistsRequest._(JSObject _) implements BaseRequest {
+  external factory CheckExistsRequest._literal({@JS('t') required String type});
+
+  factory CheckExistsRequest() {
+    return CheckExistsRequest._literal(type: BaseRequest.typeCheckInitialized);
+  }
 }
 
 /// A serialized [StatementInfo].

@@ -1,5 +1,5 @@
-import 'package:drift/wasm.dart';
-import 'package:sqlite3/wasm.dart';
+import 'package:drift_sqlite/web.dart';
+import 'package:sqlite3/common.dart';
 
 void main() {
   WasmDatabase.workerMainForOpen(

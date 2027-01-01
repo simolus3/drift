@@ -58,6 +58,7 @@ final class WasmDatabase {
     String name, {
     FutureOr<Uint8List?> Function()? initializeDatabase,
     bool moveExistingIndexedDbToOpfs = false,
+    bool enableMigrations = true,
   }) async {
     final features = await probe(databaseName: name);
     final availableImplementations = features.features.availableImplementations;
@@ -80,7 +81,7 @@ final class WasmDatabase {
       });
     }
 
-    availableImplementations.sort(_preferrableMode);
+    availableImplementations.sort(DatabaseImplementation.preferrableMode);
     final selectedImplementation =
         availableImplementations.firstOrNull ?? .inMemoryLocal;
 
@@ -88,6 +89,7 @@ final class WasmDatabase {
       selectedImplementation,
       migrateFromIndexedDbToOpfs: moveExistingIndexedDbToOpfs,
       initializeDatabase: initializeDatabase,
+      enableMigrations: enableMigrations,
     );
     return WasmDatabaseResult._(
       connection,
@@ -155,6 +157,26 @@ final class WasmDatabaseResult {
   final ConnectToRecommendedResult result;
 
   WasmDatabaseResult._(this.connection, this.result);
+
+  /// For your reference, the chosen storage implementation.
+  ///
+  /// Depending on the features available in the browser your app runs on, drift
+  /// will use the most reliable implementation in [DatabaseImplementation].
+  ///
+  /// If the implementation can't store data reliably ([DatabaseImplementation.storage]
+  /// is [StorageMode.indexedDb]) or not at all ([StorageMode.inMemory]), you
+  /// may want to show a warning to the user if persistence is important in your
+  /// app.
+  @Deprecated('Use result.implementation instead')
+  DatabaseImplementation get chosenImplementation => result.implementation;
+
+  /// An enumeration of missing browser features probed by drift.
+  ///
+  /// The lack of support of features listed here contributed to the
+  /// [chosenImplementation] for the virtual file system used to store databases.
+  @Deprecated('Use result.features.misssingFeatures instead')
+  List<MissingBrowserFeature> get missingFeatures =>
+      result.features.missingFeatures;
 }
 
 /// The result of probing the current browser for wasm compatibility.
@@ -207,10 +229,12 @@ final class WasmProbeResult {
   Future<OpenedDriftConnection> open(
     DatabaseImplementation implementation, {
     FutureOr<Uint8List?> Function()? initializeDatabase,
+    bool enableMigrations = true,
   }) async {
     final (_, db) = await _open(
       implementation,
       initializeDatabase: initializeDatabase,
+      enableMigrations: enableMigrations,
     );
     return db;
   }
@@ -219,6 +243,7 @@ final class WasmProbeResult {
     DatabaseImplementation implementation, {
     FutureOr<Uint8List?> Function()? initializeDatabase,
     bool migrateFromIndexedDbToOpfs = false,
+    bool enableMigrations = true,
   }) async {
     final db = await _sqlite.connect(_databaseName, implementation);
 
@@ -236,6 +261,7 @@ final class WasmProbeResult {
       implementation,
       initializeDatabase,
       canMigrateFromIndexedDb,
+      enableMigrations,
     );
   }
 
@@ -254,24 +280,4 @@ final class WasmProbeResult {
   Future<ExportedDatabase> exportDatabase(ExistingDatabase database) {
     return _sqlite.exportDatabase(name: database.$2, storage: database.$1);
   }
-}
-
-int _preferrableMode(DatabaseImplementation a, DatabaseImplementation b) {
-  // Copied from sqlite3_web, should be a public API of that package.
-
-  // First, prefer OPFS (an actual file system API) over IndexedDB, a custom
-  // file system implementation.
-  if (a.storage != b.storage) {
-    return a.storage.index.compareTo(b.storage.index);
-  }
-
-  // In a storage API, prefer shared workers which cause less contention
-  // because we can actually share database resources between tabs.
-  if (a.access != b.access) {
-    return a.access.index.compareTo(b.access.index);
-  }
-
-  // Storage and access are only equal between opfsAtomics and
-  // opfsWithExternalLocks. We prefer the latter.
-  return a.index.compareTo(b.index);
 }

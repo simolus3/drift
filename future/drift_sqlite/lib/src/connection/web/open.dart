@@ -19,9 +19,10 @@ Future<(Database, OpenedDriftConnection)> openDatabase(
   DatabaseImplementation implementation,
   FutureOr<Uint8List?> Function()? initializeDatabase,
   bool canMigrateFromIndexedDb,
+  bool enableMigrations,
 ) async {
   if ((initializeDatabase != null || canMigrateFromIndexedDb) &&
-      !(await db.fileSystem.exists(.database))) {
+      !(await _databaseExists(db))) {
     // Migrate database or create new.
     if (canMigrateFromIndexedDb) {
       await _moveFromIndexedDBToOpfs(sqlite, db, databaseName);
@@ -46,8 +47,16 @@ Future<(Database, OpenedDriftConnection)> openDatabase(
 
   return (
     db,
-    OpenedDriftConnection(WebSession(db), WorkerStreamQueries(db, port2)),
+    OpenedDriftConnection(
+      WebSession(db, enableMigrations: enableMigrations),
+      WorkerStreamQueries(db, port2),
+    ),
   );
+}
+
+Future<bool> _databaseExists(Database db) async {
+  final response = await db.customRequest(CheckExistsRequest());
+  return (response as JSBoolean).toDart;
 }
 
 Future<void> _moveFromIndexedDBToOpfs(

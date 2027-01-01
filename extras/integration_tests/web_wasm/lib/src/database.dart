@@ -1,15 +1,16 @@
-import 'package:drift/drift.dart';
+import 'package:drift3_preview/drift.dart';
+import 'package:drift_sqlite/drift_sqlite.dart';
 
 part 'database.g.dart';
 
 class TestTable extends Table {
-  IntColumn get id => integer().autoIncrement()();
-  TextColumn get content => text()();
+  IntColumn get id => integer().autoIncrement();
+  TextColumn get content => text();
 }
 
 @DriftDatabase(tables: [TestTable])
-class TestDatabase extends _$TestDatabase {
-  TestDatabase(super.e);
+final class TestDatabase extends _$TestDatabase {
+  TestDatabase(super.implementation);
 
   @override
   MigrationStrategy get migration => MigrationStrategy(

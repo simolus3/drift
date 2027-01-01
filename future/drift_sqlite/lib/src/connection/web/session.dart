@@ -99,6 +99,8 @@ abstract base class _BaseWebSession implements DriftSession {
 /// with a matching implementation for stream queries, use [WasmDatabase.open].
 final class WebSession extends _BaseWebSession
     implements DriftSessionWithInternalLocks, DriftTransactionParent {
+  final bool _enableMigrations;
+
   @override
   late final Future<void> closed;
   @override
@@ -110,7 +112,8 @@ final class WebSession extends _BaseWebSession
   /// implementation.
   ///
   /// The database must be backed by a [DriftWorkerDatabase].
-  WebSession(super.database) {
+  WebSession(super.database, {bool enableMigrations = true})
+    : _enableMigrations = enableMigrations {
     closed = database.closed.whenComplete(() {
       // Mark all inner sessions as closed.
       for (final inner in _activeInnerSessions) {
@@ -132,7 +135,7 @@ final class WebSession extends _BaseWebSession
 
   @override
   PersistentSchemaVersion? get persistentSchemaVersion =>
-      PragmaPersistedSchemaVersion(this);
+      _enableMigrations ? PragmaPersistedSchemaVersion(this) : null;
 
   @override
   DriftTransactionSession? get transaction => null;

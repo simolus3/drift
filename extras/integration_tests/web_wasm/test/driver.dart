@@ -8,8 +8,6 @@ import 'package:build_daemon/constants.dart';
 import 'package:build_daemon/data/build_status.dart';
 import 'package:build_daemon/data/build_target.dart';
 import 'package:collection/collection.dart';
-// ignore: implementation_imports
-import 'package:drift/src/web/wasm_setup/types.dart';
 import 'package:package_config/package_config.dart';
 import 'package:path/path.dart' as p;
 import 'package:shelf/shelf.dart';
@@ -17,6 +15,7 @@ import 'package:shelf/shelf_io.dart';
 import 'package:shelf_proxy/shelf_proxy.dart';
 import 'package:web_wasm/initialization_mode.dart';
 import 'package:web_wasm/src/driver/protocol.dart';
+import 'package:sqlite3_web/types.dart';
 
 class TestAssetServer {
   final BuildDaemonClient buildRunner;
@@ -280,7 +279,7 @@ final class ConnectedClient {
 
   Future<
     ({
-      Set<WasmStorageImplementation> storages,
+      Set<DatabaseImplementation> storages,
       Set<MissingBrowserFeature> missingFeatures,
       List<ExistingDatabase> existing,
     })
@@ -294,7 +293,7 @@ final class ConnectedClient {
     return (
       storages: {
         for (final entry in result['impls'])
-          WasmStorageImplementation.values.byName(entry),
+          DatabaseImplementation.values.byName(entry),
       },
       missingFeatures: {
         for (final entry in result['missing'])
@@ -302,13 +301,13 @@ final class ConnectedClient {
       },
       existing: <ExistingDatabase>[
         for (final entry in result['existing'])
-          (WebStorageApi.byName[entry[0] as String]!, entry[1] as String),
+          (StorageMode.values.byName(entry[0] as String), entry[1] as String),
       ],
     );
   }
 
   Future<void> openDatabase({
-    WasmStorageImplementation? implementation,
+    DatabaseImplementation? implementation,
     bool moveIndexedDbToOpfs = false,
   }) async {
     await _sendInstruction('open', {
@@ -361,11 +360,11 @@ final class ConnectedClient {
     await _sendInstruction('setSchemaVersion', version);
   }
 
-  Future<void> deleteDatabase(WebStorageApi storageApi, String name) async {
+  Future<void> deleteDatabase(StorageMode storageApi, String name) async {
     await _sendInstruction('deleteDatabase', [storageApi.name, name]);
   }
 
-  Future<bool> exportDatabase(WebStorageApi storageApi, String name) async {
+  Future<bool> exportDatabase(StorageMode storageApi, String name) async {
     return (await _sendInstruction('exportDatabase', [storageApi.name, name]))
         as bool;
   }

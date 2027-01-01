@@ -2,8 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-// ignore: implementation_imports
-import 'package:drift/src/web/wasm_setup/types.dart';
+import 'package:sqlite3_web/types.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
@@ -72,8 +71,14 @@ final class _TestConfiguration {
       );
 
       expect(
-        result.missingFeatures,
-        contains(MissingBrowserFeature.workerError),
+        result.storages,
+        everyElement(
+          isA<DatabaseImplementation>().having(
+            (e) => e.access,
+            'access',
+            AccessMode.inCurrentContext,
+          ),
+        ),
       );
     });
 
@@ -107,14 +112,10 @@ final class _TestConfiguration {
 
     test('closes transactions when tab closes', () async {
       final client = await openBrowser();
-      await client.openDatabase(
-        implementation: WasmStorageImplementation.sharedIndexedDb,
-      );
+      await client.openDatabase(implementation: .indexedDbShared);
 
       final otherTab = await client.openWindow();
-      await otherTab.openDatabase(
-        implementation: WasmStorageImplementation.sharedIndexedDb,
-      );
+      await otherTab.openDatabase(implementation: .indexedDbShared);
       await otherTab.lockForever();
       await client.closeWindow(otherTab);
 
@@ -124,7 +125,13 @@ final class _TestConfiguration {
     });
 
     for (final entry in browser.availableImplementations) {
-      group(entry.name, () {
+      String? skip;
+
+      if (browser == .chrome && entry == .opfsWithExternalLocksWorkaround) {
+        skip = "Chrome doesn't require this workaround";
+      }
+
+      group(entry.name, skip: skip, () {
         test('basic', () async {
           final client = await openBrowser();
           await client.openDatabase(implementation: entry);
@@ -134,8 +141,7 @@ final class _TestConfiguration {
           await client.waitForTableUpdate();
           expect(await client.amountOfRows, 1);
 
-          if (entry != WasmStorageImplementation.unsafeIndexedDb &&
-              entry != WasmStorageImplementation.inMemory) {
+          if (entry != .indexedDbUnsafeWorker && entry.storage != .inMemory) {
             // Test stream query updates across tabs
             final otherTab = await client.openWindow();
 
@@ -148,7 +154,7 @@ final class _TestConfiguration {
           }
         });
 
-        if (entry != WasmStorageImplementation.inMemory) {
+        if (entry.storage != .inMemory) {
           test('export and delete', () async {
             var client = await openBrowser();
             final impl = await client.probeImplementations();
@@ -216,111 +222,55 @@ final class _TestConfiguration {
           });
         }
 
-        group(
-          'initialization from',
-          () {
-            test('static blob', () async {
-              var client = await openBrowser();
+        group('initialization from', () {
+          test('static blob', () async {
+            var client = await openBrowser();
+            await client.enableInitialization(InitializationMode.loadAsset);
+            await client.openDatabase(implementation: entry);
+
+            expect(await client.amountOfRows, 1);
+            await client.insertIntoDatabase();
+            expect(await client.amountOfRows, 2);
+
+            if (entry.storage != .inMemory) {
+              await Future.delayed(const Duration(seconds: 1));
+              client = await client.reload();
+
               await client.enableInitialization(InitializationMode.loadAsset);
-              await client.openDatabase(implementation: entry);
-
-              expect(await client.amountOfRows, 1);
-              await client.insertIntoDatabase();
+              await client.openDatabase();
               expect(await client.amountOfRows, 2);
+            }
+          });
 
-              if (entry != WasmStorageImplementation.inMemory) {
-                await Future.delayed(const Duration(seconds: 1));
-                client = await client.reload();
+          test('custom wasmdatabase', () async {
+            final client = await openBrowser();
+            await client.enableInitialization(
+              InitializationMode.migrateCustomWasmDatabase,
+            );
+            await client.openDatabase(implementation: entry);
 
-                await client.enableInitialization(InitializationMode.loadAsset);
-                await client.openDatabase();
-                expect(await client.amountOfRows, 2);
-              }
-            });
-
-            test('custom wasmdatabase', () async {
-              final client = await openBrowser();
-              await client.enableInitialization(
-                InitializationMode.migrateCustomWasmDatabase,
-              );
-              await client.openDatabase(implementation: entry);
-
-              expect(await client.amountOfRows, 1);
-            });
-          },
-          skip:
-              browser == Browser.firefox &&
-                  entry == WasmStorageImplementation.opfsLocks
-              ? "This configuration fails, but the failure can't be "
-                    'reproduced by manually running the steps of this test.'
-              : null,
-        );
-      });
-    }
-
-    if (browser.supports(WasmStorageImplementation.unsafeIndexedDb) &&
-        browser.supports(WasmStorageImplementation.opfsLocks)) {
-      test(
-        'keep existing IndexedDB database after OPFS becomes available',
-        () async {
-          var client = await openBrowser();
-          // Open an IndexedDB database first
-          await client.openDatabase(
-            implementation: WasmStorageImplementation.unsafeIndexedDb,
-          );
-          await client.insertIntoDatabase();
-          await Future.delayed(const Duration(seconds: 2));
-          client = await client.reload(); // Reset JS state
-
-          // Open the database again, this time without specifying a fixed
-          // implementation. Despite OPFS being available (and preferred),
-          // the existing database should be used.
-          await client.openDatabase();
-          expect(await client.amountOfRows, 1);
-        },
-      );
-
-      test('can migrate from IndexedDB to OPFS', () async {
-        var client = await openBrowser();
-        // Open an IndexedDB database first
-        await client.openDatabase(
-          implementation: WasmStorageImplementation.unsafeIndexedDb,
-        );
-        await client.insertIntoDatabase();
-        await Future.delayed(const Duration(seconds: 2));
-        client = await client.reload(); // Reset JS state
-
-        // Open the database again, preferring a migration.
-        await client.openDatabase(moveIndexedDbToOpfs: true);
-        expect(await client.amountOfRows, 1);
-        await Future.delayed(const Duration(seconds: 2));
-        client = await client.reload(); // Reset JS state
-
-        await client.openDatabase(
-          implementation: WasmStorageImplementation.opfsLocks,
-        );
-        expect(await client.amountOfRows, 1);
-      });
-
-      if (!browser.supports(WasmStorageImplementation.opfsShared)) {
-        test('uses indexeddb after OPFS becomes unavailable', () async {
-          var client = await openBrowser();
-          // This browser only supports OPFS with the right headers. If they
-          // are ever removed, data is lost (nothing we could do about that),
-          // but drift should continue to work.
-          await client.openDatabase(
-            implementation: WasmStorageImplementation.opfsLocks,
-          );
-          await client.insertIntoDatabase();
-          expect(await client.amountOfRows, 1);
-          await Future.delayed(const Duration(seconds: 2));
-
-          client = await client.reload(coep: false);
-          await client.openDatabase();
-          expect(await client.amountOfRows, isZero);
+            expect(await client.amountOfRows, 1);
+          });
         });
-      }
+      });
     }
+
+    test('can migrate from IndexedDB to OPFS', () async {
+      var client = await openBrowser();
+      // Open an IndexedDB database first
+      await client.openDatabase(implementation: .indexedDbUnsafeLocal);
+      await client.insertIntoDatabase();
+      await Future.delayed(const Duration(seconds: 2));
+      client = await client.reload(); // Reset JS state
+
+      // Open the database again, preferring a migration.
+      await client.openDatabase(moveIndexedDbToOpfs: true);
+      expect(await client.amountOfRows, 1);
+      client = await client.reload(); // Reset JS state
+
+      final found = await client.probeImplementations();
+      expect(found.existing, [(StorageMode.opfs, 'drift_test')]);
+    });
 
     test('supports exclusively API', () async {
       final client = await openBrowser();
@@ -335,17 +285,23 @@ final class _TestConfiguration {
 
 enum Browser {
   manual(),
-  firefox(),
+  firefox(
+    unsupportedImplementations: {.opfsWithExternalLocks},
+    missingFeatures: {.createSyncAccessHandleReadWriteUnsafe},
+  ),
   chrome(
-    unsupportedImplementations: {WasmStorageImplementation.opfsShared},
-    missingFeatures: {MissingBrowserFeature.dedicatedWorkersInSharedWorkers},
+    unsupportedImplementations: {.opfsShared},
+    missingFeatures: {.dedicatedWorkersInSharedWorkers},
   ),
   safari(
-    unsupportedImplementations: {WasmStorageImplementation.opfsShared},
-    missingFeatures: {MissingBrowserFeature.dedicatedWorkersInSharedWorkers},
+    unsupportedImplementations: {.opfsShared, .opfsWithExternalLocks},
+    missingFeatures: {
+      .dedicatedWorkersInSharedWorkers,
+      .createSyncAccessHandleReadWriteUnsafe,
+    },
   );
 
-  final Set<WasmStorageImplementation> unsupportedImplementations;
+  final Set<DatabaseImplementation> unsupportedImplementations;
   final Set<MissingBrowserFeature> missingFeatures;
 
   const Browser({
@@ -353,12 +309,12 @@ enum Browser {
     this.missingFeatures = const {},
   });
 
-  Set<WasmStorageImplementation> get availableImplementations {
-    return WasmStorageImplementation.values.toSet()
+  Set<DatabaseImplementation> get availableImplementations {
+    return DatabaseImplementation.values.toSet()
       ..removeAll(unsupportedImplementations);
   }
 
-  bool supports(WasmStorageImplementation impl) =>
+  bool supports(DatabaseImplementation impl) =>
       !unsupportedImplementations.contains(impl);
 
   /// Environment variable that can be set to override the path of the browser

@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:async/async.dart';
-import 'package:drift/drift.dart';
-import 'package:drift/wasm.dart';
+import 'package:drift3_preview/drift.dart';
+import 'package:drift_sqlite/drift_sqlite.dart';
+import 'package:drift_sqlite/web.dart';
+import 'package:sqlite3_web/sqlite3_web.dart';
 import 'package:http/http.dart' as http;
 import 'package:sqlite3/wasm.dart';
 import 'package:web/web.dart'
@@ -129,28 +132,22 @@ final commands = <String, Future<Object?> Function(Object?)>{
     return null;
   },
   'deleteDatabase': (arg) async {
-    final result = await WasmDatabase.probe(
-      sqlite3Uri: sqlite3WasmUri,
-      driftWorkerUri: driftWorkerUri,
-    );
-
-    await result.deleteDatabase(_existingDatabase(arg));
+    final (storage, name) = _existingDatabase(arg);
+    await _helper.webSqlite.deleteDatabase(name: name, storage: storage);
     return null;
   },
   'exportDatabase': (arg) async {
-    final result = await WasmDatabase.probe(
-      sqlite3Uri: sqlite3WasmUri,
-      driftWorkerUri: driftWorkerUri,
-    );
+    final (storage, name) = _existingDatabase(arg);
+    // ignore: experimental_member_use
+    await _helper.webSqlite.exportDatabase(name: name, storage: storage);
 
-    final exported = await result.exportDatabase(_existingDatabase(arg));
-    return exported != null;
+    return true;
   },
   'doExclusive': (_) async {
     final database = openedDatabase!;
     await database.exclusively(() async {
       await database.transaction(() async {
-        await database.testTable.insertOne(
+        await database.testTableQueries.insertOne(
           TestTableCompanion.insert(content: 'from exclusive'),
         );
       });
@@ -196,21 +193,19 @@ void _setupSelfcheckButton() {
     event,
   ) async {
     print('starting');
-    final database = await WasmDatabase.open(
-      databaseName: dbName,
-      sqlite3Uri: sqlite3WasmUri,
-      driftWorkerUri: driftWorkerUri,
+    final database = await _helper.open(
+      dbName,
       initializeDatabase: _initializeDatabase,
     );
 
-    print('selected storage: ${database.chosenImplementation}');
-    print('missing features: ${database.missingFeatures}');
+    print('selected storage: ${database.result.implementation}');
+    print('missing features: ${database.result.features.missingFeatures}');
   });
 }
 
 ExistingDatabase _existingDatabase(Object? arg) {
   final [api as String, name as String] = arg as List;
-  return (WebStorageApi.byName[api]!, name);
+  return (StorageMode.values.byName(api), name);
 }
 
 Future<Uint8List?> _initializeDatabase() async {
@@ -220,15 +215,18 @@ Future<Uint8List?> _initializeDatabase() async {
       return response.bodyBytes;
 
     case InitializationMode.migrateCustomWasmDatabase:
-
       // Let's first open a custom WasmDatabase, the way it would have been
       // done before WasmDatabase.open.
       final sqlite3 = await WasmSqlite3.loadFromUrl(sqlite3WasmUri);
       final fs = await IndexedDbFileSystem.open(dbName: dbName);
       sqlite3.registerVirtualFileSystem(fs, makeDefault: true);
 
-      final wasmDb = WasmDatabase(sqlite3: sqlite3, path: 'app.db');
-      final db = TestDatabase(wasmDb);
+      final db = TestDatabase(
+        DriftConnection(
+          dialect: SqliteDialect.new,
+          openConnection: (_) async => SqliteConnection(sqlite3.open('app.db')),
+        ),
+      );
       await db
           .into(db.testTable)
           .insert(TestTableCompanion.insert(content: 'from old database'));
@@ -248,17 +246,24 @@ Future<Uint8List?> _initializeDatabase() async {
   }
 }
 
-Future<Object?> _detectImplementations() async {
-  final result = await WasmDatabase.probe(
-    sqlite3Uri: sqlite3WasmUri,
-    driftWorkerUri: driftWorkerUri,
-    databaseName: dbName,
+WasmDatabase get _helper {
+  return WasmDatabase.withWorker(
+    databaseWorker: driftWorkerUri.toString(),
+    sqlite3Uri: sqlite3WasmUri.toString(),
+    setup: _setupDatabase,
   );
+}
+
+Future<Object?> _detectImplementations() async {
+  final result = await _helper.probe(databaseName: dbName);
+  final features = result.features;
 
   return {
-    'impls': result.availableStorages.map((r) => r.name).toList(),
-    'missing': result.missingFeatures.map((r) => r.name).toList(),
-    'existing': result.existingDatabases.map((r) => [r.$1.name, r.$2]).toList(),
+    'impls': features.availableImplementations.map((r) => r.name).toList(),
+    'missing': features.missingFeatures.map((r) => r.name).toList(),
+    'existing': features.existingDatabases
+        .map((r) => [r.$1.name, r.$2])
+        .toList(),
   };
 }
 
@@ -276,45 +281,40 @@ Future<Object?> _open(
   String? implementationName,
   bool moveIndexedDbToOps,
 ) async {
-  DatabaseConnection connection;
+  OpenedDriftConnection connection;
 
   if (implementationName != null) {
-    final probeResult = await WasmDatabase.probe(
-      sqlite3Uri: sqlite3WasmUri,
-      driftWorkerUri: driftWorkerUri,
-      databaseName: dbName,
-    );
+    final probeResult = await _helper.probe(databaseName: dbName);
 
     connection = await probeResult.open(
-      WasmStorageImplementation.values.byName(implementationName),
-      dbName,
+      DatabaseImplementation.values.byName(implementationName),
       initializeDatabase: _initializeDatabase,
-      localSetup: _setupDatabase,
     );
   } else {
-    final result = await WasmDatabase.open(
-      databaseName: dbName,
-      sqlite3Uri: sqlite3WasmUri,
-      driftWorkerUri: driftWorkerUri,
+    final result = await _helper.open(
+      dbName,
       initializeDatabase: _initializeDatabase,
       enableMigrations:
           initializationMode != InitializationMode.noneAndDisableMigrations,
       moveExistingIndexedDbToOpfs: moveIndexedDbToOps,
-      localSetup: _setupDatabase,
     );
 
-    connection = result.resolvedExecutor;
+    connection = result.connection;
   }
 
-  final db = openedDatabase = TestDatabase(connection)
-    ..schemaVersion = schemaVersion;
+  final db = openedDatabase = TestDatabase(
+    DriftConnection.withImplementation(
+      dialect: SqliteDialect.new,
+      implementation: (_) async => connection,
+    ),
+  )..schemaVersion = schemaVersion;
 
   // Make sure it works!
   await db.customSelect('SELECT database_host()').get();
 
   if (initializationMode != InitializationMode.noneAndDisableMigrations) {
     // Can't listen without migrations, the table doesn't exist.
-    tableUpdates = StreamQueue(db.testTable.all().watch());
+    tableUpdates = StreamQueue(db.testTableQueries.all().watch());
     await tableUpdates!.next;
   }
   return null;

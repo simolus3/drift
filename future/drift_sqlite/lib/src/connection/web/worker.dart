@@ -126,6 +126,8 @@ base class DriftWorkerDatabase extends WorkerDatabase {
           final payload = (data as SendTableUpdates).updates;
           _sendRawUpdates(payload);
           return null;
+        case BaseRequest.typeCheckInitialized:
+          return _handleExistsRequest(request.vfs);
         default:
           throw UnsupportedError('Unknown request type ${data.type}');
       }
@@ -138,6 +140,19 @@ base class DriftWorkerDatabase extends WorkerDatabase {
         extendedResultCode: 0,
         message: 'Not in a transaction',
       );
+    }
+  }
+
+  JSBoolean _handleExistsRequest(VirtualFileSystem vfs) {
+    if (vfs.xAccess('/database', 0) == 0) {
+      return false.toJS;
+    }
+
+    final opened = vfs.xOpen(Sqlite3Filename('/database'), 0);
+    try {
+      return (opened.file.xFileSize() != 0).toJS;
+    } finally {
+      opened.file.xClose();
     }
   }
 
