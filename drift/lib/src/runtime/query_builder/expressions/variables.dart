@@ -10,14 +10,11 @@ final class Variable<T extends Object> extends Expression<T> {
   final T? value;
   final UserDefinedSqlType<T>? _customType;
 
-  // note that we keep the identity hash/equals here because each variable would
-  // get its own index in sqlite and is thus different.
-
   @override
   Precedence get precedence => Precedence.primary;
 
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => Object.hash(runtimeType, _customType, value);
 
   @override
   BaseSqlType<T> get driftSqlType => _customType ?? super.driftSqlType;
@@ -105,7 +102,12 @@ final class Variable<T extends Object> extends Expression<T> {
 
   @override
   bool operator ==(Object other) {
-    return other is Variable && other.value == value;
+    // Equal Dart numbers can still need distinct result columns and decoders.
+    return other is Variable &&
+        other.runtimeType == runtimeType &&
+        other._customType == _customType &&
+        other.value.runtimeType == value.runtimeType &&
+        other.value == value;
   }
 }
 

@@ -10,6 +10,11 @@ void main() {
     precedence: Precedence.primary,
   );
 
+  test('variable equality includes the mapping', () {
+    expect(const Variable(1), isNot(const Variable(1, _NegatedIntType())));
+    expect(Variable.withInt(1), const Variable(1));
+  });
+
   test('equals', () {
     expect(a.equals(123), generates('a = ?', [-123]));
   });
