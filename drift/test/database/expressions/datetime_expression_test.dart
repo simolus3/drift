@@ -129,6 +129,43 @@ void main() {
         }
       });
 
+      test('can use IN', () {
+        const other = CustomExpression<DateTime>(
+          'other',
+          precedence: Precedence.primary,
+        );
+        final a = useText ? 'JULIANDAY(val)' : 'val';
+        final b = useText ? 'JULIANDAY(other)' : 'other';
+
+        expect(
+          column.isInExp([other, column]),
+          generatesWithOptions('$a IN ($b, $a)', options: options),
+        );
+        expect(
+          column.isNotInExp([other]),
+          generatesWithOptions('$a NOT IN ($b)', options: options),
+        );
+      });
+
+      for (final dialect in [
+        SqlDialect.postgres,
+        SqlDialect.mariadb,
+        SqlDialect.duckdb,
+      ]) {
+        test('does not use julianday for IN and IS on ${dialect.name}', () {
+          Matcher generatesSql(String sql) =>
+              generatesWithOptions(sql, options: options, dialect: dialect);
+
+          expect(column.isInExp([column]), generatesSql('val IN (val)'));
+          expect(column.isNotInExp([column]), generatesSql('val NOT IN (val)'));
+          expect(
+            column.isExp(const Constant(null)),
+            generatesSql('val IS NULL'),
+          );
+          expect(column.isNotExp(column), generatesSql('val IS NOT val'));
+        });
+      }
+
       test('from unix epoch', () {
         expect(
           DateTimeExpressions.fromUnixEpoch(column.dartCast()),
