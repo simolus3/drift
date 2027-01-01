@@ -83,6 +83,98 @@ class Files extends Table {
     );
   });
 
+  group('does not use import alias of unrelated class', () {
+    test('for table classes', () async {
+      // Regression test for https://github.com/simolus3/drift/issues/2919
+      const importMessage = "import 'message.dart' as m;";
+      const importTables = "import 'tables.dart';";
+
+      for (final imports in [
+        '$importMessage\n$importTables',
+        '$importTables\n$importMessage',
+      ]) {
+        final result = await emulateDriftBuild(
+          inputs: {
+            'a|lib/main.dart':
+                '''
+import 'package:drift/drift.dart';
+$imports
+
+@DriftDatabase(tables: [Message])
+class MyDatabase {}
+''',
+            'a|lib/message.dart': 'class Message {}',
+            'a|lib/tables.dart': '''
+import 'package:drift/drift.dart';
+
+class Message extends Table {
+  IntColumn get id => integer().autoIncrement()();
+}
+''',
+          },
+          logger: loggerThat(neverEmits(anything)),
+        );
+
+        result.checkDartOutputs({
+          'a|lib/main.drift.dart': decodedMatches(
+            allOf(
+              contains(r'class $MessageTable extends Message with TableInfo<'),
+              isNot(contains('m.Message')),
+            ),
+          ),
+        });
+      }
+    });
+
+    test('for generated row classes', () async {
+      // Regression test for https://github.com/simolus3/drift/issues/3034
+      final result = await emulateDriftBuild(
+        inputs: {
+          'a|lib/main.dart': '''
+import 'package:drift/drift.dart';
+import 'endpoint.dart' as location;
+
+@DriftDatabase(include: {'endpoints.drift'})
+class MyDatabase {}
+''',
+          'a|lib/dao.dart': '''
+import 'package:drift/drift.dart';
+import 'endpoint.dart' as location;
+import 'main.dart';
+
+@DriftAccessor(include: {'endpoints.drift'})
+class MyDao extends DatabaseAccessor<MyDatabase> {}
+''',
+          'a|lib/endpoint.dart': 'class Endpoint {}',
+          'a|lib/endpoints.drift': '''
+CREATE TABLE endpoints (id INTEGER NOT NULL PRIMARY KEY);
+
+allEndpoints: SELECT * FROM endpoints;
+''',
+        },
+        logger: loggerThat(neverEmits(anything)),
+      );
+
+      result.checkDartOutputs({
+        'a|lib/main.drift.dart': decodedMatches(
+          allOf(
+            contains(
+              'class Endpoints extends Table with '
+              'TableInfo<Endpoints, Endpoint> {',
+            ),
+            isNot(contains('location.')),
+          ),
+        ),
+        'a|lib/dao.drift.dart': decodedMatches(
+          allOf(
+            contains('Selectable<Endpoint> allEndpoints()'),
+            isNot(contains('location.')),
+          ),
+        ),
+      });
+    });
+  });
+
   test('warns about errors in imports', () async {
     final logger = Logger.detached('build');
     final logs = logger.onRecord.map((e) => e.message).toList();

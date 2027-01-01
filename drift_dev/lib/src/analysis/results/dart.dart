@@ -340,17 +340,9 @@ final class DartTopLevelSymbol implements DartCodeElement {
       '${element.name} is not a top-level element',
     );
 
-    // We're using this to recover the right import URI when using
-    // `package:build`:
-    // https://github.com/dart-lang/build/blob/62cef9fae18dbde3ada7993986cca102270752d0/build_resolvers/lib/src/resolver.dart#L309-L319
-    var sourceUri = element.library!.uri;
-    if (sourceUri.isScheme('package') || sourceUri.isScheme('asset')) {
-      sourceUri = AssetId.resolve(sourceUri).uri;
-    }
-
     return DartTopLevelSymbol(
       elementName ?? element.name ?? '(???)',
-      sourceUri,
+      element.library!.importUri,
     );
   }
 
@@ -737,5 +729,18 @@ class _AddFromAst extends GeneralizingAstVisitor<void> {
     _builder.addText('<');
     _visitCommaSeparated(node.arguments);
     _builder.addText('>');
+  }
+}
+
+extension LibraryImportUri on LibraryElement {
+  /// The URI under which this library can be imported.
+  Uri get importUri {
+    // We're using this to recover the right import URI when using
+    // `package:build`:
+    // https://github.com/dart-lang/build/blob/62cef9fae18dbde3ada7993986cca102270752d0/build_resolvers/lib/src/resolver.dart#L309-L319
+    if (uri.isScheme('package') || uri.isScheme('asset')) {
+      return AssetId.resolve(uri).uri;
+    }
+    return uri;
   }
 }
