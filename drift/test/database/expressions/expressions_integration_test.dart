@@ -579,6 +579,45 @@ void _testDateTimes(TodoDb Function() openDb, {bool dateTimeAsText = false}) {
       );
     }
 
+    test('isIn and isNotIn compare points in time', () {
+      final utc = DateTime.utc(2020, 09, 03, 23, 55);
+      final other = DateTime.utc(2020, 09, 04);
+
+      // When stored as text, these all use different formats.
+      for (final expr in [
+        Variable(utc),
+        Variable(utc.toLocal()),
+        DateTimeExpressions.fromUnixEpoch(
+          Variable(utc.millisecondsSinceEpoch ~/ 1000),
+        ),
+      ]) {
+        expect(eval(expr.equals(utc)), completion(isTrue));
+        expect(eval(expr.isIn([other, utc])), completion(isTrue));
+        expect(eval(expr.isNotIn([other, utc])), completion(isFalse));
+        expect(eval(expr.isIn([other])), completion(isFalse));
+        expect(eval(expr.isNotIn([other])), completion(isTrue));
+      }
+
+      const nullExpr = Constant<DateTime>(null);
+      expect(eval(nullExpr.isIn([utc])), completion(isNull));
+      expect(eval(nullExpr.isNotIn([utc])), completion(isNull));
+    });
+
+    test('does not match different dates sqlite cannot parse', () {
+      // sqlite only supports years up to 9999, julianday returns null here.
+      final a = DateTime.utc(12000);
+      final b = DateTime.utc(13000);
+
+      expect(eval(Variable(a).isIn([b])), completion(isNot(isTrue)));
+      expect(eval(Variable(a).isNotIn([a])), completion(isNot(isTrue)));
+      expect(eval(Variable(a).isValue(b)), completion(isFalse));
+      expect(eval(Variable(a).isNotValue(b)), completion(isTrue));
+      expect(
+        eval(const Constant<DateTime>(null).isValue(a)),
+        completion(isFalse),
+      );
+    });
+
     test('aggregates', () async {
       final firstTime = DateTime(2021, 5, 7);
       final secondTime = DateTime(2021, 5, 14);

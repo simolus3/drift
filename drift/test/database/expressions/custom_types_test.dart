@@ -22,6 +22,38 @@ void main() {
     expect(a.isNotIn([1, 2, 3]), generates('a NOT IN (?, ?, ?)', [-1, -2, -3]));
   });
 
+  test('is and in for custom date time types', () {
+    // These should not be wrapped in julianday, which can't parse the values.
+    const date = CustomExpression(
+      'a',
+      customType: _UnixMillisType(),
+      precedence: Precedence.primary,
+    );
+    const builtinDate = CustomExpression<DateTime>(
+      'b',
+      precedence: Precedence.primary,
+    );
+    final value = DateTime.fromMillisecondsSinceEpoch(1234);
+
+    Matcher generatesSql(String sql, [List<Object?> variables = const []]) {
+      return generatesWithOptions(
+        sql,
+        variables: variables,
+        options: const DriftDatabaseOptions(storeDateTimeAsText: true),
+      );
+    }
+
+    expect(date.isValue(value), generatesSql('a IS ?', [1234]));
+    expect(date.isNotValue(value), generatesSql('a IS NOT ?', [1234]));
+    expect(date.isExp(date), generatesSql('a IS a'));
+    expect(date.isNotExp(date), generatesSql('a IS NOT a'));
+
+    expect(date.isIn([value]), generatesSql('a IN (?)', [1234]));
+    expect(date.isNotIn([value]), generatesSql('a NOT IN (?)', [1234]));
+    expect(date.isInExp([builtinDate]), generatesSql('a IN (b)'));
+    expect(builtinDate.isInExp([date]), generatesSql('b IN (a)'));
+  });
+
   test('comparison', () {
     expect(a.isSmallerThanValue(42), generates('a < ?', [-42]));
     expect(a.isSmallerOrEqualValue(42), generates('a <= ?', [-42]));
@@ -98,5 +130,29 @@ class _NegatedIntType implements CustomSqlType<int> {
   @override
   String sqlTypeName(GenerationContext context) {
     return 'custom_int';
+  }
+}
+
+class _UnixMillisType implements CustomSqlType<DateTime> {
+  const _UnixMillisType();
+
+  @override
+  String mapToSqlLiteral(DateTime dartValue) {
+    return dartValue.millisecondsSinceEpoch.toString();
+  }
+
+  @override
+  Object mapToSqlParameter(DateTime dartValue) {
+    return dartValue.millisecondsSinceEpoch;
+  }
+
+  @override
+  DateTime read(Object fromSql) {
+    return DateTime.fromMillisecondsSinceEpoch(fromSql as int);
+  }
+
+  @override
+  String sqlTypeName(GenerationContext context) {
+    return 'INTEGER';
   }
 }

@@ -5,6 +5,8 @@
   primary key or a rowid now throw an `UnsupportedError` instead.
 - Don't reopen a database while a statement-based transaction is still running on the old connection.
 - Fix `currentDate` being read as midnight in the local time zone instead of UTC when date times are stored as text.
+- Fix `isIn` and `isNotIn` comparing the raw text of date times when they are stored as text. Like `equals`, they now
+  compare `julianday` values, which means that an index on the column is no longer used for them.
 
 ## 2.36.0
 

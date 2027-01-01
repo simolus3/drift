@@ -32,6 +32,29 @@ final class _InExpression<T extends Object> extends _BaseInExpression {
     : super(expression, not);
 
   @override
+  void writeInto(GenerationContext context) {
+    // Like for other comparisons, date times stored as text can't be compared
+    // directly. This doesn't apply to custom types, which may use a format that
+    // julianday can't parse, or to databases without a julianday function.
+    if ((_expression, _values)
+        case (
+          final Expression<DateTime> expression,
+          final List<Expression<DateTime>> values,
+        )
+        when context.typeMapping.storeDateTimesAsText &&
+            context.dialect == SqlDialect.sqlite &&
+            [
+              expression,
+              ...values,
+            ].every((e) => e.driftSqlType == DriftSqlType.dateTime)) {
+      final days = [for (final value in values) value.julianday];
+      _InExpression(expression.julianday, days, _not).writeInto(context);
+    } else {
+      super.writeInto(context);
+    }
+  }
+
+  @override
   void _writeValues(GenerationContext context) {
     var first = true;
     for (final value in _values) {
