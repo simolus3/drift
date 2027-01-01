@@ -340,24 +340,27 @@ enum Precedence implements Comparable<Precedence> {
   /// Precedence for the `AND` operator in sql
   and._(11),
 
+  /// Precedence for the `NOT` operator in sql.
+  not._(12),
+
   /// Precedence for most of the comparisons operators in sql, including
   /// equality, is (not) checks, in, like, glob, match, regexp.
-  comparisonEq._(12),
+  comparisonEq._(13),
 
   /// Precedence for the <, <=, >, >= operators in sql
-  comparison._(13),
+  comparison._(14),
 
   /// Precedence for bitwise operators in sql
-  bitwise._(14),
+  bitwise._(15),
 
   /// Precedence for the (binary) plus and minus operators in sql
-  plusMinus._(15),
+  plusMinus._(16),
 
   /// Precedence for the *, / and % operators in sql
-  mulDivide._(16),
+  mulDivide._(17),
 
   /// Precedence for the || operator in sql
-  stringConcatenation._(17),
+  stringConcatenation._(18),
 
   /// Precedence for unary operators in sql
   unary._(20),
