@@ -939,7 +939,18 @@ base class NodeSqlBuilder extends AstVisitor<void, void> {
     if (negated) {
       keyword(TokenType.not);
     }
-    visit(e.right, arg);
+
+    // `IS NOT x` would be read as a negated `IS`, so `IS (NOT x)` needs parens.
+    final right = e.right;
+    if (!negated &&
+        right is UnaryExpression &&
+        right.operator.type == TokenType.not) {
+      openParen(attached: false);
+      visit(right, arg);
+      closeParen();
+    } else {
+      visit(right, arg);
+    }
   }
 
   @override
@@ -1306,6 +1317,10 @@ base class NodeSqlBuilder extends AstVisitor<void, void> {
 
   @override
   void visitTableValuedFunction(TableValuedFunction e, void arg) {
+    if (e.schemaName case final schema?) {
+      identifier(schema);
+      symbol('.', .dot);
+    }
     identifier(e.name);
     openParen(attached: true);
     visit(e.parameters, arg);
@@ -1417,6 +1432,7 @@ base class NodeSqlBuilder extends AstVisitor<void, void> {
 
   @override
   void visitValuesSelectStatement(ValuesSelectStatement e, void arg) {
+    visitNullable(e.withClause, arg);
     keyword(TokenType.$values);
     _join(e.values);
   }

@@ -68,6 +68,16 @@ class AstPreparingVisitor extends RecursiveVisitor<void, void> {
   }
 
   @override
+  void visitValuesSelectStatement(ValuesSelectStatement e, void arg) {
+    // A top-level `VALUES` statement has no parent to inherit a scope from, but
+    // its `WITH` clause needs one.
+    if (e.optionalScope is! StatementScope) {
+      e.scope = StatementScope.forStatement(context.rootScope, e);
+    }
+    visitChildren(e, arg);
+  }
+
+  @override
   void visitSelectStatement(SelectStatement e, void arg) {
     // a select statement can appear as a sub query which has its own scope, so
     // we need to fork the scope here. There is one special case though:

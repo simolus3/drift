@@ -511,7 +511,10 @@ class IdentifierToken extends Token {
 
   String get identifier {
     if (escaped) {
-      return lexeme.substring(1, lexeme.length - 1);
+      final quote = lexeme[0];
+      final inner = lexeme.substring(1, lexeme.length - 1);
+      // [brackets] can't contain their closing character, so nothing to unescape
+      return quote == '[' ? inner : inner.replaceAll('$quote$quote', quote);
     } else {
       return lexeme;
     }
