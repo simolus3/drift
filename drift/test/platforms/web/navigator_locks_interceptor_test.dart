@@ -116,4 +116,28 @@ void main() {
     await futures.wait;
     expect(totalTransactions, 20);
   });
+
+  test('returns lock when a transaction fails to open', () async {
+    final a = TodoDb(
+      NavigatorLocksExecutor(
+        WasmDatabase.opened(sqlite3.openInMemory()),
+        'navigator-locks',
+      ),
+    );
+    await a.todosTable.all().get();
+
+    final transactions = [
+      for (var i = 0; i < 3; i++) a.transaction(() => pumpEventQueue()),
+    ];
+    await Future<void>.delayed(const Duration(milliseconds: 1));
+    await a.close();
+    await transactions.map((f) => f.then((_) {}, onError: (_) {})).wait;
+
+    final b = TodoDb(connect());
+    addTearDown(b.close);
+    await expectLater(
+      b.todosTable.all().get().timeout(const Duration(seconds: 5)),
+      completes,
+    );
+  });
 }
