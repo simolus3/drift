@@ -2554,17 +2554,25 @@ extension Parser on ParserState {
       ..nameToken = name;
   }
 
-  List<Token>? _typeName() {
+  List<Token>? _typeName({bool multipleWords = true}) {
     if (enableDriftExtensions && _matchOne(TokenType.inlineDart)) {
       return [_previous];
     }
 
     // sqlite doesn't really define what a type name is and has very loose rules
     // at turning them into a type affinity. We support this pattern:
-    // typename = identifier [ "(" { identifier | comma | number_literal } ")" ]
+    // typename = identifier+ [ "(" { identifier | comma | signed_number } ")" ]
+    // Multiple words are allowed, like `DOUBLE PRECISION`.
     if (!_matchOne(TokenType.identifier)) return null;
 
     final typeNames = [_previous];
+    // SQLite would read MySQL's `AUTO_INCREMENT` as part of the type, but that's
+    // almost certainly a mistake that we want to keep reporting.
+    while (multipleWords &&
+        _peek.lexeme.toUpperCase() != 'AUTO_INCREMENT' &&
+        _matchOne(TokenType.identifier)) {
+      typeNames.add(_previous);
+    }
 
     if (_matchOne(TokenType.leftParen)) {
       typeNames.add(_previous);
@@ -2573,6 +2581,8 @@ extension Parser on ParserState {
         TokenType.identifier,
         TokenType.comma,
         TokenType.numberLiteral,
+        TokenType.plus,
+        TokenType.minus,
       ];
       while (_match(inBrackets)) {
         typeNames.add(_previous);
@@ -3045,7 +3055,9 @@ final class _ExpressionParser extends ParserState {
 
     if (precedence == _Precedence.postgresqlCast) {
       _advance(); // the :: token
-      final type = _typeName() ?? _error('Expected a type here');
+      // Only one word, what follows can be an alias: `a::text name`
+      final type =
+          _typeName(multipleWords: false) ?? _error('Expected a type here');
       return CastExpression(left, type.lexeme)..setSpan(first, type.last);
     }
 

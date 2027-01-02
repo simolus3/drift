@@ -5,6 +5,8 @@
   version before 3.39.
 - Fix the parser hanging on a trigger `BEGIN` block that is missing `END`.
 - Minor AI-driven fixes.
+- Support type names with multiple words (like `DOUBLE PRECISION`) and signed
+  sizes in column definitions and `CAST`s.
 
 ## 0.46.0
 
